@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -136,11 +137,12 @@ export default function EventsClient() {
           </div>
           <div className="lg:col-span-6">
             <div className="relative rounded-xl overflow-hidden border border-outline-variant bg-surface-container-lowest">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 alt="Community wellness session in Rourkela"
                 className="w-full h-[380px] lg:h-[460px] object-cover"
-                src={HERO_IMG}
+                src="/community-wellness-session.webp"
+                width={768}
+                height={460}
               />
               <div className="p-5 bg-surface-container-lowest border-t border-outline-variant flex items-center justify-between gap-4">
                 <div>
