@@ -48,7 +48,7 @@ function Inner() {
           }
           const demo = demoLogin(email, password);
           if (!demo) {
-            setError("Invalid credentials. Use owner@jksportswellness.in / owner1234, or trainer1@demo.");
+            setError(dataMode() === "demo" ? "Invalid credentials. Use owner@jksportswellness.in / owner1234, or trainer1@demo." : "Invalid email or password.");
             setBusy(false);
             return;
           }
@@ -58,7 +58,7 @@ function Inner() {
         toast(`Welcome, ${user.name}`);
         router.push(next);
       } catch {
-        setError("Invalid credentials. Use owner@jksportswellness.in / owner1234, or trainer1@demo.");
+        setError(dataMode() === "demo" ? "Invalid credentials. Use owner@jksportswellness.in / owner1234, or trainer1@demo." : "Invalid email or password.");
         setBusy(false);
       }
     }, 400);
@@ -69,7 +69,7 @@ function Inner() {
       <div className="card p-8">
         <h1 className="font-display text-3xl font-semibold text-ink">Sign in</h1>
         <p className="mt-1 text-sm text-ink-secondary/80">
-          Demo access — the Owner CRM and Trainer App are role-gated.
+          {dataMode() === "demo" ? "Demo access — the Owner CRM and Trainer App are role-gated." : "Staff access — the Owner CRM and Trainer App are role-gated."}
         </p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>
@@ -81,7 +81,7 @@ function Inner() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="owner@jksportswellness.in"
+              placeholder={dataMode() === "demo" ? "owner@jksportswellness.in" : "you@company.com"}
               required
             />
           </div>
@@ -118,11 +118,13 @@ function Inner() {
             {busy ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <div className="mt-5 rounded-2xl bg-surface-soft p-4 text-xs text-ink-secondary">
-          <p className="mb-1 font-semibold text-ink">Demo credentials</p>
-          <p>Owner: owner@jksportswellness.in / owner1234</p>
-          <p>Trainer: trainer1@demo / any trainer</p>
-        </div>
+        {dataMode() === "demo" && (
+          <div className="mt-5 rounded-2xl bg-surface-soft p-4 text-xs text-ink-secondary">
+            <p className="mb-1 font-semibold text-ink">Demo credentials</p>
+            <p>Owner: owner@jksportswellness.in / owner1234</p>
+            <p>Trainer: trainer1@demo / any trainer</p>
+          </div>
+        )}
         <p className="mt-4 text-center text-sm">
           <Link href="/" className="text-primary hover:underline">← Back to site</Link>
         </p>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ReactNode, Suspense, useEffect } from "react";
 import { AuthGate, LogoutButton } from "@/components/AuthGate";
-import { setActiveTrainer, useAdminData } from "@/lib/api";
+import { dataMode, setActiveTrainer, useAdminData } from "@/lib/api";
 import { TRAINERS } from "@/lib/data";
 import { getTrainer } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -39,21 +39,23 @@ export default function TrainerLayout({ children }: { children: ReactNode }) {
       <div className="min-h-screen bg-inverse-surface">
         <Suspense fallback={null}><Sync /></Suspense>
         <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-surface pb-24 shadow-xl">
-          {/* demo view-as bar */}
-          <div className="bg-surface-container-low px-5 py-2 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-on-surface-variant">Demo · view as</span>
-              <select
-                className="flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-2 py-1 text-on-surface"
-                value={s.activeTrainerId}
-                onChange={(e) => setActiveTrainer(e.target.value)}
-              >
-                {TRAINERS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                {s.trainers.filter((x) => x.status === "approved").map((x) => <option key={x.id} value={x.id}>{x.name} (onboarded)</option>)}
-              </select>
-              <LogoutButton className="rounded-full border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-on-surface-variant hover:bg-surface-container" aria-label="Sign out" />
+          {/* demo view-as bar (demo mode only) */}
+          {dataMode() === "demo" && (
+            <div className="bg-surface-container-low px-5 py-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-on-surface-variant">Demo · view as</span>
+                <select
+                  className="flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-2 py-1 text-on-surface"
+                  value={s.activeTrainerId}
+                  onChange={(e) => setActiveTrainer(e.target.value)}
+                >
+                  {TRAINERS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  {s.trainers.filter((x) => x.status === "approved").map((x) => <option key={x.id} value={x.id}>{x.name} (onboarded)</option>)}
+                </select>
+                <LogoutButton className="rounded-full border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-on-surface-variant hover:bg-surface-container" aria-label="Sign out" />
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="flex-1">{s.ready ? children : <p className="p-10 text-center text-on-surface-variant">Loading…</p>}</div>
 

@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, toast } from "@/components/ui";
 import VisitQr from "@/components/VisitQr";
-import { getBookingsByPhone } from "@/lib/api";
+import { dataMode, getBookingsByPhone } from "@/lib/api";
 import type { Booking } from "@/lib/api";
 import { MODE_LABEL } from "@/lib/data";
 import { getTrainer, serviceOf } from "@/lib/store";
@@ -366,12 +366,14 @@ export default function MyBookings() {
           </div>
           <button type="button" className={PRIMARY_BTN} onClick={() => setQuery(phone)}>Find bookings</button>
         </div>
-        <p className="mt-3 font-body-sm text-body-sm text-on-surface-variant">
-          Demo shortcuts:&nbsp;
-          {[["Sneha", "98240 11001"], ["Pooja (active)", "98240 11007"], ["Rina (live session)", "98240 11005"]].map(([n, p]) => (
-            <button key={p} type="button" className="mr-2 rounded-full bg-surface-container-low px-2.5 py-1 font-medium text-on-surface-variant hover:bg-surface-container transition-colors" onClick={() => { setPhone(p); setQuery(p); }}>{n}</button>
-          ))}
-        </p>
+        {dataMode() === "demo" && (
+          <p className="mt-3 font-body-sm text-body-sm text-on-surface-variant">
+            Demo shortcuts:&nbsp;
+            {[["Sneha", "98240 11001"], ["Pooja (active)", "98240 11007"], ["Rina (live session)", "98240 11005"]].map(([n, p]) => (
+              <button key={p} type="button" className="mr-2 rounded-full bg-surface-container-low px-2.5 py-1 font-medium text-on-surface-variant hover:bg-surface-container transition-colors" onClick={() => { setPhone(p); setQuery(p); }}>{n}</button>
+            ))}
+          </p>
+        )}
       </div>
 
       <div className="mt-10 space-y-10">

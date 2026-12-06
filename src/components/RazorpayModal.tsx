@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Modal } from "./ui";
+import { dataMode } from "@/lib/api";
 import { inr } from "@/lib/utils";
 
 export default function RazorpayModal({
@@ -60,7 +61,9 @@ export default function RazorpayModal({
       <button onClick={pay} disabled={busy} className="btn mt-6 w-full bg-[#0b2a4a] py-3.5 text-base text-white hover:bg-[#12395f]">
         {busy ? "Processing payment…" : `Pay ${inr(amount)}`}
       </button>
-      <p className="mt-3 text-center text-[0.7rem] text-stone-500">🔒 Demo checkout — no real payment is taken. In production, payment is verified server-side before confirming.</p>
+      {dataMode() === "demo" && (
+        <p className="mt-3 text-center text-[0.7rem] text-stone-500">🔒 Demo checkout — no real payment is taken. In production, payment is verified server-side before confirming.</p>
+      )}
     </Modal>
   );
 }
