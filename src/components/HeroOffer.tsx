@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getPublicOffers } from "@/lib/api";
@@ -42,8 +43,7 @@ export default function HeroOffer() {
     <section className="mx-auto w-full max-w-7xl px-6 pb-4">
       <div className="relative overflow-hidden rounded-xl border border-outline-variant">
         {offer.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={offer.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <Image src={offer.imageUrl} alt="" fill className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <div className="absolute inset-0 bg-primary-container" />
         )}

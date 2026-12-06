@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -163,9 +164,10 @@ export default function CareTeamClient() {
             </div>
             <div className="lg:col-span-5">
               <div className="relative rounded-xl overflow-hidden bg-surface-container-low border border-outline-variant">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="w-full h-80 md:h-[420px] object-cover"
+                <Image
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 45vw"
+                  className="h-80 md:h-[420px] object-cover"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbXtSMyDO3HLpsGNBRxuYSvDm-6TCMhTTNZyFcybqeU1hNaADbzfwSW9vqsUA-5WO6_p38MV-ICbzohVzdAxubP0GPONqgs_9rPXkyuOmCAHfQcKu1GtfdCr_QUC3XsG3o-gXGdTOXXY5wX8BPJuyusn3Iq3QOCuJ_3BhaS0GBCFLe4-Tkh02AMhOFj-ZqzylwlMbigZtURLFxWgjSMsKqbYFFkwFoM4ebaKA7Czg"
                   alt="Warm editorial photograph of a multidisciplinary sports physiotherapy and wellness team in a sunlit, minimalist studio in Rourkela."
                 />
@@ -236,8 +238,13 @@ export default function CareTeamClient() {
               >
                 <div>
                   <div className="relative mb-5 rounded-lg overflow-hidden bg-surface-container-low">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="w-full h-64 object-cover" src={person.img} alt={person.alt} />
+                    <Image
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      className="h-64 object-cover"
+                      src={person.img}
+                      alt={person.alt}
+                    />
                     <div className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-lowest/95 text-on-surface font-label-sm text-label-sm border border-outline-variant">
                       <span className="text-tertiary">★</span>
                       <span>{person.rating}</span>

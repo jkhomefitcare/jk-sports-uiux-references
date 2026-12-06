@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Avatar, Stars, VerifiedBadge } from "@/components/ui";
 import { IconBolt } from "@/components/icons";
@@ -21,7 +22,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
       <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.image} alt={s.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
+          <Image src={s.image} alt={s.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
           <h1 className="font-display mt-8 text-4xl font-semibold text-sage-900">{s.emoji} {s.name}</h1>
           <p className="mt-2 text-lg text-sage-700/85">{s.tagline}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">

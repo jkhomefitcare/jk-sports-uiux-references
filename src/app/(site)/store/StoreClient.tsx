@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
 type Product = {
@@ -195,9 +196,10 @@ export default function StoreClient() {
       <section className="w-full max-w-7xl mx-auto px-6 pb-10">
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-6 relative min-h-[280px] lg:min-h-[380px] bg-surface-container-low">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              className="w-full h-full object-cover"
+            <Image
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
               src={BUNDLE_IMG}
               alt="An editorial overhead flat-lay photograph of a curated home physiotherapy recovery kit arranged on a warm cream linen surface, including a sage-green textured foam roller, three graduated fabric resistance bands, a natural cork massage ball, and a minimalist cotton carry pouch."
             />
@@ -260,9 +262,14 @@ export default function StoreClient() {
               className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between"
             >
               <div>
-                <div className="aspect-[4/3] rounded-lg overflow-hidden bg-surface-container-low mb-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="w-full h-full object-cover" src={p.img} alt={p.alt} />
+                <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-surface-container-low mb-4">
+                  <Image
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover"
+                    src={p.img}
+                    alt={p.alt}
+                  />
                 </div>
                 <span className="font-label-sm text-label-sm text-primary block mb-1">{p.categoryLabel}</span>
                 <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1.5">{p.name}</h3>

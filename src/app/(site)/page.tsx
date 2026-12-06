@@ -1,10 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import HeroOffer from "@/components/HeroOffer";
 import TestimonialCarousel from "./TestimonialCarousel";
 
-/* Reference imagery (Google AIDA public storage) */
-const HERO_IMG =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuBwzdvgT4Ik8nU8IxQYCy4B_GFGjhpE80MoPJrjwV8jrPBcnSGLd9nQz5bsrFMAuduKKMA9CH8uzbu9K4gdLfB_fYqbIa5dbQrIf-TvF3C7g7VT1qoWe4brKWX_t2fStWFZ-O-58RBCsEvK5d1aiev3Huag_lfjt33-rOL6bfBZUw6rLcuROCo5ZBfrXSV6RNAHEZw0o3daBjVx6AzzHYx6t3f15LAES0Ui5Tij3KM";
+/* Local optimized hero imagery (WebP) */
+const HERO_IMG = "/carewell-home-physiotherapy-session.webp";
 const TESTIMONIAL_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuBaCdXwGDzhFZmHPpR6JwnRgdwtqF0lDwWW0mqNWzp6p8BnJinZQJvuBFumBqevbt6WzVjPqs6uJh3oc3W4kYswHIjKsxZHnZpUBkgH_lW-pEB0QAv2bYsgG3M6WykuTW73-Ht0ferTnJr05TQ4qwbvfUnZKH864YM6vW4dqO2ga-hrp-Qo5Z9uc-WvU69vdFC0iujPidRAv99-KAAmJf8S4uyhXbeK5n4Dg1tvoxM";
 const VIDEO_IMG =
@@ -61,8 +61,14 @@ export default function HomePage() {
     <>
       {/* 1. Cinematic Editorial Hero */}
       <section className="relative w-full overflow-hidden bg-inverse-surface">        <div className="relative flex min-h-[680px] items-center lg:min-h-[760px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="absolute inset-0 h-full w-full object-cover object-center" src={HERO_IMG} alt="" />
+          <Image
+            fill
+            priority
+            sizes="100vw"
+            src={HERO_IMG}
+            alt="Physiotherapist guiding a client through an in-home session"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
           <div className="absolute inset-0 bg-inverse-surface/85 lg:w-[50%] lg:bg-inverse-surface/90" />
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-16 lg:grid-cols-12 lg:py-24">
             <div className="space-y-6 text-inverse-on-surface lg:col-span-6">
@@ -121,8 +127,13 @@ export default function HomePage() {
                   </div>
                 </div>
                 <div className="group relative min-h-[140px] cursor-pointer overflow-hidden rounded-xl border border-outline-variant bg-inverse-surface">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="h-full w-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105" src={VIDEO_IMG} alt="" />
+                  <Image
+                    fill
+                    sizes="(max-width: 640px) 100vw, 340px"
+                    src={VIDEO_IMG}
+                    alt=""
+                    className="h-full w-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105"
+                  />
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-inverse-surface/40 p-3 text-center">
                     <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-surface-container-lowest text-primary">
                       <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
@@ -153,8 +164,13 @@ export default function HomePage() {
               <article key={s.name} className="flex flex-col justify-between overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest transition-shadow hover:shadow-md">
                 <div>
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="h-full w-full object-cover" src={SERVICE_IMGS[i]} alt="" />
+                    <Image
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      src={SERVICE_IMGS[i]}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
                     <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                       {s.modes.map((m) => (
                         <span key={m} className="rounded-full bg-surface-container-lowest/95 px-2.5 py-1 font-label-sm text-label-sm text-on-surface">{m}</span>

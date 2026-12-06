@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export const metadata = { title: "About — JK Sports & Wellness" };
@@ -71,10 +72,11 @@ export default function AboutPage() {
           </div>
           <div className="lg:col-span-5">
             <div className="relative rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 className="w-full h-[380px] md:h-[460px] object-cover rounded-lg"
                 src={HERO_IMG}
+                width={720}
+                height={460}
                 alt="Editorial photograph of a serene, sunlit sports physiotherapy studio in Rourkela featuring natural wood treatment tables, soft mint-sage walls, and a physiotherapist calmly guiding a patient through a shoulder mobility exercise."
               />
             </div>
@@ -112,10 +114,11 @@ export default function AboutPage() {
           {/* Left Column: Founder / Clinic Imagery */}
           <div className="lg:col-span-5 space-y-6">
             <div className="rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 className="w-full h-[360px] md:h-[440px] object-cover rounded-lg"
                 src={PHILOSOPHY_IMG}
+                width={640}
+                height={440}
                 alt="Warm, candid editorial portrait of an Indian sports physiotherapist in a tailored deep forest green clinical polo reviewing a recovery plan with a patient in a bright, minimalist Rourkela wellness clinic."
               />
             </div>
@@ -210,10 +213,11 @@ export default function AboutPage() {
                 </Link>
               </div>
             </div>
-            <div className="lg:col-span-5 bg-surface-container-low min-h-[280px] lg:min-h-full">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="w-full h-full object-cover"
+            <div className="relative lg:col-span-5 bg-surface-container-low min-h-[280px] lg:min-h-full">
+              <Image
+                fill
+                sizes="(max-width: 1024px) 100vw, 45vw"
+                className="object-cover"
                 src={MAP_IMG}
                 alt="Clean, minimalist architectural map illustration of Sector 5 in Rourkela, Odisha, styled in soft mint-sage and deep forest green tones with a subtle location pin marking JK Sports & Wellness studio."
               />
