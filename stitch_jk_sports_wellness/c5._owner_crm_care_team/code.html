@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Care Team — JK Sports &amp; Wellness CRM</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#8fd4bf",
+            "secondary-container": "#fd9979",
+            "secondary": "#96472d",
+            "secondary-fixed-dim": "#ffb59e",
+            "error": "#ba1a1a",
+            "outline": "#6f7975",
+            "primary-container": "#2f7563",
+            "on-error": "#ffffff",
+            "tertiary-container": "#87640a",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-tertiary-fixed": "#261900",
+            "tertiary-fixed": "#ffdea2",
+            "on-primary-fixed-variant": "#005141",
+            "on-background": "#03201b",
+            "surface-container-high": "#cfefe6",
+            "background": "#e5fff7",
+            "on-primary-fixed": "#002019",
+            "tertiary": "#6a4d00",
+            "primary": "#0d5c4b",
+            "on-secondary-fixed-variant": "#783119",
+            "on-secondary-fixed": "#3a0b00",
+            "inverse-surface": "#19352f",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#ffe8c1",
+            "surface-tint": "#216a58",
+            "on-secondary": "#ffffff",
+            "secondary-fixed": "#ffdbd0",
+            "surface-dim": "#c2e1d8",
+            "inverse-on-surface": "#d8f8ee",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "surface-variant": "#cae9e0",
+            "surface-container": "#d5f5eb",
+            "primary-fixed-dim": "#8fd4bf",
+            "tertiary-fixed-dim": "#eec063",
+            "on-surface": "#03201b",
+            "on-primary-container": "#b2f9e2",
+            "surface-container-highest": "#cae9e0",
+            "surface-container-low": "#dbfaf1",
+            "on-secondary-container": "#762f17",
+            "surface": "#e5fff7",
+            "surface-bright": "#e5fff7",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#3f4945",
+            "primary-fixed": "#aaf1da",
+            "outline-variant": "#bfc9c4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Fraunces"],
+            "headline-sm": ["DM Sans"],
+            "headline-lg": ["Fraunces"],
+            "label-lg": ["DM Sans"],
+            "headline-lg-mobile": ["Fraunces"],
+            "display-xl-mobile": ["Fraunces"],
+            "display-xl": ["Fraunces"],
+            "body-lg": ["DM Sans"],
+            "label-sm": ["DM Sans"],
+            "body-md": ["DM Sans"],
+            "body-sm": ["DM Sans"],
+            "price-tabular": ["DM Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "display-xl-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "display-xl": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "price-tabular": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="min-h-screen flex flex-col lg:flex-row">
+<!-- Left Persistent CRM Sidebar -->
+<aside class="w-full lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-surface-container-low border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col justify-between z-30">
+<div>
+<!-- Brand Header -->
+<div class="px-6 py-5 flex items-center justify-between lg:justify-start gap-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">spa</span>
+</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface leading-tight">JK Sports &amp; Wellness</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Owner CRM · Rourkela</p>
+</div>
+</div>
+<button aria-label="Toggle navigation" class="lg:hidden p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors" id="mobile-menu-btn" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden lg:flex flex-col px-3 py-2 space-y-1" id="sidebar-nav">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#overview">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#bookings">
+<span class="material-symbols-outlined text-[20px]">event_note</span>
+<span>Bookings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#schedule">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+<span>Schedule</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-lg text-label-lg bg-primary-container text-on-primary-container transition-colors" href="#care-team">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">groups</span>
+<span>Care Team</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#customers">
+<span class="material-symbols-outlined text-[20px]">person_search</span>
+<span>Customers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#payments">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span>Payments</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#services">
+<span class="material-symbols-outlined text-[20px]">medical_services</span>
+<span>Services</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#settings">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Owner Profile -->
+<div class="hidden lg:block p-4 border-t border-outline-variant">
+<div class="flex items-center gap-3 p-2 rounded-lg bg-surface-container-lowest border border-outline-variant">
+<img alt="Jay Kishan" class="w-10 h-10 rounded-full object-cover shrink-0 border border-outline-variant" data-alt="Portrait of Jay Kishan, a warm and confident Indian wellness sanctuary owner in his late thirties wearing a crisp sage-olive linen shirt, natural daylight in a calm minimalist studio in Rourkela, soft cream and sage background, editorial photography style, sharp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDaRWKVqsROwKG242u8oFgq_NMHzIWybAYd8DOEqpFItAj5vTsj62qdvSH1XyssFDwYHIG11K-FernAII7i2hIdxFpvpyZxLM2aKem_kQklj74RBFnTYT_tLEMU1saTmpemABm13ufzurwaxy3GCa_EjgL9Tl75XYFKneV74rrDu7EeMmkY-eVOfnImRhboxPdYW56KkA8qngkdLwlYgGQ9HpMk3DBtheDXxontzZM"/>
+<div class="min-w-0 flex-1">
+<p class="font-label-lg text-label-lg text-on-surface truncate">Jay Kishan</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Owner · Rourkela</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">unfold_more</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 lg:pl-64">
+<div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+<!-- Top Header -->
+<header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div>
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Care Team</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage specialists, sector assignments, and daily clinical availability across Rourkela.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors active:scale-[0.98]" id="open-add-modal" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>+ Add Specialist</span>
+</button>
+</div>
+</header>
+<!-- Search & Specialty Filter Pills -->
+<section class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full pl-10 pr-4 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary" id="specialist-search" placeholder="Search by specialist name or Rourkela sector..." type="text"/>
+</div>
+<div class="flex flex-wrap items-center gap-2" id="filter-pills">
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-primary text-on-primary transition-colors" data-filter="All" type="button">All</button>
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors" data-filter="Sports Physio" type="button">Sports Physio</button>
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors" data-filter="Ortho Rehab" type="button">Ortho Rehab</button>
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors" data-filter="Strength &amp; Mobility" type="button">Strength &amp; Mobility</button>
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors" data-filter="Yoga" type="button">Yoga</button>
+</div>
+</section>
+<!-- 4 KPI Summary Cards -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex items-start justify-between">
+<div>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Total Specialists</p>
+<p class="font-price-tabular text-price-tabular text-on-surface tabular-nums mt-2">8</p>
+<p class="font-body-sm text-body-sm text-primary mt-1">Full-time &amp; visiting</p>
+</div>
+<div class="w-11 h-11 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined">clinical_notes</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex items-start justify-between">
+<div>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Active Today</p>
+<p class="font-price-tabular text-price-tabular text-on-surface tabular-nums mt-2">6</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">2 on scheduled rest</p>
+</div>
+<div class="w-11 h-11 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
+<span class="material-symbols-outlined">verified_user</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex items-start justify-between">
+<div>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Avg Rating</p>
+<p class="font-price-tabular text-price-tabular text-on-surface tabular-nums mt-2">4.9★</p>
+<p class="font-body-sm text-body-sm text-tertiary mt-1">Across 420+ sessions</p>
+</div>
+<div class="w-11 h-11 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex items-start justify-between">
+<div>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Home Visit Coverage</p>
+<p class="font-price-tabular text-price-tabular text-on-surface tabular-nums mt-2">12+ Sectors</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Civil Township to Chhend</p>
+</div>
+<div class="w-11 h-11 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined">location_on</span>
+</div>
+</div>
+</section>
+<!-- Specialist Directory Table -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Specialist Directory</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="specialist-count">Showing 6 of 8 specialists</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant">Specialist</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant">Specialty</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant">Assigned Rourkela Sectors</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant">Today's Load</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant">Status</th>
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant" id="specialist-table-body">
+<!-- Row 1: Dr. Anirudh Mohanty -->
+<tr class="specialist-row hover:bg-surface-container-low/60 transition-colors" data-search="dr. anirudh mohanty sports physio sector 4 sector 5 civil township" data-specialty="Sports Physio">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<img alt="Dr. Anirudh Mohanty" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0" data-alt="Editorial headshot of Dr. Anirudh Mohanty, an experienced Indian male sports physiotherapist in his thirties wearing a clean white clinical polo with subtle forest green trim, calm confident expression, soft natural daylight, neutral cream and sage clinic background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtJRU6imTgbVcgSNTHY6YlKY6W6lE9gDrJL1S4r6wJrwN4eAJ3gfaWgxu-e7j0AlZd7UI2cuNrUzCnmdM_YVGuIjzLpW4ptFBj0iGVTQCAUXziIKQ9RBzoFkZTB5XhI1kXwfRSEwo_v0be3hB-UsBDk4hA-A7btTHVtXirbTzRPt8ltAAkGmeorjJHmCfVyu3NVwhiF1HiP6ZRFW3KRZ9q1XYC8FP8BsfzlPnQRAI"/>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Dr. Anirudh Mohanty</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">MPT Sports · 9 yrs exp</p>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-body-md text-body-md text-on-surface">Sports Physio</span>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Sector 4</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Sector 5</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Civil Township</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="w-32">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums">4/6 slots</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 66%"></div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Available
+                    </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="inline-flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" onclick="openDrawer('Dr. Anirudh Mohanty', 'Sports Physio', 'Sector 4, Sector 5, Civil Township', '4/6 slots')" type="button">View Profile</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" onclick="openAssignToast('Dr. Anirudh Mohanty')" type="button">Assign</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Priyanka Patra -->
+<tr class="specialist-row hover:bg-surface-container-low/60 transition-colors" data-search="priyanka patra ortho rehab chhend colony koel nagar" data-specialty="Ortho Rehab">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<img alt="Priyanka Patra" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0" data-alt="Editorial portrait of Priyanka Patra, a composed Indian female orthopedic rehabilitation specialist in her late twenties wearing a sage clinical tunic, warm trustworthy smile, soft natural window light, minimalist light-mode wellness studio background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_U4Ol1tv_x5egdnIEtsqP1XVApvriIbp5WOjtmi2GbPjMyflerBjPUN2bZxtEarvZ6hPsrnG2Q5NM9l42uOyJvGYwa-xnXTeLH8qdlBk2aN_I7M7W6r92dex8SX5HoXacXBg9Yf8xCBWVkPEhWdZYTAFdo69MPccuzLvOO0uR3fcahuVBsXufmW2azBdJv7gsnY64MUecl2cB-GaQ5YnRYiah4r5dzlDJQjJsP6I"/>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Priyanka Patra</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">BPT Ortho · 6 yrs exp</p>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-body-md text-body-md text-on-surface">Ortho Rehab</span>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Chhend Colony</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Koel Nagar</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="w-32">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums">5/6 slots</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-tertiary rounded-full" style="width: 83%"></div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                      In Session
+                    </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="inline-flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" onclick="openDrawer('Priyanka Patra', 'Ortho Rehab', 'Chhend Colony, Koel Nagar', '5/6 slots')" type="button">View Profile</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" onclick="openAssignToast('Priyanka Patra')" type="button">Assign</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Subham Nayak -->
+<tr class="specialist-row hover:bg-surface-container-low/60 transition-colors" data-search="subham nayak strength mobility sector 19 udit nagar" data-specialty="Strength &amp; Mobility">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<img alt="Subham Nayak" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0" data-alt="Editorial portrait of Subham Nayak, an athletic Indian male strength and mobility coach in his late twenties wearing a minimalist charcoal-olive athletic shirt, calm focused expression, soft daylight in a modern Rourkela rehab gym." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCxQYLEn1lByTkaJosUHyOn6dGOw3Aso5Drcdw0Eg2Dvnw0hLM8FnZCwcEyrkaNAp51lvdXrbi5boHCZBE12Lf48H8AThILtnM8l67480I3PzYqorZfRlFKSDlwwmE0uVeyCumbn9GSxy9Ry97zcwMPNwQN_i_1BipuYX8B0-iGs6B9mXgXUQz9cHZnMIkJKE8v5bmJYk22H69qo--UI2TLetoSGyCOpoP09-1AtV4"/>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Subham Nayak</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">CSCS · 5 yrs exp</p>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-body-md text-body-md text-on-surface">Strength &amp; Mobility</span>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Sector 19</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Udit Nagar</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="w-32">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums">3/6 slots</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 50%"></div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Available
+                    </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="inline-flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" onclick="openDrawer('Subham Nayak', 'Strength &amp; Mobility', 'Sector 19, Udit Nagar', '3/6 slots')" type="button">View Profile</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" onclick="openAssignToast('Subham Nayak')" type="button">Assign</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Dr. Meera -->
+<tr class="specialist-row hover:bg-surface-container-low/60 transition-colors" data-search="dr. meera ortho rehab sector 2 sector 6" data-specialty="Ortho Rehab">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<img alt="Dr. Meera" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0" data-alt="Editorial portrait of Dr. Meera, a serene Indian female senior physiotherapist in her late thirties wearing a crisp white lab coat over sage attire, warm empathetic expression, soft natural daylight in a calm clinical sanctuary." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD31AMY3foC7ZdjLKJmuichtBtxJfgcdz7NJS_-VtduwQwEnSgt5AkiCXIfsQeYXxX3xliHi4M5lBJy4kuCh7-EV-4hIkFlXugzZreWSEBwCGTINbirrK61t7LsMHm_ULIZ2em6evFsxuwLbElBtUOFApYSSa9AwJSgBnteakDRKeQgIuYYwswLhtgnyIipOJSU65y3H57mRZqY3Fz-YV7VuLWm3IPiNJLTCDVIjaY"/>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Dr. Meera</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">MPT Neuro &amp; Ortho · 11 yrs exp</p>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-body-md text-body-md text-on-surface">Ortho Rehab</span>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Sector 2</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Sector 6</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="w-32">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums">6/6 slots</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-tertiary rounded-full" style="width: 100%"></div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                      In Session
+                    </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="inline-flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" onclick="openDrawer('Dr. Meera', 'Ortho Rehab', 'Sector 2, Sector 6', '6/6 slots')" type="button">View Profile</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" onclick="openAssignToast('Dr. Meera')" type="button">Assign</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Ritwik Dash -->
+<tr class="specialist-row hover:bg-surface-container-low/60 transition-colors" data-search="ritwik dash sports physio basanti colony panposh" data-specialty="Sports Physio">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<img alt="Ritwik Dash" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0" data-alt="Editorial portrait of Ritwik Dash, a friendly Indian male sports physiotherapist in his early thirties wearing a light sage clinical polo, natural daylight, clean minimalist wellness studio backdrop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAY36AwSWjwV5oH1-uj7fCPlqSiA0pzdM2SfD3lotmRxyfkUQBHJh89vetX6w0QZPKGI73WBtCTdS0L8uwYXBvNel3fZesVcNofWV-nHlWQmrP-xm7fkQLYBZbVwdNLfiM_HerPblOpJOdrKZPGafDpQx9t-K4dks-z9SsTjA886-O_sqHPlK8mHy0DjJoGwSRZBuuFszB7WBQdc3-mRWNhTGJ0I6qVAz3R2JRCDfM"/>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Ritwik Dash</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">BPT Sports · 4 yrs exp</p>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-body-md text-body-md text-on-surface">Sports Physio</span>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Basanti Colony</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Panposh</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="w-32">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums">0/6 slots</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-outline rounded-full" style="width: 0%"></div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                      Off Duty
+                    </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="inline-flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" onclick="openDrawer('Ritwik Dash', 'Sports Physio', 'Basanti Colony, Panposh', '0/6 slots')" type="button">View Profile</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" onclick="openAssignToast('Ritwik Dash')" type="button">Assign</button>
+</div>
+</td>
+</tr>
+<!-- Row 6: Sneha Mishra -->
+<tr class="specialist-row hover:bg-surface-container-low/60 transition-colors" data-search="sneha mishra yoga civil township sector 14" data-specialty="Yoga">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<img alt="Sneha Mishra" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0" data-alt="Editorial portrait of Sneha Mishra, a calm Indian female therapeutic yoga instructor in her late twenties wearing a breathable cream linen top, peaceful expression, warm natural morning light in a serene Rourkela yoga studio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtoSiNl5wd82qYWWvAtL4znyL_iBGK-ynsMeUAhwEXVXXcWzFRO3CEDEFZTpVzagADaMgrI1OJIPMRWsmEPjEvHQ5CMo1wswG9E67AjxidKWAABDQxJ5V54HrT7MVhExVuQgdxXppU3GXiRxs3S-ckMRjGemUl7vRc54NWSQPOOxGJvXre2DEzEgRhreARGPAncTHpU4QBbnk2dWibBx8nJ5utRn3Cahb9ZRN4jAE"/>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Sneha Mishra</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">RYT-500 · 7 yrs exp</p>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-body-md text-body-md text-on-surface">Yoga</span>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Civil Township</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Sector 14</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="w-32">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums">4/6 slots</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 66%"></div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Available
+                    </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="inline-flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" onclick="openDrawer('Sneha Mishra', 'Yoga', 'Civil Township, Sector 14', '4/6 slots')" type="button">View Profile</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" onclick="openAssignToast('Sneha Mishra')" type="button">Assign</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</main>
+</div>
+<!-- Specialist Profile Quick-View Drawer -->
+<div class="fixed inset-0 z-50 hidden" id="profile-drawer">
+<div class="absolute inset-0 bg-inverse-surface/40" id="drawer-backdrop"></div>
+<div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-surface-container-lowest border-l border-outline-variant p-6 flex flex-col justify-between overflow-y-auto">
+<div>
+<div class="flex items-center justify-between pb-4 border-b border-outline-variant">
+<h3 class="font-headline-md text-headline-md text-on-surface" id="drawer-name">Specialist Profile</h3>
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low" id="close-drawer" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="mt-6 space-y-5">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Primary Specialty</p>
+<p class="font-body-lg text-body-lg text-on-surface mt-1" id="drawer-specialty">—</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Assigned Rourkela Sectors</p>
+<p class="font-body-md text-body-md text-on-surface mt-1" id="drawer-sectors">—</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Today's Session Load</p>
+<p class="font-price-tabular text-price-tabular text-primary tabular-nums mt-1" id="drawer-load">—</p>
+</div>
+</div>
+</div>
+<div class="pt-6 border-t border-outline-variant flex gap-3">
+<button class="flex-1 py-2.5 rounded-lg border border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low" id="drawer-close-btn" type="button">Close</button>
+</div>
+</div>
+</div>
+<!-- Subtle Toast Notification -->
+<div class="fixed bottom-6 right-6 z-50 hidden bg-inverse-surface text-inverse-on-surface px-4 py-3 rounded-lg font-body-sm text-body-sm flex items-center gap-2" id="toast">
+<span class="material-symbols-outlined text-[18px] text-inverse-primary">check_circle</span>
+<span id="toast-message">Action completed</span>
+</div>
+<script>
+    // Mobile sidebar toggle
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const sidebarNav = document.getElementById('sidebar-nav');
+    mobileMenuBtn?.addEventListener('click', () => {
+      sidebarNav.classList.toggle('hidden');
+      sidebarNav.classList.toggle('flex');
+    });
+
+    // Search & Specialty Filter
+    const searchInput = document.getElementById('specialist-search');
+    const filterPills = document.querySelectorAll('.filter-pill');
+    const rows = document.querySelectorAll('.specialist-row');
+    const countLabel = document.getElementById('specialist-count');
+    let activeFilter = 'All';
+
+    function applyFilters() {
+      const query = searchInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const specialty = row.getAttribute('data-specialty');
+        const searchText = row.getAttribute('data-search');
+        const matchesFilter = activeFilter === 'All' || specialty === activeFilter;
+        const matchesSearch = !query || searchText.includes(query);
+
+        if (matchesFilter && matchesSearch) {
+          row.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+
+      countLabel.textContent = `Showing ${visibleCount} of 8 specialists`;
+    }
+
+    filterPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeFilter = pill.getAttribute('data-filter');
+        filterPills.forEach(p => {
+          p.classList.remove('bg-primary', 'text-on-primary');
+          p.classList.add('bg-surface-container-low', 'text-on-surface-variant', 'border', 'border-outline-variant');
+        });
+        pill.classList.add('bg-primary', 'text-on-primary');
+        pill.classList.remove('bg-surface-container-low', 'text-on-surface-variant', 'border', 'border-outline-variant');
+        applyFilters();
+      });
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+
+    // Drawer logic
+    const drawer = document.getElementById('profile-drawer');
+    function openDrawer(name, specialty, sectors, load) {
+      document.getElementById('drawer-name').textContent = name;
+      document.getElementById('drawer-specialty').textContent = specialty;
+      document.getElementById('drawer-sectors').textContent = sectors;
+      document.getElementById('drawer-load').textContent = load;
+      drawer.classList.remove('hidden');
+    }
+    function closeDrawer() {
+      drawer.classList.add('hidden');
+    }
+    document.getElementById('close-drawer').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-close-btn').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+    // Toast feedback
+    function openAssignToast(name) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = `Ready to assign new session to ${name}`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+  </script>
+</body></html>

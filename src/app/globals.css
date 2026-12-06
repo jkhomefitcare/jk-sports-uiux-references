@@ -1,0 +1,368 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap");
+@import "tailwindcss";
+
+@theme {
+  /* ============================================================
+     Material 3 mint palette (reference design system)
+     ============================================================ */
+  --color-primary: #0d5c4b;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #2f7563;
+  --color-on-primary-container: #b2f9e2;
+  --color-primary-fixed: #aaf1da;
+  --color-on-primary-fixed: #002019;
+  --color-on-primary-fixed-variant: #005141;
+  --color-primary-fixed-dim: #8fd4bf;
+  --color-inverse-primary: #8fd4bf;
+
+  --color-secondary: #96472d;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #fd9979;
+  --color-on-secondary-container: #762f17;
+  --color-secondary-fixed: #ffdbd0;
+  --color-on-secondary-fixed: #3a0b00;
+  --color-on-secondary-fixed-variant: #783119;
+  --color-secondary-fixed-dim: #ffb59e;
+
+  --color-tertiary: #6a4d00;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #87640a;
+  --color-on-tertiary-container: #ffe8c1;
+  --color-tertiary-fixed: #ffdea2;
+  --color-on-tertiary-fixed: #261900;
+  --color-on-tertiary-fixed-variant: #5c4200;
+  --color-tertiary-fixed-dim: #eec063;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  --color-surface: #e5fff7;
+  --color-surface-dim: #c2e1d8;
+  --color-surface-bright: #e5fff7;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #dbfaf1;
+  --color-surface-container: #d5f5eb;
+  --color-surface-container-high: #cfefe6;
+  --color-surface-container-highest: #cae9e0;
+  --color-surface-variant: #cae9e0;
+  --color-on-surface: #03201b;
+  --color-on-surface-variant: #3f4945;
+  --color-background: #e5fff7;
+  --color-on-background: #03201b;
+  --color-outline: #6f7975;
+  --color-outline-variant: #bfc9c4;
+  --color-inverse-surface: #19352f;
+  --color-inverse-on-surface: #d8f8ee;
+  --color-surface-tint: #216a58;
+
+  /* ---- Legacy token remap → new palette (keeps old markup working) ---- */
+  --color-cream: #e5fff7;
+  --color-sage-50: #dbfaf1;
+  --color-sage-100: #d5f5eb;
+  --color-sage-200: #cfefe6;
+  --color-sage-300: #bfc9c4;
+  --color-sage-400: #6f7975;
+  --color-sage-500: #3f4945;
+  --color-sage-600: #0d5c4b;
+  --color-sage-700: #0d5c4b;
+  --color-sage-800: #03201b;
+  --color-sage-900: #03201b;
+  --color-clay: #96472d;
+  --color-clay-soft: #ffdbd0;
+  --color-sand: #ffdbd0;
+  --color-ink: #03201b;
+  --color-ink-secondary: #3f4945;
+  --color-ink-muted: #6f7975;
+  --color-surface-soft: #dbfaf1;
+  --color-surface-warm: #ffdbd0;
+  --color-border: #bfc9c4;
+  --color-border-strong: #bfc9c4;
+  --color-focus-ring: #0d5c4b;
+  --color-scrim: rgba(25, 53, 47, 0.45);
+  --color-success: #0d5c4b;
+  --color-warning: #b7791f;
+  --color-info: #3978a8;
+
+  /* ---- Typography families (reference) ---- */
+  --font-display: "Bricolage Grotesque", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display-xl: "Bricolage Grotesque";
+  --font-display-xl-mobile: "Bricolage Grotesque";
+  --font-headline-lg: "Bricolage Grotesque";
+  --font-headline-lg-mobile: "Bricolage Grotesque";
+  --font-headline-md: "Bricolage Grotesque";
+  --font-headline-sm: "Inter";
+  --font-body-lg: "Inter";
+  --font-body-md: "Inter";
+  --font-body-sm: "Inter";
+  --font-label-lg: "Inter";
+  --font-label-sm: "Inter";
+  --font-price-tabular: "Inter";
+
+  /* ---- Typography sizes (reference) ---- */
+  --text-display-xl: 56px;
+  --text-display-xl--line-height: 64px;
+  --text-display-xl--letter-spacing: -0.02em;
+  --text-display-xl--font-weight: 600;
+  --text-display-xl-mobile: 36px;
+  --text-display-xl-mobile--line-height: 42px;
+  --text-display-xl-mobile--letter-spacing: -0.02em;
+  --text-display-xl-mobile--font-weight: 600;
+  --text-headline-lg: 40px;
+  --text-headline-lg--line-height: 48px;
+  --text-headline-lg--letter-spacing: -0.015em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-lg-mobile--letter-spacing: -0.015em;
+  --text-headline-lg-mobile--font-weight: 600;
+  --text-headline-md: 28px;
+  --text-headline-md--line-height: 36px;
+  --text-headline-md--letter-spacing: -0.01em;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 20px;
+  --text-headline-sm--line-height: 28px;
+  --text-headline-sm--font-weight: 600;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-body-lg--font-weight: 400;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 24px;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.02em;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.04em;
+  --text-label-sm--font-weight: 600;
+  --text-price-tabular: 24px;
+  --text-price-tabular--line-height: 32px;
+  --text-price-tabular--font-weight: 700;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* DESIGN.md: visible keyboard focus everywhere */
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* ---- Grid anti-blowout: children may shrink, never force page width ---- */
+.grid {
+  min-width: 0;
+}
+.grid > * {
+  min-width: 0;
+}
+
+/* ---- Round pill buttons: comfortable tap targets on mobile ---- */
+button.rounded-full {
+  min-height: 40px;
+}
+
+/* ---- Tabular numerals (pricing, durations, schedules) ---- */
+.numeric,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Material Symbols (reference icons) ---- */
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
+/* ---- Card: surface-container-lowest, 12px radius, outline border ---- */
+.card {
+  background: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 0.75rem;
+}
+
+/* ---- Buttons: pill (rounded-full), reference styles ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  min-height: 44px;
+  padding: 0.6rem 1.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.25rem;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary);
+}
+.btn-ghost {
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+  border: 1px solid var(--color-outline-variant);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--color-surface-container-low);
+}
+.btn-clay {
+  background: var(--color-secondary-container);
+  color: var(--color-on-primary);
+}
+.btn-clay:hover:not(:disabled) {
+  background: var(--color-secondary);
+}
+.btn-sm {
+  min-height: 36px;
+  padding: 0.4rem 1rem;
+  font-size: 0.8125rem;
+}
+
+/* ---- Inputs & labels (reference: 8px radius, outline border) ---- */
+.input {
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-container-lowest);
+  padding: 0.65rem 0.875rem;
+  font-size: 0.9375rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-on-surface-variant);
+  margin-bottom: 0.35rem;
+}
+
+/* ---- Chips: pills for filters/tags/OTP states ---- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--color-outline-variant);
+  padding: 0.4rem 0.9rem;
+  font-size: 0.875rem;
+  background: var(--color-surface-container-lowest);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.chip:hover {
+  border-color: var(--color-primary);
+}
+.chip-on {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary-container);
+}
+
+/* ---- Live indicator (sky = in progress) ---- */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.5); }
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  display: inline-block;
+  animation: pulse-dot 1.4s infinite;
+}
+
+@keyframes slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.slide-in {
+  animation: slide-in 0.25s ease-out;
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up {
+  animation: fade-up 0.35s ease-out both;
+}
+
+.hide-scroll::-webkit-scrollbar {
+  display: none;
+}
+.hide-scroll {
+  scrollbar-width: none;
+}
+
+/* ---- Diagonal edge band (stat band) ---- */
+.diagonal-edge {
+  clip-path: polygon(0 0, 100% 4%, 100% 100%, 0 96%);
+}

@@ -1,0 +1,226 @@
+import Link from "next/link";
+
+export const metadata = { title: "About — JK Sports & Wellness" };
+
+const HERO_IMG =
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuCdxe5Gi_tAk9COSuIVlpYpzJWP5nR7otrFpni3WETQhePGPAc4T1nkdoykltnEwr12P__HkFQ1YavelRWHSnAJ3aCV_bQQLYUxEvbLKqtFrdc3cBO7NyL4yKlPPvpojwoD7TovZmNG9hGjK9yHbi_n28P6WuEeq6Qqb5qAv2nDVnbMgr0zmRd0Fz5yaUxrv2uERpnEwp2IFw0XttkitnatCOpmLqNCuaeqT9TIQcM";
+const PHILOSOPHY_IMG =
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuC2DtXno1TCClRLD1uCGTafLoZs7MBL0Cov1rRD8btV8Gt6AvqK7z4TNx1FJa9fvOCIY-L32l1zwu5ug-reWPwnnVoSeZHP3o8AnLm3KK2zSKN4oZSxq3Jgfw3rZ_cVeGKIT0tXC5sCVIXCFZGDiHZQFlGUB0oE7MPW0MqHim63neXMZoMI6e4yK_xtcKiAZYLUGYkLOzMMGFRxkxQpyre3sAy01iafh7cgSZd50cE";
+const MAP_IMG =
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuA4k6YjXYyXTrFdlOX4U9D3MrqTvEZRfc5BfNgOjf__fx-sbbspalFSbfPJ9UrAQi-3BkZtssoVyT2OuSDNjdstAmMAA9ec2irxPrWHOpP8x-j0TcPK5cPeQKThGluF_JmiYYPAk9IXV0KlJciCZytbYiGP_dAigb_zb5iMLYhPDzspQNNh_OcvfMe8vkT7ykat6NfC3Rv3PI5VgmjBD-ROM2oidYQgdEh6MuVcl9s";
+
+const METRICS = [
+  { value: "2,400+", label: "Sessions Completed", sub: "In-studio & home-visit rehab", star: false },
+  { value: "4.9", label: "Average Rating", sub: "Verified patient feedback", star: true },
+  { value: "12+", label: "Rourkela Sectors Covered", sub: "Doorstep care across the city", star: false },
+  { value: "100%", label: "Certified Specialists", sub: "Licensed sports & ortho physios", star: false },
+];
+
+const VALUES = [
+  {
+    icon: "verified",
+    title: "Evidence-Based Care",
+    body: "Every rehabilitation protocol is grounded in current sports medicine research—combining manual therapy, targeted strength loading, and measurable mobility benchmarks.",
+  },
+  {
+    icon: "home_health",
+    title: "Home-First Convenience",
+    body: "Post-surgical or acute pain shouldn’t force a commute. Our specialists bring portable clinical equipment directly to your home across 12+ Rourkela sectors.",
+  },
+  {
+    icon: "payments",
+    title: "Transparent Pricing",
+    body: "Clear session rates, upfront recovery timelines, and zero hidden package pressures. You always know what your care plan includes before we begin.",
+  },
+];
+
+export default function AboutPage() {
+  return (
+    <div>
+      {/* 1) Editorial Hero */}
+      <section className="w-full max-w-7xl mx-auto px-6 pt-12 pb-16 md:pt-20 md:pb-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant">
+              <span className="w-2 h-2 rounded-full bg-secondary"></span>
+              <span className="font-label-sm text-label-sm text-on-surface-variant">Our Story · Rourkela, Odisha</span>
+            </div>
+            <h1 className="font-display-xl-mobile text-display-xl-mobile md:font-display-xl md:text-display-xl text-on-surface">
+              Clinical-grade sports physiotherapy, rooted in Rourkela.
+            </h1>
+            <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
+              JK Sports &amp; Wellness was founded with a quiet conviction: recovery shouldn’t require traveling to a
+              metro city or navigating rushed, impersonal clinics. We bring evidence-based sports rehabilitation and
+              unhurried home-visit physiotherapy directly to athletes, families, and active adults across Rourkela.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <a
+                href="#studio"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
+              >
+                <span>Visit Sector 5 Studio</span>
+                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </a>
+              <a
+                href="#philosophy"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-200 active:scale-95"
+              >
+                <span>Our Philosophy</span>
+              </a>
+            </div>
+          </div>
+          <div className="lg:col-span-5">
+            <div className="relative rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="w-full h-[380px] md:h-[460px] object-cover rounded-lg"
+                src={HERO_IMG}
+                alt="Editorial photograph of a serene, sunlit sports physiotherapy studio in Rourkela featuring natural wood treatment tables, soft mint-sage walls, and a physiotherapist calmly guiding a patient through a shoulder mobility exercise."
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3) Key Impact Metrics Strip */}
+      <section className="w-full bg-surface-container-low py-12 md:py-16">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+            {METRICS.map((m) => (
+              <div key={m.label} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="font-price-tabular text-price-tabular md:font-headline-lg md:text-headline-lg text-primary tabular-nums">
+                    {m.value}
+                  </p>
+                  {m.star && (
+                    <span className="material-symbols-outlined text-tertiary-container" style={{ fontVariationSettings: "'FILL' 1" }}>
+                      star
+                    </span>
+                  )}
+                </div>
+                <p className="font-label-lg text-label-lg text-on-surface">{m.label}</p>
+                <p className="font-body-sm text-body-sm text-on-surface-variant">{m.sub}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 2) Mission & Philosophy 2-Column Section */}
+      <section className="w-full max-w-7xl mx-auto px-6 py-16 md:py-24" id="philosophy">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          {/* Left Column: Founder / Clinic Imagery */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="w-full h-[360px] md:h-[440px] object-cover rounded-lg"
+                src={PHILOSOPHY_IMG}
+                alt="Warm, candid editorial portrait of an Indian sports physiotherapist in a tailored deep forest green clinical polo reviewing a recovery plan with a patient in a bright, minimalist Rourkela wellness clinic."
+              />
+            </div>
+            <div className="bg-surface-container-low rounded-xl p-6 border border-outline-variant">
+              <p className="font-headline-md text-headline-md italic text-on-surface leading-snug">
+                “Sustainable recovery is built on unhurried assessment, honest communication, and consistency.”
+              </p>
+              <p className="font-label-lg text-label-lg text-primary mt-3">— Clinical Team, JK Sports &amp; Wellness</p>
+            </div>
+          </div>
+          {/* Right Column: Mission & Core Values */}
+          <div className="lg:col-span-7 space-y-8">
+            <div className="space-y-4">
+              <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">Mission &amp; Philosophy</span>
+              <h2 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
+                Built for long-term vitality, not quick fixes.
+              </h2>
+              <p className="font-body-lg text-body-lg text-on-surface-variant">
+                Whether you are recovering from an ACL reconstruction, managing chronic lower-back stiffness, or preparing
+                for a district-level tournament, our care model respects your time, your body, and your daily environment.
+              </p>
+            </div>
+            <div className="space-y-4">
+              {VALUES.map((v) => (
+                <div
+                  key={v.title}
+                  className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex items-start gap-4 hover:bg-surface-container-low transition-colors duration-200"
+                >
+                  <div className="w-11 h-11 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined">{v.icon}</span>
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface">{v.title}</h3>
+                    <p className="font-body-md text-body-md text-on-surface-variant">{v.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4) Rourkela Studio Location & Hours Card */}
+      <section className="w-full max-w-7xl mx-auto px-6 pb-20 md:pb-28" id="studio">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-7 p-8 md:p-12 space-y-6 flex flex-col justify-between">
+              <div className="space-y-4">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+                  Rourkela Studio
+                </span>
+                <h2 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
+                  Visit us in Sector 5, Rourkela
+                </h2>
+                <p className="font-body-md text-body-md text-on-surface-variant max-w-xl">
+                  Our calm, sunlit studio is equipped for 1-on-1 biomechanical assessments, sports taping, dry needling,
+                  and progressive strength rehabilitation.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-4 border-y border-outline-variant">
+                <div className="flex items-start gap-3">
+                  <span className="material-symbols-outlined text-primary mt-0.5">location_on</span>
+                  <div>
+                    <p className="font-label-lg text-label-lg text-on-surface">Address</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">
+                      Sector 5, Rourkela<br />Odisha 769002, India
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="material-symbols-outlined text-primary mt-0.5">schedule</span>
+                  <div>
+                    <p className="font-label-lg text-label-lg text-on-surface">Studio Hours</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+                      Mon – Sat: 07:00 – 20:00<br />Sunday: By Appointment
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  href="/book"
+                  className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
+                >
+                  Book a Session
+                </Link>
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-200 active:scale-95"
+                >
+                  Contact Us
+                </Link>
+              </div>
+            </div>
+            <div className="lg:col-span-5 bg-surface-container-low min-h-[280px] lg:min-h-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="w-full h-full object-cover"
+                src={MAP_IMG}
+                alt="Clean, minimalist architectural map illustration of Sector 5 in Rourkela, Odisha, styled in soft mint-sage and deep forest green tones with a subtle location pin marking JK Sports & Wellness studio."
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

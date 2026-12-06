@@ -1,0 +1,65 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import OfferBar from "@/components/OfferBar";
+import SiteNav from "@/components/SiteNav";
+import { BUSINESS } from "@/lib/data";
+
+const LOCALITIES = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
+
+const QUICK_LINKS = [
+  { href: "/services", label: "Services" },
+  { href: "/care-team", label: "Care Team" },
+  { href: "/events", label: "Events" },
+  { href: "/store", label: "Store" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
+  { href: "/join", label: "Join as a trainer" },
+];
+
+export default function SiteLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <OfferBar />
+      <SiteNav />
+      <main id="main">{children}</main>
+      <footer className="w-full bg-surface-container-low">
+        <div className="mx-auto w-full max-w-7xl px-6 py-12">
+          <div className="grid grid-cols-1 gap-8 border-b border-outline-variant pb-10 md:grid-cols-4">
+            <div className="space-y-3">
+              <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Sports &amp; Wellness</div>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                +91 98765 43200<br />
+                care@jksportswellness.in
+              </p>
+            </div>
+            <div>
+              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Localities</h4>
+              <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
+                {LOCALITIES.map((l) => <li key={l}>{l}</li>)}
+              </ul>
+            </div>
+            <div>
+              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Quick Links</h4>
+              <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
+                {QUICK_LINKS.map((l) => (
+                  <li key={l.href}><Link href={l.href} className="transition-colors duration-200 hover:text-primary">{l.label}</Link></li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Accepted Payments</h4>
+              <div className="flex flex-wrap gap-2">
+                {["UPI", "Card", "Cash"].map((p) => (
+                  <span key={p} className="rounded border border-outline-variant bg-surface-container-lowest px-3 py-1 font-label-sm text-label-sm text-on-surface">{p}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="pt-6 font-body-sm text-body-sm text-on-surface-variant">
+            © 2026 JK Sports &amp; Wellness, Rourkela. All rights reserved.
+          </div>
+        </div>
+      </footer>
+    </>
+  );
+}

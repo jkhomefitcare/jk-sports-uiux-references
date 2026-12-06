@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Payment Collection · JK Sports &amp; Wellness</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#03201b",
+            "surface-tint": "#216a58",
+            "surface-variant": "#cae9e0",
+            "surface-container-low": "#dbfaf1",
+            "on-secondary-fixed-variant": "#783119",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "surface": "#e5fff7",
+            "surface-container-high": "#cfefe6",
+            "tertiary-fixed-dim": "#eec063",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "primary-container": "#2f7563",
+            "secondary-fixed-dim": "#ffb59e",
+            "secondary-fixed": "#ffdbd0",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#762f17",
+            "outline-variant": "#bfc9c4",
+            "primary-fixed": "#aaf1da",
+            "inverse-surface": "#19352f",
+            "secondary-container": "#fd9979",
+            "secondary": "#96472d",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#ffdea2",
+            "primary": "#0d5c4b",
+            "on-primary-container": "#b2f9e2",
+            "tertiary": "#6a4d00",
+            "background": "#e5fff7",
+            "tertiary-container": "#87640a",
+            "surface-container-highest": "#cae9e0",
+            "surface-bright": "#e5fff7",
+            "primary-fixed-dim": "#8fd4bf",
+            "on-secondary-fixed": "#3a0b00",
+            "outline": "#6f7975",
+            "error": "#ba1a1a",
+            "on-primary-fixed": "#002019",
+            "on-tertiary-fixed": "#261900",
+            "surface-container": "#d5f5eb",
+            "on-primary-fixed-variant": "#005141",
+            "on-secondary": "#ffffff",
+            "on-surface-variant": "#3f4945",
+            "on-background": "#03201b",
+            "on-tertiary-container": "#ffe8c1",
+            "inverse-on-surface": "#d8f8ee",
+            "surface-dim": "#c2e1d8",
+            "inverse-primary": "#8fd4bf",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "margin": "1.5rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "display-xl-mobile": [
+              "Fraunces"
+            ],
+            "headline-lg-mobile": [
+              "Fraunces"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "body-sm": [
+              "DM Sans"
+            ],
+            "headline-lg": [
+              "Fraunces"
+            ],
+            "display-xl": [
+              "Fraunces"
+            ],
+            "headline-sm": [
+              "DM Sans"
+            ],
+            "headline-md": [
+              "Fraunces"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "price-tabular": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "display-xl-mobile": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.04em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "40px",
+              {
+                "lineHeight": "48px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "display-xl": [
+              "56px",
+              {
+                "lineHeight": "64px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "price-tabular": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col antialiased">
+<!-- Mobile App Shell Container -->
+<div class="w-full max-w-md mx-auto min-h-screen flex flex-col bg-surface relative">
+<!-- Top Bar -->
+<header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm px-5 py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors active:scale-95" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Payment Collection</h1>
+</div>
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">
+        Step 6 of 6
+      </span>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-5 pt-2 pb-28 flex flex-col gap-space-lg">
+<!-- 1. Visit & Amount Card -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-5 flex flex-col gap-4">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-primary tracking-wider">SESSION COMPLETED</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Physiotherapy (45 min)</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Ramesh Mishra · Sector 5, Rourkela</p>
+</div>
+<div class="h-px bg-outline-variant/60 w-full"></div>
+<!-- Total Amount Row -->
+<div class="flex items-baseline justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Session Total</span>
+<span class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹1,050</span>
+</div>
+<!-- Commission Split Preview Box -->
+<div class="bg-surface-container-low rounded-lg p-3.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Your Share (60%)</span>
+<span class="font-label-lg text-label-lg text-primary font-bold tabular-nums">₹630</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Platform &amp; Ops (40%)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">₹420</span>
+</div>
+</div>
+</section>
+<!-- 2. Payment Status Section -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<h3 class="font-label-lg text-label-lg text-on-surface">Pay After Service</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Select status</span>
+</div>
+<div aria-label="Payment Status" class="flex flex-col gap-3" role="radiogroup">
+<!-- Option A: Collected (Selected by default) -->
+<div class="bg-surface-container-lowest rounded-xl border-2 border-primary-container p-4 transition-all cursor-pointer" id="option-collected" onclick="selectStatus('collected')">
+<div class="flex items-center justify-between min-h-[32px]">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" id="icon-collected" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Collected</span>
+</div>
+<span class="w-5 h-5 rounded-full border-2 border-primary-container flex items-center justify-center">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container" id="radio-dot-collected"></span>
+</span>
+</div>
+<!-- Sub-chips for method -->
+<div class="mt-3.5 pt-3 border-t border-outline-variant/50 flex flex-wrap gap-2" id="method-chips">
+<button class="method-chip px-4 py-2 rounded-lg font-label-lg text-label-lg bg-primary-container text-on-primary transition-colors" data-method="UPI" onclick="event.stopPropagation(); selectMethod('UPI')" type="button">
+                UPI
+              </button>
+<button class="method-chip px-4 py-2 rounded-lg font-label-lg text-label-lg bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container transition-colors" data-method="Cash" onclick="event.stopPropagation(); selectMethod('Cash')" type="button">
+                Cash
+              </button>
+<button class="method-chip px-4 py-2 rounded-lg font-label-lg text-label-lg bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container transition-colors" data-method="COD" onclick="event.stopPropagation(); selectMethod('COD')" type="button">
+                COD
+              </button>
+</div>
+</div>
+<!-- Option B: Pending (Escalate to Owner) -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 min-h-[56px] flex items-center justify-between transition-all cursor-pointer" id="option-pending" onclick="selectStatus('pending')">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-tertiary" id="icon-pending">schedule</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Pending (Escalate to Owner)</span>
+</div>
+<span class="w-5 h-5 rounded-full border-2 border-outline-variant flex items-center justify-center">
+<span class="w-2.5 h-2.5 rounded-full bg-transparent" id="radio-dot-pending"></span>
+</span>
+</div>
+</div>
+<!-- Compact Info Banner -->
+<div class="bg-surface-container-low border border-outline-variant/70 rounded-lg px-3.5 py-3 flex items-start gap-2.5 mt-1">
+<span class="material-symbols-outlined text-surface-tint text-[20px] shrink-0 mt-0.5">info</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Online-paid visits (Razorpay/UPI) are auto-verified.
+          </p>
+</div>
+</section>
+</main>
+<!-- 3. Bottom Sticky Action Bar -->
+<div class="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm px-5 py-4">
+<div class="max-w-md mx-auto">
+<button class="w-full h-14 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all active:scale-[0.98]" id="cta-btn" onclick="confirmPayment()" type="button">
+<span>Confirm Payment &amp; Finish</span>
+<span class="material-symbols-outlined text-[20px]">check</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+    let currentStatus = 'collected';
+    let currentMethod = 'UPI';
+
+    function selectStatus(status) {
+      currentStatus = status;
+      const collectedCard = document.getElementById('option-collected');
+      const pendingCard = document.getElementById('option-pending');
+      const dotCollected = document.getElementById('radio-dot-collected');
+      const dotPending = document.getElementById('radio-dot-pending');
+      const methodChips = document.getElementById('method-chips');
+
+      if (status === 'collected') {
+        collectedCard.classList.remove('border', 'border-outline-variant');
+        collectedCard.classList.add('border-2', 'border-primary-container');
+        pendingCard.classList.remove('border-2', 'border-tertiary-container');
+        pendingCard.classList.add('border', 'border-outline-variant');
+        dotCollected.classList.remove('bg-transparent');
+        dotCollected.classList.add('bg-primary-container');
+        dotPending.classList.remove('bg-tertiary-container');
+        dotPending.classList.add('bg-transparent');
+        methodChips.classList.remove('hidden');
+      } else {
+        pendingCard.classList.remove('border', 'border-outline-variant');
+        pendingCard.classList.add('border-2', 'border-tertiary-container');
+        collectedCard.classList.remove('border-2', 'border-primary-container');
+        collectedCard.classList.add('border', 'border-outline-variant');
+        dotPending.classList.remove('bg-transparent');
+        dotPending.classList.add('bg-tertiary-container');
+        dotCollected.classList.remove('bg-primary-container');
+        dotCollected.classList.add('bg-transparent');
+        methodChips.classList.add('hidden');
+      }
+    }
+
+    function selectMethod(method) {
+      currentMethod = method;
+      const chips = document.querySelectorAll('.method-chip');
+      chips.forEach(chip => {
+        if (chip.dataset.method === method) {
+          chip.className = 'method-chip px-4 py-2 rounded-lg font-label-lg text-label-lg bg-primary-container text-on-primary transition-colors';
+        } else {
+          chip.className = 'method-chip px-4 py-2 rounded-lg font-label-lg text-label-lg bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container transition-colors';
+        }
+      });
+    }
+
+    function confirmPayment() {
+      const btn = document.getElementById('cta-btn');
+      btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span><span>Payment Recorded</span>';
+      btn.classList.remove('bg-primary-container', 'hover:bg-primary');
+      btn.classList.add('bg-primary');
+    }
+  </script>
+</body></html>

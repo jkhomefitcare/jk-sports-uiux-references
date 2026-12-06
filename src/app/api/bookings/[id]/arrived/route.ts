@@ -1,0 +1,21 @@
+import { markArrived } from "@/db/repo";
+import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { z } from "zod";
+
+export const dynamic = "force-dynamic";
+
+const arrivedBodySchema = z.object({ otp: z.string().regex(/^\d{4}$/, "OTP must be 4 digits") });
+
+/* POST /api/bookings/:id/arrived — trainer OTP check-in */
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const parsed = arrivedBodySchema.safeParse(await readJson(request));
+  if (!parsed.success) return err("validation_error", "OTP must be 4 digits");
+  const { id } = await params;
+  try {
+    const okFlag = await markArrived(id, parsed.data.otp);
+    if (!okFlag) return err("wrong_otp", "Wrong OTP — ask the customer again");
+    return ok({ ok: true });
+  } catch (e) {
+    return unpackError(e);
+  }
+}

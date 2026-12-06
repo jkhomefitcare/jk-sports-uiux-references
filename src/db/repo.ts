@@ -1,0 +1,915 @@
+import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import { db } from "./index";
+import {
+  activity as activityTable,
+  bookingTimeline as bookingTimelineTable,
+  bookings as bookingsTable,
+  campaigns as campaignsTable,
+  complaints as complaintsTable,
+  coupons as couponsTable,
+  customers as customersTable,
+  eventRegistrations as eventRegistrationsTable,
+  events as eventsTable,
+  galleryItems as galleryItemsTable,
+  offers as offersTable,
+  orders as ordersTable,
+  posts as postsTable,
+  products as productsTable,
+  reviews as reviewsTable,
+  services as servicesTable,
+  sessionEvents as sessionEventsTable,
+  trainerApplications as trainerApplicationsTable,
+  trainers as trainersTable,
+} from "./schema";
+import { COUPONS } from "@/lib/data";
+import { hashPassword, verifyPassword } from "@/lib/api-server";
+
+/* ---------------------------------- helpers ---------------------------------- */
+
+const now = () => Date.now();
+const ts = (d: Date | null | undefined) => (d ? new Date(d).getTime() : undefined);
+const fromTs = (n: number | null | undefined) => (n ? new Date(n) : null);
+const RUB = (paise: number) => paise / 100;
+const PAISE = (rupees: number) => Math.round(rupees * 100);
+const normPhone = (p: string) => "+91 " + p.replace(/\D/g, "").slice(-10);
+
+/* ---------------------------------- services ---------------------------------- */
+
+export async function listServices() {
+  return db.select().from(servicesTable).where(eq(servicesTable.active, true));
+}
+
+export async function listTrainers() {
+  return db.select().from(trainersTable);
+}
+
+export async function listEvents() {
+  return db.select().from(eventsTable).where(eq(eventsTable.active, true));
+}
+
+export async function listProducts() {
+  return db.select().from(productsTable).where(eq(productsTable.active, true));
+}
+
+export async function listCoupons() {
+  return db.select().from(couponsTable);
+}
+
+/* ---------------------------------- customers ---------------------------------- */
+
+export async function getOrCreateCustomer(input: { name: string; phone: string; area: string; address: string }) {
+  const e164 = "+91" + input.phone.replace(/\D/g, "").slice(-10);
+  const existing = await db.select().from(customersTable).where(eq(customersTable.phoneE164, e164)).limit(1);
+  if (existing[0]) return existing[0];
+  const [created] = await db.insert(customersTable).values({
+    name: input.name,
+    phoneE164: e164,
+    area: input.area,
+    address: input.address,
+  }).returning();
+  return created;
+}
+
+export async function nextCustomerCode() {
+  const rows = await db.select({ code: customersTable.code }).from(customersTable).where(sql`${customersTable.code} is not null`);
+  let max = 100;
+  for (const r of rows) {
+    const n = parseInt((r.code ?? "").replace("C-", ""), 10);
+    if (!isNaN(n) && n > max) max = n;
+  }
+  return `C-${max + 1}`;
+}
+
+/* ---------------------------------- bookings ---------------------------------- */
+
+export async function nextBookingNo() {
+  const rows = await db.select({ no: bookingsTable.bookingNo }).from(bookingsTable);
+  let max = 1000;
+  for (const r of rows) {
+    const n = parseInt(r.no.replace("JK-", ""), 10);
+    if (!isNaN(n) && n > max) max = n;
+  }
+  return `JK-${max + 1}`;
+}
+
+export async function createBooking(input: {
+  serviceSlug: string; mode: "home" | "centre" | "hospital"; date: string; time: string; sameDay?: boolean;
+  therapistPref?: "any" | "male" | "female"; name: string; phone: string; address: string; area: string;
+  notes?: string; painAreas?: string[]; coupon?: string; payOnline?: boolean;
+}) {
+  const svc = (await db.select().from(servicesTable).where(eq(servicesTable.slug, input.serviceSlug)).limit(1))[0];
+  if (!svc) throw new Error("service_not_found");
+  if (!svc.modes.includes(input.mode)) throw new Error("mode_not_supported");
+
+  const customer = await getOrCreateCustomer(input);
+  const bookingNo = await nextBookingNo();
+  const disc = input.coupon && COUPONS[input.coupon.toUpperCase()]
+    ? Math.round(svc.pricePaise * COUPONS[input.coupon.toUpperCase()])
+    : 0;
+
+  const [booking] = await db.insert(bookingsTable).values({
+    bookingNo,
+    serviceId: svc.id,
+    customerId: customer.id,
+    customerName: input.name,
+    customerPhone: normPhone(input.phone),
+    address: input.address,
+    area: input.area,
+    mode: input.mode,
+    date: input.date,
+    time: input.time,
+    durationMin: svc.durationMin,
+    pricePaise: svc.pricePaise,
+    discountPaise: disc,
+    couponCode: disc ? input.coupon!.toUpperCase() : null,
+    therapistPref: input.therapistPref ?? "any",
+    sameDay: input.sameDay ?? false,
+    notes: input.notes ?? "",
+    painAreas: input.painAreas ?? [],
+    source: "website",
+    status: "new",
+    otpHash: String(1000 + Math.floor(Math.random() * 8999)),
+    visitToken: randomUUID(),
+    planSteps: [],
+    paymentStatus: input.payOnline ? "paid" : "pending",
+    paymentMethod: input.payOnline ? "online" : "none",
+  }).returning();
+
+  await db.insert(bookingTimelineTable).values({ bookingId: booking.id, label: "Booking request received", actorRole: "customer" });
+  await db.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
+
+  return booking;
+}
+
+export async function getBookingByNoOrId(id: string) {
+  const rows = await db.select().from(bookingsTable)
+    .where(sql`${bookingsTable.bookingNo} = ${id} OR ${bookingsTable.id}::text = ${id}`)
+    .limit(1);
+  return rows[0];
+}
+
+/** Public/consumer booking DTO: nested timeline, payment, report, review + slug refs. */
+export async function getBookingDto(bookingNo: string) {
+  const b = await getBookingByNoOrId(bookingNo);
+  if (!b) return null;
+
+  const [timelines, reviewRows, svcRows, trainerRows] = await Promise.all([
+    db.select().from(bookingTimelineTable).where(eq(bookingTimelineTable.bookingId, b.id)).orderBy(asc(bookingTimelineTable.at)),
+    db.select().from(reviewsTable).where(eq(reviewsTable.bookingId, b.id)).limit(1),
+    db.select({ id: servicesTable.id, slug: servicesTable.slug }).from(servicesTable).where(eq(servicesTable.id, b.serviceId)).limit(1),
+    b.trainerId ? db.select({ id: trainersTable.id, code: trainersTable.code }).from(trainersTable).where(eq(trainersTable.id, b.trainerId)).limit(1) : Promise.resolve([]),
+  ]);
+
+  const rv = reviewRows[0];
+  return {
+    id: b.bookingNo,
+    bookingNo: b.bookingNo,
+    serviceId: svcRows[0]?.slug ?? b.serviceId,
+    customerId: b.customerId ?? undefined,
+    customerName: b.customerName,
+    customerPhone: b.customerPhone,
+    address: b.address,
+    area: b.area,
+    mode: b.mode,
+    date: b.date,
+    time: b.time.slice(0, 5),
+    durationMin: b.durationMin,
+    pricePaise: b.pricePaise,
+    discountPaise: b.discountPaise ?? 0,
+    couponCode: b.couponCode ?? undefined,
+    therapistPref: b.therapistPref,
+    sameDay: b.sameDay,
+    notes: b.notes ?? "",
+    painAreas: b.painAreas ?? [],
+    source: b.source,
+    status: b.status,
+    trainerId: trainerRows[0]?.code ?? b.trainerId ?? undefined,
+    createdAt: b.createdAt ? b.createdAt.toISOString() : undefined,
+    arrivedAt: b.arrivedAt ? b.arrivedAt.toISOString() : undefined,
+    startedAt: b.startedAt ? b.startedAt.toISOString() : undefined,
+    completedAt: b.completedAt ? b.completedAt.toISOString() : undefined,
+    departedAt: b.departedAt ? b.departedAt.toISOString() : undefined,
+    report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
+    review: rv
+      ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: rv.createdAt ? rv.createdAt.toISOString() : undefined }
+      : undefined,
+    paymentStatus: b.paymentStatus,
+    paymentMethod: b.paymentMethod,
+    plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+    visitToken: b.visitToken ?? undefined,
+    timeline: timelines.map((t) => ({ at: t.at ? t.at.toISOString() : undefined, label: t.label })),
+  };
+}
+
+export async function updateBooking(id: string, patch: Record<string, unknown>) {
+  await db.update(bookingsTable).set(patch).where(eq(bookingsTable.id, id));
+}
+
+export async function addTimeline(bookingId: string, label: string, actorRole = "system") {
+  await db.insert(bookingTimelineTable).values({ bookingId, label, actorRole });
+}
+
+export async function pushActivity(text: string, kind: "booking" | "assign" | "arrive" | "start" | "complete" | "review" | "complaint" | "payment" | "event" | "message" | "order" | "gallery") {
+  await db.insert(activityTable).values({ text, kind });
+}
+
+/* ------------------------------ booking actions ------------------------------ */
+
+export async function confirmBooking(id: string) {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  await updateBooking(b.id, { status: "confirmed" });
+  await addTimeline(b.id, "Confirmed by owner · WhatsApp sent", "owner");
+  return true;
+}
+
+export async function cancelBooking(id: string) {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  await updateBooking(b.id, { status: "cancelled" });
+  await addTimeline(b.id, "Cancelled", "owner");
+  return true;
+}
+
+export async function assignTrainer(id: string, trainerId: string) {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  const tr = (await db.select().from(trainersTable).where(eq(trainersTable.code, trainerId)).limit(1))[0];
+  if (!tr) throw new Error("trainer_not_found");
+  if (tr.offDuty) throw new Error("trainer_unavailable");
+  await updateBooking(b.id, { trainerId: tr.id, status: "assigned" });
+  await addTimeline(b.id, `${tr.name} assigned`, "owner");
+  await pushActivity(`${tr.name} assigned · ${b.bookingNo}`, "assign");
+  return true;
+}
+
+export async function markArrived(id: string, otp: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(id);
+  if (!b || b.otpHash !== otp) return false;
+  await updateBooking(b.id, { status: "arrived", arrivedAt: new Date() });
+  await addTimeline(b.id, "Trainer arrived (OTP verified)", "trainer");
+  return true;
+}
+
+export async function startService(id: string) {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  await updateBooking(b.id, { status: "in_service", startedAt: new Date() });
+  await addTimeline(b.id, "Service started · timer running", "trainer");
+  await pushActivity(`${b.customerName} · service started`, "start");
+  return true;
+}
+
+export async function completeService(id: string, input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi" }): Promise<boolean> {
+  const b = await getBookingByNoOrId(id);
+  if (!b || b.otpHash !== input.otp) return false;
+  const patch: Record<string, unknown> = {
+    status: "completed",
+    completedAt: new Date(),
+    reportChecklist: input.checklist,
+    reportNotes: input.notes ?? "",
+  };
+  if (input.collected && b.paymentStatus !== "paid") {
+    patch.paymentStatus = "paid";
+    patch.paymentMethod = input.collected;
+  }
+  await updateBooking(b.id, patch);
+  await addTimeline(b.id, "Service completed · report submitted (OTP verified)", "trainer");
+  await pushActivity(`${b.customerName} · service completed`, "complete");
+  return true;
+}
+
+export async function markDeparted(id: string) {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  await updateBooking(b.id, { status: "departed", departedAt: new Date() });
+  await addTimeline(b.id, "Trainer departed · feedback link sent", "trainer");
+  return true;
+}
+
+export async function markPaid(id: string, method: "cash" | "upi") {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  await updateBooking(b.id, { paymentStatus: "paid", paymentMethod: method });
+  await addTimeline(b.id, `Payment received · ${method.toUpperCase()}`, "owner");
+  await pushActivity(`${b.bookingNo} · paid via ${method.toUpperCase()}`, "payment");
+  return true;
+}
+
+/* ---------------------------------- QR sessions ---------------------------------- */
+
+export async function addSessionEvent(bookingId: string, kind: string, label?: string, payload?: Record<string, unknown>) {
+  await db.insert(sessionEventsTable).values({
+    bookingId,
+    kind,
+    label: label ?? null,
+    payload: payload ? JSON.parse(JSON.stringify(payload)) : null,
+  });
+}
+
+export async function getSessionEvents(bookingId: string) {
+  return db.select().from(sessionEventsTable).where(eq(sessionEventsTable.bookingId, bookingId)).orderBy(asc(sessionEventsTable.at));
+}
+
+/** Validate QR token and start the session (arrival + timer). */
+export async function startSessionFromScan(id: string, token: string): Promise<{ ok: boolean; reason?: string; booking?: typeof bookingsTable.$inferSelect }> {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return { ok: false, reason: "not_found" };
+  if (!b.visitToken) return { ok: false, reason: "no_visit_token" };
+  if (b.visitToken !== token) return { ok: false, reason: "wrong_token" };
+  if (["in_service", "completed", "departed", "cancelled"].includes(b.status ?? "")) {
+    return { ok: false, reason: "bad_status_transition" };
+  }
+  const now = new Date();
+  await updateBooking(b.id, { status: "in_service", arrivedAt: now, startedAt: now });
+  await addTimeline(b.id, "Trainer arrived (QR verified) · session started", "trainer");
+  await addSessionEvent(b.id, "scan", "QR token verified", { trainerId: b.trainerId ?? null });
+  await addSessionEvent(b.id, "session_started", "Session timer started at scan", { at: now.toISOString() });
+  await pushActivity(`${b.customerName} · session started via QR`, "start");
+  const fresh = await getBookingByNoOrId(b.bookingNo);
+  return { ok: true, booking: fresh };
+}
+
+/** Record a completed step while the session is live. */
+export async function completePlanStep(id: string, index: number, title?: string) {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  if (b.status !== "in_service") return false;
+  await addSessionEvent(b.id, "step_completed", `Step completed: ${title ?? `#${index + 1}`}`, { index });
+  return true;
+}
+
+/** Owner/reviewer sets the per-customer plan steps (visual command lines). */
+export async function updateBookingPlan(id: string, steps: { title: string; detail?: string }[]) {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  await updateBooking(b.id, { planSteps: steps });
+  await addTimeline(b.id, `Session plan updated · ${steps.length} steps`, "owner");
+  return true;
+}
+
+export async function submitReview(bookingId: string, r: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string }) {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) throw new Error("booking_not_found");
+  const existing = (await db.select().from(reviewsTable).where(eq(reviewsTable.bookingId, b.id)).limit(1))[0];
+  if (existing) throw new Error("already_reviewed");
+  if (!["completed", "departed"].includes(b.status ?? "")) throw new Error("bad_status_transition");
+  await db.insert(reviewsTable).values({ bookingId: b.id, ...r, text: r.text ?? "" });
+  await addTimeline(b.id, `Customer review · ${r.rating}★`, "customer");
+  await pushActivity(`${b.customerName} left a ${r.rating}★ review`, "review");
+}
+
+export async function setOrderStatus(id: string, status: "new" | "confirmed" | "delivered") {
+  const o = (await db.select().from(ordersTable).where(sql`${ordersTable.orderNo} = ${id} OR ${ordersTable.id}::text = ${id}`).limit(1))[0];
+  if (!o) return false;
+  await db.update(ordersTable).set({ status }).where(eq(ordersTable.id, o.id));
+  return true;
+}
+
+export async function checkInRegistration(id: string) {
+  const r = (await db.select().from(eventRegistrationsTable).where(sql`${eventRegistrationsTable.regNo} = ${id} OR ${eventRegistrationsTable.id}::text = ${id}`).limit(1))[0];
+  if (!r) return false;
+  await db.update(eventRegistrationsTable).set({ checkedIn: !r.checkedIn }).where(eq(eventRegistrationsTable.id, r.id));
+  return true;
+}
+
+export async function updateComplaint(id: string, patch: { status?: "new" | "review" | "assigned" | "resolved" | "closed"; assignee?: string; resolution?: string }) {
+  const c = (await db.select().from(complaintsTable).where(sql`${complaintsTable.complaintNo} = ${id} OR ${complaintsTable.id}::text = ${id}`).limit(1))[0];
+  if (!c) return false;
+  await db.update(complaintsTable).set(patch).where(eq(complaintsTable.id, c.id));
+  return true;
+}
+
+/* ---------------------------------- complaints ---------------------------------- */
+
+export async function nextComplaintNo() {
+  const rows = await db.select({ no: complaintsTable.complaintNo }).from(complaintsTable).where(sql`${complaintsTable.complaintNo} is not null`);
+  let max = 0;
+  for (const r of rows) {
+    const n = parseInt((r.no ?? "").replace("CMP-", ""), 10);
+    if (!isNaN(n) && n > max) max = n;
+  }
+  return `CMP-${String(max + 1).padStart(2, "0")}`;
+}
+
+export async function createComplaint(input: { bookingId?: string; name: string; phone: string; category: string; text: string }) {
+  const no = await nextComplaintNo();
+  const [complaint] = await db.insert(complaintsTable).values({
+    complaintNo: no,
+    bookingId: input.bookingId || null,
+    name: input.name,
+    phone: input.phone,
+    category: input.category,
+    text: input.text,
+  }).returning();
+  await pushActivity(`Complaint filed · ${input.category} · ${input.name}`, "complaint");
+  return complaint;
+}
+
+/* ---------------------------------- events ---------------------------------- */
+
+export async function nextRegNo() {
+  const rows = await db.select({ no: eventRegistrationsTable.regNo }).from(eventRegistrationsTable).where(sql`${eventRegistrationsTable.regNo} is not null`);
+  let max = 2000;
+  for (const r of rows) {
+    const n = parseInt((r.no ?? "").replace("REG-", ""), 10);
+    if (!isNaN(n) && n > max) max = n;
+  }
+  return `REG-${max + 1}`;
+}
+
+export async function registerEvent(input: { eventId: string; name: string; phone: string; category: string }) {
+  const ev = (await db.select().from(eventsTable).where(eq(eventsTable.id, input.eventId)).limit(1))[0];
+  if (!ev) throw new Error("event_not_found");
+  const regNo = await nextRegNo();
+  const [registration] = await db.insert(eventRegistrationsTable).values({
+    regNo,
+    eventId: ev.id,
+    name: input.name,
+    phone: normPhone(input.phone),
+    category: input.category,
+    amountPaise: ev.feePaise,
+    method: "UPI",
+  }).returning();
+  await pushActivity(`${input.name} registered & paid ₹${RUB(ev.feePaise)} · ${ev.name}`, "event");
+  return registration;
+}
+
+/* ---------------------------------- orders ---------------------------------- */
+
+export async function nextOrderNo() {
+  const rows = await db.select({ no: ordersTable.orderNo }).from(ordersTable).where(sql`${ordersTable.orderNo} is not null`);
+  let max = 500;
+  for (const r of rows) {
+    const n = parseInt((r.no ?? "").replace("ORD-", ""), 10);
+    if (!isNaN(n) && n > max) max = n;
+  }
+  return `ORD-${max + 1}`;
+}
+
+export async function createOrder(input: { name: string; phone: string; items: { id: string; qty: number }[]; payment: string }) {
+  const prods = await db.select().from(productsTable);
+  const totalPaise = input.items.reduce((s, i) => {
+    const p = prods.find((x) => x.slug === i.id);
+    return s + (p ? p.pricePaise : 0) * i.qty;
+  }, 0);
+  const orderNo = await nextOrderNo();
+  const [order] = await db.insert(ordersTable).values({
+    orderNo,
+    name: input.name,
+    phone: normPhone(input.phone),
+    items: input.items as unknown as Record<string, unknown>,
+    totalPaise,
+    paymentMethod: input.payment,
+  }).returning();
+  await pushActivity(`New store order ${orderNo} · ${input.name} · ₹${RUB(totalPaise)}`, "order");
+  return order;
+}
+
+/* ---------------------------------- campaigns ---------------------------------- */
+
+export async function createCampaign(input: { name: string; audience: string; message: string; count: number; channel: string }) {
+  const [campaign] = await db.insert(campaignsTable).values({
+    name: input.name,
+    audience: input.audience,
+    message: input.message,
+    count: input.count,
+    delivered: Math.max(0, input.count - Math.floor(input.count * 0.03)),
+    channel: input.channel,
+  }).returning();
+  await pushActivity(`${input.channel} campaign "${input.name}" sent to ${input.count} customers`, "message");
+  return campaign;
+}
+
+/* ---------------------------------- gallery ---------------------------------- */
+
+export async function listGallery() {
+  return db.select().from(galleryItemsTable).orderBy(desc(galleryItemsTable.addedAt));
+}
+
+export async function createGalleryItem(input: { src: string; caption?: string }) {
+  const [item] = await db.insert(galleryItemsTable).values({
+    src: input.src,
+    caption: input.caption ?? null,
+    source: "upload",
+  }).returning();
+  await pushActivity(`New gallery photo published${input.caption ? ` · ${input.caption}` : ""}`, "gallery");
+  return item;
+}
+
+export async function deleteGalleryItem(id: string) {
+  await db.delete(galleryItemsTable).where(eq(galleryItemsTable.id, id));
+}
+
+/* ---------------------------------- trainer applications ---------------------------------- */
+
+export async function nextTrainerCode() {
+  const rows = await db.select({ code: trainerApplicationsTable.code }).from(trainerApplicationsTable).where(sql`${trainerApplicationsTable.code} is not null`);
+  let max = 10;
+  for (const r of rows) {
+    const n = parseInt((r.code ?? "").replace("t", ""), 10);
+    if (!isNaN(n) && n > max) max = n;
+  }
+  return `t${max + 1}`;
+}
+
+export async function createTrainerApplication(input: {
+  name: string; email: string; phone: string; password: string; role: string;
+  specialties: string[]; services: string[]; exp: number; languages: string[];
+  areas: string[]; bio: string; gender: "m" | "f"; photo?: string;
+}) {
+  const code = await nextTrainerCode();
+  const [app] = await db.insert(trainerApplicationsTable).values({
+    code,
+    name: input.name,
+    email: input.email,
+    phone: input.phone,
+    passwordHash: hashPassword(input.password),
+    role: input.role,
+    specialties: input.specialties,
+    serviceSlugs: input.services,
+    experienceYears: input.exp,
+    languages: input.languages,
+    areas: input.areas,
+    bio: input.bio,
+    gender: input.gender,
+    photo: input.photo ?? null,
+    status: "applied",
+  }).returning();
+  await pushActivity(`New trainer application · ${input.name} · ${input.role}`, "gallery");
+  return app;
+}
+
+export async function decideTrainerApplication(id: string, status: "approved" | "rejected", notice?: string) {
+  const [app] = await db.update(trainerApplicationsTable)
+    .set({ status, notice: status === "rejected" ? (notice ?? null) : null })
+    .where(eq(trainerApplicationsTable.code, id))
+    .returning();
+  if (!app) return false;
+  await pushActivity(`Trainer application ${id} ${status}${notice ? ` · ${notice}` : ""}`, "gallery");
+  if (status === "approved") {
+    // promote to a real trainer row so bookings can be assigned
+    const exists = await db.select().from(trainersTable).where(sql`${trainersTable.code} = ${app.code}`).limit(1);
+    if (!exists[0]) {
+      await db.insert(trainersTable).values({
+        code: app.code,
+        name: app.name,
+        gender: app.gender,
+        role: app.role,
+        specialties: app.specialties,
+        serviceSlugs: app.serviceSlugs,
+        experienceYears: app.experienceYears,
+        languages: app.languages,
+        area: (app.areas ?? [])[0] ?? null,
+        phone: app.phone,
+        color: "#2f7563",
+        bio: app.bio,
+      });
+    }
+  } else if (status === "rejected") {
+    await db.delete(trainersTable).where(sql`${trainersTable.code} = ${app.code}`);
+  }
+  return true;
+}
+
+export async function updateTrainerApplication(id: string, patch: {
+  name?: string; role?: string; specialties?: string[]; services?: string[];
+  exp?: number; languages?: string[]; areas?: string[]; bio?: string; photo?: string;
+}) {
+  const [app] = await db.update(trainerApplicationsTable)
+    .set({
+      name: patch.name,
+      role: patch.role,
+      specialties: patch.specialties,
+      serviceSlugs: patch.services,
+      experienceYears: patch.exp,
+      languages: patch.languages,
+      areas: patch.areas,
+      bio: patch.bio,
+      photo: patch.photo,
+    })
+    .where(eq(trainerApplicationsTable.code, id))
+    .returning();
+  if (!app) return false;
+  // keep the promoted trainer row in sync
+  await db.update(trainersTable)
+    .set({
+      name: patch.name,
+      role: patch.role,
+      specialties: patch.specialties,
+      serviceSlugs: patch.services,
+      experienceYears: patch.exp,
+      languages: patch.languages,
+      area: (patch.areas ?? app.areas ?? [])[0] ?? null,
+      bio: patch.bio,
+    })
+    .where(sql`${trainersTable.code} = ${app.code}`);
+  await pushActivity(`Trainer profile updated · ${id}`, "gallery");
+  return true;
+}
+
+export async function findApprovedTrainerByEmail(email: string, password: string) {
+  const [app] = await db.select().from(trainerApplicationsTable)
+    .where(and(eq(trainerApplicationsTable.email, email), eq(trainerApplicationsTable.status, "approved")))
+    .limit(1);
+  if (!app) return null;
+  if (!verifyPassword(password, app.passwordHash)) return null;
+  return app;
+}
+
+
+export async function buildAdminState() {
+  const [bookings, customers, complaints, regs, orders, campaigns, acts, reviewRows, gallery, applications, allServices, allTrainers] = await Promise.all([
+    db.select().from(bookingsTable).orderBy(desc(bookingsTable.createdAt)),
+    db.select().from(customersTable),
+    db.select().from(complaintsTable).orderBy(desc(complaintsTable.createdAt)),
+    db.select().from(eventRegistrationsTable).orderBy(desc(eventRegistrationsTable.createdAt)),
+    db.select().from(ordersTable).orderBy(desc(ordersTable.createdAt)),
+    db.select().from(campaignsTable).orderBy(desc(campaignsTable.createdAt)),
+    db.select().from(activityTable).orderBy(desc(activityTable.at)).limit(60),
+    db.select().from(reviewsTable),
+    db.select().from(galleryItemsTable).orderBy(desc(galleryItemsTable.addedAt)),
+    db.select().from(trainerApplicationsTable).orderBy(desc(trainerApplicationsTable.joinedAt)),
+    db.select().from(servicesTable),
+    db.select().from(trainersTable),
+  ]);
+
+  const serviceByUuid = new Map(allServices.map((s) => [s.id, s.slug]));
+  const trainerByUuid = new Map(allTrainers.map((t) => [t.id, t.code]));
+
+  const timelines = await db.select().from(bookingTimelineTable);
+  const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
+
+  return {
+    ready: true,
+    activeTrainerId: "t1",
+    customers: customers.map((c) => ({
+      id: c.code ?? c.id,
+      name: c.name,
+      phone: c.phoneE164,
+      area: c.area ?? "",
+      address: c.address ?? "",
+      notes: c.notes ?? "",
+      joined: ts(c.joinedAt) ?? now(),
+    })),
+    bookings: bookings.map((b) => {
+      const tl = timelines.filter((t) => t.bookingId === b.id).sort((a, x) => new Date(a.at ?? 0).getTime() - new Date(x.at ?? 0).getTime());
+      const rv = reviewByBooking.get(b.id);
+      return {
+        id: b.bookingNo,
+        service: serviceByUuid.get(b.serviceId) ?? b.serviceId,
+        customerId: b.customerId ?? "",
+        name: b.customerName,
+        phone: b.customerPhone,
+        address: b.address,
+        area: b.area,
+        mode: b.mode,
+        date: b.date,
+        time: b.time.slice(0, 5),
+        duration: b.durationMin,
+        price: RUB(b.pricePaise),
+        discount: RUB(b.discountPaise ?? 0),
+        coupon: b.couponCode ?? undefined,
+        therapistPref: b.therapistPref,
+        sameDay: b.sameDay,
+        notes: b.notes ?? "",
+        painAreas: b.painAreas ?? [],
+        source: b.source,
+        status: b.status,
+        trainerId: trainerByUuid.get(b.trainerId ?? "") ?? b.trainerId ?? undefined,
+        otp: b.otpHash ?? "",
+        createdAt: ts(b.createdAt) ?? now(),
+        timeline: tl.map((t) => ({ at: ts(t.at) ?? now(), label: t.label })),
+        arrivedAt: ts(b.arrivedAt),
+        startedAt: ts(b.startedAt),
+        completedAt: ts(b.completedAt),
+        departedAt: ts(b.departedAt),
+        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
+        plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+        visitToken: b.visitToken ?? undefined,
+        review: rv
+          ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
+          : undefined,
+        payment: { status: b.paymentStatus, mode: b.paymentMethod },
+      };
+    }),
+    complaints: complaints.map((c) => ({
+      id: c.complaintNo ?? c.id,
+      bookingId: c.bookingId ?? undefined,
+      name: c.name,
+      phone: c.phone,
+      category: c.category,
+      text: c.text,
+      status: c.status,
+      assignee: c.assignee ?? undefined,
+      resolution: c.resolution ?? undefined,
+      createdAt: ts(c.createdAt) ?? now(),
+    })),
+    registrations: regs.map((r) => ({
+      id: r.regNo ?? r.id,
+      eventId: r.eventId,
+      name: r.name,
+      phone: r.phone,
+      category: r.category,
+      amount: RUB(r.amountPaise),
+      method: r.method ?? "UPI",
+      createdAt: ts(r.createdAt) ?? now(),
+      checkedIn: r.checkedIn,
+    })),
+    orders: orders.map((o) => ({
+      id: o.orderNo ?? o.id,
+      name: o.name,
+      phone: o.phone,
+      items: o.items as { id: string; qty: number }[],
+      total: RUB(o.totalPaise),
+      payment: o.paymentMethod ?? "",
+      status: o.status,
+      createdAt: ts(o.createdAt) ?? now(),
+    })),
+    campaigns: campaigns.map((c) => ({
+      id: c.id,
+      name: c.name,
+      audience: c.audience,
+      message: c.message,
+      count: c.count ?? 0,
+      delivered: c.delivered ?? 0,
+      at: ts(c.createdAt) ?? now(),
+      channel: c.channel ?? "",
+    })),
+    activity: acts.map((a) => ({ id: a.id, at: ts(a.at) ?? now(), text: a.text, kind: a.kind })),
+    gallery: gallery.map((g) => ({
+      id: g.id,
+      src: g.src,
+      caption: g.caption ?? undefined,
+      addedAt: ts(g.addedAt) ?? now(),
+      source: g.source === "seed" ? "seed" : "upload",
+    })),
+    trainers: applications.map((a) => ({
+      id: a.code ?? a.id,
+      name: a.name,
+      email: a.email,
+      phone: a.phone,
+      password: "",
+      role: a.role,
+      specialties: a.specialties,
+      services: a.serviceSlugs,
+      exp: a.experienceYears,
+      languages: a.languages,
+      areas: a.areas,
+      bio: a.bio,
+      gender: (a.gender as "m" | "f") ?? "m",
+      photo: a.photo ?? undefined,
+      status: a.status as "applied" | "approved" | "rejected",
+      notice: a.notice ?? undefined,
+      joinedAt: ts(a.joinedAt) ?? now(),
+    })),
+    offTrainers: allTrainers.filter((t) => t.offDuty).map((t) => t.code ?? t.id),
+  };
+}
+
+/* ---------------------------------- offers ---------------------------------- */
+
+export type OfferRow = typeof offersTable.$inferSelect;
+
+export async function listOffers() {
+  return db.select().from(offersTable).orderBy(desc(offersTable.createdAt));
+}
+
+export async function getActiveOffers() {
+  const nowDate = new Date();
+  return db
+    .select()
+    .from(offersTable)
+    .where(
+      and(
+        eq(offersTable.active, true),
+        or(
+          isNull(offersTable.startsAt),
+          sql`${offersTable.startsAt} <= ${nowDate}`
+        ),
+        or(
+          isNull(offersTable.endsAt),
+          sql`${offersTable.endsAt} >= ${nowDate}`
+        )
+      )
+    )
+    .orderBy(asc(offersTable.sortOrder), desc(offersTable.createdAt));
+}
+
+export async function createOffer(input: {
+  title: string; subtitle?: string; style?: "bar" | "hero" | "card";
+  imageUrl?: string; couponCode?: string; discountPct?: number; discountFlatPaise?: number;
+  linkHref?: string; startsAt?: string; endsAt?: string; active?: boolean; sortOrder?: number;
+}) {
+  const [offer] = await db.insert(offersTable).values({
+    title: input.title,
+    subtitle: input.subtitle ?? null,
+    style: input.style ?? "bar",
+    imageUrl: input.imageUrl ?? null,
+    couponCode: input.couponCode ?? null,
+    discountPct: input.discountPct != null ? String(input.discountPct) : "0",
+    discountFlatPaise: input.discountFlatPaise ?? 0,
+    linkHref: input.linkHref ?? "/book",
+    startsAt: input.startsAt ? new Date(input.startsAt) : null,
+    endsAt: input.endsAt ? new Date(input.endsAt) : null,
+    active: input.active ?? false,
+    sortOrder: input.sortOrder ?? 0,
+  }).returning();
+  await pushActivity(`New offer created · ${input.title}`, "message");
+  return offer;
+}
+
+export async function updateOffer(id: string, patch: Partial<Omit<OfferRow, "id" | "createdAt" | "impressions" | "clicks">>) {
+  const [offer] = await db.update(offersTable).set(patch).where(eq(offersTable.id, id)).returning();
+  return offer ?? null;
+}
+
+export async function deleteOffer(id: string) {
+  await db.delete(offersTable).where(eq(offersTable.id, id));
+}
+
+export async function bumpOfferCounters(id: string, kind: "impressions" | "clicks") {
+  await db.update(offersTable)
+    .set({ [kind]: sql`${offersTable[kind]} + 1` })
+    .where(eq(offersTable.id, id));
+}
+
+/* ---------------------------------- posts (news/blog) ---------------------------------- */
+
+export type PostRow = typeof postsTable.$inferSelect;
+
+export async function listPosts() {
+  return db.select().from(postsTable).orderBy(desc(postsTable.createdAt));
+}
+
+export async function listPublishedPosts() {
+  return db.select().from(postsTable).where(eq(postsTable.published, true)).orderBy(desc(postsTable.publishedAt));
+}
+
+const slugify = (s: string) =>
+  s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+
+export async function createPost(input: {
+  title: string; tag?: string; excerpt?: string; body?: string; imageUrl?: string; published?: boolean;
+}) {
+  const [post] = await db.insert(postsTable).values({
+    slug: slugify(input.title) + "-" + Date.now().toString(36),
+    title: input.title,
+    tag: input.tag ?? null,
+    excerpt: input.excerpt ?? null,
+    body: input.body ?? null,
+    imageUrl: input.imageUrl ?? null,
+    published: input.published ?? false,
+    publishedAt: input.published ? new Date() : null,
+  }).returning();
+  await pushActivity(`Post published · ${input.title}`, "message");
+  return post;
+}
+
+export async function updatePost(id: string, patch: Partial<Omit<PostRow, "id" | "createdAt" | "slug">>) {
+  const set: Record<string, unknown> = { ...patch };
+  if (patch.published === true) set.publishedAt = new Date();
+  const [post] = await db.update(postsTable).set(set).where(eq(postsTable.id, id)).returning();
+  return post ?? null;
+}
+
+export async function deletePost(id: string) {
+  await db.delete(postsTable).where(eq(postsTable.id, id));
+}
+
+/* ---------------------------------- coupons ---------------------------------- */
+
+export type CouponRow = typeof couponsTable.$inferSelect;
+
+export async function createCoupon(input: { code: string; discountPct: number; maxUses?: number }) {
+  const [coupon] = await db.insert(couponsTable).values({
+    code: input.code.toUpperCase(),
+    discountPct: String(input.discountPct),
+    maxUses: input.maxUses ?? null,
+  }).returning();
+  return coupon;
+}
+
+export async function bulkCreateCoupons(prefix: string, count: number, discountPct: number, maxUses?: number): Promise<CouponRow[]> {
+  const codes: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+    codes.push(`${prefix.toUpperCase()}${rand}`);
+  }
+  const rows = await db.insert(couponsTable)
+    .values(codes.map((code) => ({ code, discountPct: String(discountPct), maxUses: maxUses ?? null })))
+    .onConflictDoNothing()
+    .returning();
+  await pushActivity(`Bulk generated ${rows.length} coupon codes (${prefix}*)`, "message");
+  return rows;
+}
+
+export async function toggleCoupon(code: string, active: boolean) {
+  const [coupon] = await db.update(couponsTable).set({ active }).where(eq(couponsTable.code, code)).returning();
+  return coupon ?? null;
+}
+
+export async function deleteCoupon(code: string) {
+  await db.delete(couponsTable).where(eq(couponsTable.code, code));
+}

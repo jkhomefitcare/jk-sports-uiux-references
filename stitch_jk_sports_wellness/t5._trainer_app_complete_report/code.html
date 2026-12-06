@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Complete &amp; Report — JK Sports &amp; Wellness</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#261900",
+            "background": "#e5fff7",
+            "secondary-fixed-dim": "#ffb59e",
+            "secondary": "#96472d",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#b2f9e2",
+            "secondary-fixed": "#ffdbd0",
+            "on-tertiary-container": "#ffe8c1",
+            "on-secondary-fixed": "#3a0b00",
+            "surface": "#e5fff7",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#c2e1d8",
+            "surface-bright": "#e5fff7",
+            "surface-container-low": "#dbfaf1",
+            "inverse-primary": "#8fd4bf",
+            "primary-fixed-dim": "#8fd4bf",
+            "error-container": "#ffdad6",
+            "primary-container": "#2f7563",
+            "on-secondary-fixed-variant": "#783119",
+            "error": "#ba1a1a",
+            "tertiary-fixed-dim": "#eec063",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed-variant": "#005141",
+            "on-primary-fixed": "#002019",
+            "tertiary-fixed": "#ffdea2",
+            "on-background": "#03201b",
+            "inverse-on-surface": "#d8f8ee",
+            "secondary-container": "#fd9979",
+            "on-secondary-container": "#762f17",
+            "surface-variant": "#cae9e0",
+            "surface-container-highest": "#cae9e0",
+            "on-tertiary": "#ffffff",
+            "inverse-surface": "#19352f",
+            "surface-tint": "#216a58",
+            "surface-container": "#d5f5eb",
+            "on-surface": "#03201b",
+            "tertiary-container": "#87640a",
+            "outline-variant": "#bfc9c4",
+            "primary": "#0d5c4b",
+            "on-error": "#ffffff",
+            "outline": "#6f7975",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#cfefe6",
+            "on-surface-variant": "#3f4945",
+            "primary-fixed": "#aaf1da",
+            "tertiary": "#6a4d00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "display-xl": ["Fraunces"],
+            "price-tabular": ["DM Sans"],
+            "headline-sm": ["DM Sans"],
+            "label-lg": ["DM Sans"],
+            "display-xl-mobile": ["Fraunces"],
+            "headline-md": ["Fraunces"],
+            "label-sm": ["DM Sans"],
+            "headline-lg": ["Fraunces"],
+            "headline-lg-mobile": ["Fraunces"],
+            "body-md": ["DM Sans"],
+            "body-lg": ["DM Sans"],
+            "body-sm": ["DM Sans"]
+          },
+          "fontSize": {
+            "display-xl": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "price-tabular": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "display-xl-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "headline-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- Mobile Container -->
+<div class="w-full max-w-md mx-auto min-h-screen flex flex-col bg-surface relative">
+<!-- Top App Bar (Task-focused, no bottom border) -->
+<header class="sticky top-0 z-40 bg-surface-container-low/95 backdrop-blur-sm px-5 py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors active:scale-95" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Complete &amp; Report</h1>
+</div>
+<span class="font-label-sm text-label-sm text-primary bg-primary-fixed px-2.5 py-1 rounded-full">Step 5 of 5</span>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 px-5 pt-2 pb-28 space-y-6">
+<!-- Auto-filled Session Summary Card -->
+<section aria-label="Session Summary" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+<div class="flex items-start justify-between gap-3">
+<div class="space-y-1">
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Session Summary</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Physiotherapy (45 min)</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Ramesh Mishra · Sector 5</p>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined">physical_therapy</span>
+</div>
+</div>
+<div class="mt-4 pt-3.5 border-t border-outline-variant/60 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-primary text-[18px]">schedule</span>
+<span class="font-body-sm text-body-sm tabular-nums">Duration: 45m · Online Paid (UPI)</span>
+</div>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-primary bg-primary-fixed/60 px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+            Verified
+          </span>
+</div>
+</section>
+<!-- Completion OTP Section -->
+<section aria-label="Completion OTP" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-container/10 flex items-center justify-center text-primary-container shrink-0 mt-0.5">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<div class="space-y-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Completion OTP</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Ask the customer for their 4-digit completion code to close the visit
+            </p>
+</div>
+</div>
+<!-- 4 Filled Sage OTP Digit Boxes -->
+<div aria-label="4-digit completion OTP" class="grid grid-cols-4 gap-3 pt-1" role="group">
+<input aria-label="OTP digit 1" class="otp-input h-14 w-full rounded-lg bg-primary-container text-on-primary text-center font-price-tabular text-price-tabular tabular-nums border-0 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-lowest transition-all" inputmode="numeric" maxlength="1" type="text" value="6"/>
+<input aria-label="OTP digit 2" class="otp-input h-14 w-full rounded-lg bg-primary-container text-on-primary text-center font-price-tabular text-price-tabular tabular-nums border-0 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-lowest transition-all" inputmode="numeric" maxlength="1" type="text" value="3"/>
+<input aria-label="OTP digit 3" class="otp-input h-14 w-full rounded-lg bg-primary-container text-on-primary text-center font-price-tabular text-price-tabular tabular-nums border-0 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-lowest transition-all" inputmode="numeric" maxlength="1" type="text" value="9"/>
+<input aria-label="OTP digit 4" class="otp-input h-14 w-full rounded-lg bg-primary-container text-on-primary text-center font-price-tabular text-price-tabular tabular-nums border-0 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-lowest transition-all" inputmode="numeric" maxlength="1" type="text" value="1"/>
+</div>
+</section>
+<!-- Report Form Card -->
+<section aria-label="Session Report Form" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-5">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Session Report</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Auto-saved</span>
+</div>
+<!-- Work Done -->
+<div class="space-y-1.5">
+<label class="block font-label-lg text-label-lg text-on-surface" for="work-done">
+            Work Done
+          </label>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-colors" id="work-done" rows="4">Performed lower back myofascial release and gentle lumbar mobility drills. Guided patient through 3 sets of pelvic tilts and core stabilization holds with good form and zero discomfort.</textarea>
+</div>
+<!-- Customer Feedback Note -->
+<div class="space-y-1.5">
+<label class="block font-label-lg text-label-lg text-on-surface" for="feedback-note">
+            Customer Feedback Note
+          </label>
+<input class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-colors" id="feedback-note" placeholder="e.g. Felt noticeable relief in lower back stiffness" type="text" value="Felt noticeable relief in lower back stiffness after mobility work."/>
+</div>
+<!-- Follow-up Recommendation Selector -->
+<div class="space-y-1.5">
+<label class="block font-label-lg text-label-lg text-on-surface" for="followup-select">
+            Follow-up Recommendation
+          </label>
+<div class="relative">
+<select class="w-full appearance-none rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 pr-10 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-colors" id="followup-select">
+<option selected="" value="3-days">Follow-up in 3 days</option>
+<option value="7-days">Follow-up in 7 days</option>
+<option value="14-days">Follow-up in 2 weeks</option>
+<option value="completed">Program completed — no follow-up needed</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<!-- Add Session Photo Upload Button -->
+<div class="pt-1">
+<input accept="image/*" class="hidden" id="session-photo" type="file"/>
+<button class="w-full rounded-lg border border-dashed border-outline-variant bg-surface-container-low/60 hover:bg-surface-container-low px-4 py-3.5 flex items-center justify-center gap-2.5 text-on-surface transition-colors active:scale-[0.99]" id="photo-upload-btn" type="button">
+<span class="material-symbols-outlined text-primary-container">add_a_photo</span>
+<span class="font-label-lg text-label-lg text-on-surface" id="photo-btn-label">Add Session Photo</span>
+</button>
+</div>
+</section>
+</main>
+<!-- Bottom Sticky Thumb-Reach Primary CTA -->
+<div class="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm px-5 py-3.5 max-w-md mx-auto">
+<button class="w-full h-14 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]" id="submit-report-btn" type="button">
+<span>Submit Report &amp; Continue</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<script>
+    // Auto-advance OTP inputs
+    const otpInputs = document.querySelectorAll('.otp-input');
+    otpInputs.forEach((input, idx) => {
+      input.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/[^0-9]/g, '');
+        e.target.value = val;
+        if (val && idx < otpInputs.length - 1) {
+          otpInputs[idx + 1].focus();
+        }
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+          otpInputs[idx - 1].focus();
+        }
+      });
+    });
+
+    // Photo upload trigger & feedback
+    const photoInput = document.getElementById('session-photo');
+    const photoBtn = document.getElementById('photo-upload-btn');
+    const photoLabel = document.getElementById('photo-btn-label');
+
+    photoBtn.addEventListener('click', () => photoInput.click());
+    photoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        photoLabel.textContent = `Photo attached: ${e.target.files[0].name}`;
+        photoBtn.classList.add('border-primary-container', 'bg-primary-fixed/40');
+      }
+    });
+
+    // Submit CTA micro-interaction
+    const submitBtn = document.getElementById('submit-report-btn');
+    submitBtn.addEventListener('click', () => {
+      submitBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span><span>Report Submitted</span>';
+      submitBtn.classList.remove('bg-primary-container');
+      submitBtn.classList.add('bg-primary');
+    });
+  </script>
+</body></html>

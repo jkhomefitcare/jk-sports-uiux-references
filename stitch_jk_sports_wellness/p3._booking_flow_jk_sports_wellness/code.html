@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Book a Session — JK Sports &amp; Wellness</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "surface-container-high": "#cfefe6",
+            "inverse-primary": "#8fd4bf",
+            "on-background": "#03201b",
+            "on-surface": "#03201b",
+            "surface-bright": "#e5fff7",
+            "on-primary-fixed-variant": "#005141",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#0d5c4b",
+            "inverse-on-surface": "#d8f8ee",
+            "primary-container": "#2f7563",
+            "error": "#ba1a1a",
+            "primary-fixed": "#aaf1da",
+            "surface-tint": "#216a58",
+            "secondary-fixed": "#ffdbd0",
+            "on-secondary-fixed-variant": "#783119",
+            "background": "#e5fff7",
+            "on-primary-fixed": "#002019",
+            "surface-container-low": "#dbfaf1",
+            "inverse-surface": "#19352f",
+            "tertiary-container": "#87640a",
+            "on-secondary-fixed": "#3a0b00",
+            "on-tertiary-fixed": "#261900",
+            "primary-fixed-dim": "#8fd4bf",
+            "secondary-fixed-dim": "#ffb59e",
+            "tertiary": "#6a4d00",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#3f4945",
+            "outline": "#6f7975",
+            "on-tertiary-container": "#ffe8c1",
+            "on-primary-container": "#b2f9e2",
+            "secondary": "#96472d",
+            "tertiary-fixed-dim": "#eec063",
+            "surface-variant": "#cae9e0",
+            "surface": "#e5fff7",
+            "surface-container": "#d5f5eb",
+            "on-error": "#ffffff",
+            "outline-variant": "#bfc9c4",
+            "surface-container-highest": "#cae9e0",
+            "tertiary-fixed": "#ffdea2",
+            "secondary-container": "#fd9979",
+            "error-container": "#ffdad6",
+            "surface-dim": "#c2e1d8",
+            "on-secondary-container": "#762f17",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "display-xl": ["Fraunces"],
+            "headline-lg-mobile": ["Fraunces"],
+            "label-lg": ["DM Sans"],
+            "label-sm": ["DM Sans"],
+            "display-xl-mobile": ["Fraunces"],
+            "body-lg": ["DM Sans"],
+            "headline-lg": ["Fraunces"],
+            "body-sm": ["DM Sans"],
+            "body-md": ["DM Sans"],
+            "headline-sm": ["DM Sans"],
+            "headline-md": ["Fraunces"],
+            "price-tabular": ["DM Sans"]
+          },
+          "fontSize": {
+            "display-xl": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "display-xl-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "price-tabular": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 w-full z-50 bg-surface dark:bg-inverse-surface">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 py-4">
+<a class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface font-bold tracking-tight" href="#">
+        JK Sports &amp; Wellness
+      </a>
+<nav aria-label="Main navigation" class="hidden md:flex items-center gap-8">
+<a class="font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Services</a>
+<a class="font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Care Team</a>
+<a class="font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Events</a>
+<a class="font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Store</a>
+<a class="font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">About</a>
+</nav>
+<div class="flex items-center gap-3">
+<button aria-label="Call" class="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">call</span>
+</button>
+<button aria-label="Chat" class="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">chat</span>
+</button>
+<a class="bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg px-4 py-2.5 rounded-lg transition-all duration-200 active:scale-[0.98]" href="#">
+          Book a session
+        </a>
+</div>
+</div>
+</header>
+<!-- Sticky 5-Step Booking Stepper -->
+<div class="sticky top-[68px] z-40 bg-surface-container-low">
+<div class="max-w-7xl mx-auto px-6 py-3.5">
+<ol aria-label="Booking progress" class="flex items-center justify-between md:justify-start md:gap-6 overflow-x-auto">
+<!-- Step 1: Service (Done) -->
+<li class="flex items-center gap-2.5 shrink-0">
+<span class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[15px]">check</span>
+</span>
+<span class="font-label-lg text-label-lg text-primary">1. Service</span>
+</li>
+<span class="text-outline-variant hidden sm:inline">→</span>
+<!-- Step 2: Place (Done) -->
+<li class="flex items-center gap-2.5 shrink-0">
+<span class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[15px]">check</span>
+</span>
+<span class="font-label-lg text-label-lg text-primary">2. Place</span>
+</li>
+<span class="text-outline-variant hidden sm:inline">→</span>
+<!-- Step 3: Time (Active, Mustard Highlight) -->
+<li class="flex items-center gap-2.5 shrink-0 px-3 py-1 rounded-full bg-tertiary-fixed border border-tertiary-fixed-dim">
+<span class="w-5 h-5 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm flex items-center justify-center">3</span>
+<span class="font-label-lg text-label-lg text-on-tertiary-fixed">3. Time</span>
+</li>
+<span class="text-outline-variant hidden sm:inline">→</span>
+<!-- Step 4: Details -->
+<li class="flex items-center gap-2.5 shrink-0">
+<span class="w-6 h-6 rounded-full border border-outline-variant text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">4</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant">4. Details</span>
+</li>
+<span class="text-outline-variant hidden sm:inline">→</span>
+<!-- Step 5: Confirm -->
+<li class="flex items-center gap-2.5 shrink-0">
+<span class="w-6 h-6 rounded-full border border-outline-variant text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">5</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant">5. Confirm</span>
+</li>
+</ol>
+</div>
+</div>
+<!-- Main Content: Two-Column Booking Layout -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Left 65% (8 cols): Step 3 Time Selection + Step 2 Place Summary -->
+<div class="lg:col-span-8 space-y-6">
+<!-- Step 3: Time Selection Card -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 md:p-8">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-outline-variant">
+<div>
+<span class="font-label-sm text-label-sm text-secondary">Step 3 of 5</span>
+<h1 class="font-headline-md text-headline-md text-on-surface mt-1">Select a date &amp; time</h1>
+</div>
+<!-- Same-day vs Schedule Toggle -->
+<div class="inline-flex p-1 rounded-lg bg-surface-container-low border border-outline-variant self-start">
+<button class="px-3.5 py-1.5 rounded-md font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" id="toggle-sameday" type="button">
+                Same-day
+              </button>
+<button class="px-3.5 py-1.5 rounded-md font-label-lg text-label-lg bg-surface-container-lowest text-on-surface border border-outline-variant transition-colors" id="toggle-schedule" type="button">
+                Schedule
+              </button>
+</div>
+</div>
+<!-- Cal.com-style Monthly Calendar + Time Slots -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-8 pt-6">
+<!-- Monthly Calendar (7 cols) -->
+<div class="md:col-span-7">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">May 2025</h2>
+<div class="flex items-center gap-1">
+<button aria-label="Previous month" class="p-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button aria-label="Next month" class="p-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Day Headers -->
+<div class="grid grid-cols-7 gap-1 text-center mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant py-1">Sun</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant py-1">Mon</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant py-1">Tue</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant py-1">Wed</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant py-1">Thu</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant py-1">Fri</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant py-1">Sat</span>
+</div>
+<!-- Calendar Grid -->
+<div class="grid grid-cols-7 gap-1.5 text-center" id="calendar-grid">
+<!-- Empty offset for May 1 (Thursday) -->
+<span></span><span></span><span></span><span></span>
+<button class="h-10 w-10 mx-auto rounded-full font-body-sm text-body-sm text-outline cursor-not-allowed" disabled="" type="button">1</button>
+<button class="h-10 w-10 mx-auto rounded-full font-body-sm text-body-sm text-outline cursor-not-allowed" disabled="" type="button">2</button>
+<button class="h-10 w-10 mx-auto rounded-full font-body-sm text-body-sm text-outline cursor-not-allowed" disabled="" type="button">3</button>
+<button class="h-10 w-10 mx-auto rounded-full font-body-sm text-body-sm text-outline cursor-not-allowed" disabled="" type="button">4</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 5" type="button">5</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 6" type="button">6</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 7" type="button">7</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-container text-on-primary ring-2 ring-primary ring-offset-2 transition-colors" data-date="May 8" type="button">8</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 9" type="button">9</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 10" type="button">10</button>
+<button class="h-10 w-10 mx-auto rounded-full font-body-sm text-body-sm text-outline cursor-not-allowed" disabled="" type="button">11</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 12" type="button">12</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 13" type="button">13</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 14" type="button">14</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 15" type="button">15</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 16" type="button">16</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 17" type="button">17</button>
+<button class="h-10 w-10 mx-auto rounded-full font-body-sm text-body-sm text-outline cursor-not-allowed" disabled="" type="button">18</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 19" type="button">19</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 20" type="button">20</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 21" type="button">21</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 22" type="button">22</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 23" type="button">23</button>
+<button class="calendar-day h-10 w-10 mx-auto rounded-full font-label-lg text-label-lg bg-primary-fixed text-on-primary-fixed hover:bg-primary-container hover:text-on-primary transition-colors" data-date="May 24" type="button">24</button>
+</div>
+<!-- Legend -->
+<div class="flex items-center gap-5 mt-5 pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-primary-fixed inline-block"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Available</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-primary-container inline-block"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Selected</span>
+</div>
+</div>
+</div>
+<!-- Time Slots (5 cols) -->
+<div class="md:col-span-5 flex flex-col justify-between">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-1" id="selected-date-heading">Thu, May 8</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Available 45-min windows</p>
+<div class="grid grid-cols-2 sm:grid-cols-1 gap-2.5" id="time-slots">
+<button class="time-slot w-full py-2.5 px-4 rounded-lg border border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors text-center tabular-nums" type="button">
+                    10:00 AM
+                  </button>
+<button class="time-slot w-full py-2.5 px-4 rounded-lg border border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors text-center tabular-nums" type="button">
+                    11:30 AM
+                  </button>
+<button class="time-slot w-full py-2.5 px-4 rounded-lg border border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors text-center tabular-nums" type="button">
+                    2:00 PM
+                  </button>
+<button class="time-slot w-full py-2.5 px-4 rounded-lg border border-primary-container bg-primary-container text-on-primary font-label-lg text-label-lg transition-colors text-center tabular-nums" type="button">
+                    4:30 PM
+                  </button>
+<button class="time-slot w-full py-2.5 px-4 rounded-lg border border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors text-center tabular-nums" type="button">
+                    6:00 PM
+                  </button>
+</div>
+</div>
+<!-- Confirmation Note -->
+<div class="mt-5 p-3.5 rounded-lg bg-surface-container-low border border-outline-variant flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-primary mt-0.5">schedule</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                  Owner confirms exact time within 30 minutes
+                </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Step 2 Place Summary Card -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 flex items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">home</span>
+</div>
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Step 2 · Place</span>
+<p class="font-headline-sm text-headline-sm text-on-surface">My Home · Sector 5, Rourkela</p>
+</div>
+</div>
+<a class="font-label-lg text-label-lg text-primary hover:underline shrink-0" href="#">Edit</a>
+</section>
+</div>
+<!-- Right 35% (4 cols): Sticky Stripe-like Price Summary Card -->
+<aside class="lg:col-span-4 lg:sticky lg:top-32">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 space-y-6">
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Booking Summary</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-1">Physiotherapy (45 min)</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">location_on</span>
+              Home Visit — Sector 5
+            </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 flex items-center gap-1.5" id="summary-datetime">
+<span class="material-symbols-outlined text-[16px] text-primary">event</span>
+              Thu, May 8 · 4:30 PM
+            </p>
+</div>
+<!-- Itemized Rows -->
+<div class="border-t border-b border-outline-variant py-4 space-y-3">
+<div class="flex items-center justify-between font-body-md text-body-md text-on-surface-variant">
+<span>Session fee</span>
+<span class="tabular-nums text-on-surface">₹900</span>
+</div>
+<div class="flex items-center justify-between font-body-md text-body-md text-on-surface-variant">
+<span>Home visit fee</span>
+<span class="tabular-nums text-on-surface">₹150</span>
+</div>
+<div class="flex items-center justify-between pt-3 border-t border-outline-variant">
+<span class="font-headline-sm text-headline-sm text-on-surface">Total</span>
+<span class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹1,050</span>
+</div>
+</div>
+<!-- Payment Method Selector Pills -->
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block mb-2.5">Payment method</span>
+<div class="flex flex-wrap gap-2" id="payment-pills">
+<button class="payment-pill px-3.5 py-2 rounded-full border border-primary-container bg-primary-fixed text-on-primary-fixed font-label-lg text-label-lg transition-colors" type="button">
+                UPI
+              </button>
+<button class="payment-pill px-3.5 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" type="button">
+                Card
+              </button>
+<button class="payment-pill px-3.5 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" type="button">
+                Pay after service
+              </button>
+</div>
+</div>
+<!-- Primary CTA -->
+<button class="w-full py-3.5 px-5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2" type="button">
+            Continue to Details →
+          </button>
+</div>
+</aside>
+</div>
+</main>
+<!-- Footer -->
+<footer class="w-full bg-surface-container-low dark:bg-inverse-surface mt-12">
+<div class="w-full max-w-7xl mx-auto px-6 py-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+<div>
+<span class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface">JK Sports &amp; Wellness</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant mt-1">
+          © 2025 JK Sports &amp; Wellness, Rourkela. All rights reserved.
+        </p>
+</div>
+<nav aria-label="Footer navigation" class="flex flex-wrap gap-6">
+<a class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Services</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Care Team</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Events</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Store</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">About</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" href="#">Contact</a>
+</nav>
+</div>
+</footer>
+<script>
+    (function () {
+      let selectedDate = 'May 8';
+      let selectedTime = '4:30 PM';
+
+      const summaryDatetime = document.getElementById('summary-datetime');
+      const dateHeading = document.getElementById('selected-date-heading');
+
+      function updateSummary() {
+        dateHeading.textContent = selectedDate;
+        summaryDatetime.innerHTML = `<span class="material-symbols-outlined text-[16px] text-primary">event</span> ${selectedDate} · ${selectedTime}`;
+      }
+
+      document.querySelectorAll('.calendar-day').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.calendar-day').forEach(b => {
+            b.classList.remove('bg-primary-container', 'text-on-primary', 'ring-2', 'ring-primary', 'ring-offset-2');
+            b.classList.add('bg-primary-fixed', 'text-on-primary-fixed');
+          });
+          btn.classList.remove('bg-primary-fixed', 'text-on-primary-fixed');
+          btn.classList.add('bg-primary-container', 'text-on-primary', 'ring-2', 'ring-primary', 'ring-offset-2');
+          selectedDate = btn.dataset.date;
+          updateSummary();
+        });
+      });
+
+      document.querySelectorAll('.time-slot').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.time-slot').forEach(b => {
+            b.classList.remove('border-primary-container', 'bg-primary-container', 'text-on-primary');
+            b.classList.add('border-outline-variant', 'text-on-surface');
+          });
+          btn.classList.remove('border-outline-variant', 'text-on-surface');
+          btn.classList.add('border-primary-container', 'bg-primary-container', 'text-on-primary');
+          selectedTime = btn.textContent.trim();
+          updateSummary();
+        });
+      });
+
+      document.querySelectorAll('.payment-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.payment-pill').forEach(p => {
+            p.classList.remove('border-primary-container', 'bg-primary-fixed', 'text-on-primary-fixed');
+            p.classList.add('border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+          });
+          pill.classList.remove('border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+          pill.classList.add('border-primary-container', 'bg-primary-fixed', 'text-on-primary-fixed');
+        });
+      });
+
+      const toggleSameDay = document.getElementById('toggle-sameday');
+      const toggleSchedule = document.getElementById('toggle-schedule');
+      [toggleSameDay, toggleSchedule].forEach(btn => {
+        btn.addEventListener('click', () => {
+          [toggleSameDay, toggleSchedule].forEach(b => {
+            b.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'border', 'border-outline-variant');
+            b.classList.add('text-on-surface-variant');
+          });
+          btn.classList.remove('text-on-surface-variant');
+          btn.classList.add('bg-surface-container-lowest', 'text-on-surface', 'border', 'border-outline-variant');
+        });
+      });
+    })();
+  </script>
+</body></html>

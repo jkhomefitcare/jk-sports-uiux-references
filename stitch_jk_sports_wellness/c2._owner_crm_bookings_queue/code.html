@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bookings Queue — JK Sports &amp; Wellness CRM</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "surface-container-high": "#cfefe6",
+            "inverse-primary": "#8fd4bf",
+            "on-background": "#03201b",
+            "on-surface": "#03201b",
+            "surface-bright": "#e5fff7",
+            "on-primary-fixed-variant": "#005141",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#0d5c4b",
+            "inverse-on-surface": "#d8f8ee",
+            "primary-container": "#2f7563",
+            "error": "#ba1a1a",
+            "primary-fixed": "#aaf1da",
+            "surface-tint": "#216a58",
+            "secondary-fixed": "#ffdbd0",
+            "on-secondary-fixed-variant": "#783119",
+            "background": "#e5fff7",
+            "on-primary-fixed": "#002019",
+            "surface-container-low": "#dbfaf1",
+            "inverse-surface": "#19352f",
+            "tertiary-container": "#87640a",
+            "on-secondary-fixed": "#3a0b00",
+            "on-tertiary-fixed": "#261900",
+            "primary-fixed-dim": "#8fd4bf",
+            "secondary-fixed-dim": "#ffb59e",
+            "tertiary": "#6a4d00",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#3f4945",
+            "outline": "#6f7975",
+            "on-tertiary-container": "#ffe8c1",
+            "on-primary-container": "#b2f9e2",
+            "secondary": "#96472d",
+            "tertiary-fixed-dim": "#eec063",
+            "surface-variant": "#cae9e0",
+            "surface": "#e5fff7",
+            "surface-container": "#d5f5eb",
+            "on-error": "#ffffff",
+            "outline-variant": "#bfc9c4",
+            "surface-container-highest": "#cae9e0",
+            "tertiary-fixed": "#ffdea2",
+            "secondary-container": "#fd9979",
+            "error-container": "#ffdad6",
+            "surface-dim": "#c2e1d8",
+            "on-secondary-container": "#762f17",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "display-xl": [
+              "Fraunces"
+            ],
+            "headline-lg-mobile": [
+              "Fraunces"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "display-xl-mobile": [
+              "Fraunces"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "headline-lg": [
+              "Fraunces"
+            ],
+            "body-sm": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "DM Sans"
+            ],
+            "headline-md": [
+              "Fraunces"
+            ],
+            "price-tabular": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "display-xl": [
+              "56px",
+              {
+                "lineHeight": "64px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.04em",
+                "fontWeight": "600"
+              }
+            ],
+            "display-xl-mobile": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "40px",
+              {
+                "lineHeight": "48px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "price-tabular": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="flex h-screen overflow-hidden">
+<aside class="w-60 shrink-0 bg-surface-container-low border-r border-outline-variant flex flex-col justify-between">
+<div>
+<div class="px-5 py-4 flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center font-headline-sm text-headline-sm">
+            JK
+          </div>
+<div class="min-w-0">
+<div class="font-label-lg text-label-lg text-on-surface truncate">JK Sports &amp; Wellness</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Rourkela CRM</div>
+</div>
+</div>
+<nav class="px-3 py-2 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-lg text-label-lg" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">calendar_month</span>
+<span>Bookings</span>
+</span>
+<span class="px-1.5 py-0.5 rounded-full bg-surface-container-lowest text-primary font-label-sm text-label-sm tabular-nums">7</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Care Team</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">person_book</span>
+<span>Customers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span>Payments</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">spa</span>
+<span>Services</span>
+</a>
+</nav>
+</div>
+<div class="p-3 border-t border-outline-variant space-y-2">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+<div class="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-sm text-label-sm">JK</div>
+<div class="min-w-0">
+<div class="font-label-lg text-label-lg text-on-surface truncate">Jay Kishan</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Owner · Rourkela</div>
+</div>
+</div>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+<header class="h-14 shrink-0 bg-surface-container-lowest border-b border-outline-variant px-6 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0">
+<h1 class="font-headline-sm text-headline-sm text-on-surface">Bookings Queue</h1>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm tabular-nums">Today · 14 May</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="relative w-72">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary" id="searchInput" placeholder="Search customer, phone, locality..." type="text"/>
+</div>
+<button class="px-3.5 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-lg text-label-lg flex items-center gap-1.5" onclick="showToast('New booking modal opened')" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>New booking</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-sm text-label-sm cursor-pointer" title="Jay Kishan">
+            JK
+          </div>
+</div>
+</header>
+<div class="shrink-0 bg-surface-container-low border-b border-outline-variant px-6 py-2.5 flex flex-wrap items-center gap-2.5 sticky top-0 z-10">
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-lg text-label-lg text-on-surface flex items-center gap-2 hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">calendar_today</span>
+<span>Today, 14 May</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<select class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" id="statusFilter">
+<option value="">All Statuses</option>
+<option value="Awaiting confirmation">Awaiting confirmation</option>
+<option value="Trainer assigned">Trainer assigned</option>
+<option value="OTP verified">OTP verified</option>
+<option value="In progress">In progress</option>
+<option value="Completed">Completed</option>
+<option value="Payment pending">Payment pending</option>
+</select>
+<select class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" id="localityFilter">
+<option value="">All Localities</option>
+<option value="Sector 5">Sector 5</option>
+<option value="Civil Township">Civil Township</option>
+<option value="Chhend">Chhend</option>
+<option value="Koelnagar">Koelnagar</option>
+</select>
+<select class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" id="serviceFilter">
+<option value="">All Services</option>
+<option value="Sports Physiotherapy">Sports Physiotherapy</option>
+<option value="Home Mobility &amp; Rehab">Home Mobility &amp; Rehab</option>
+<option value="Strength &amp; Conditioning">Strength &amp; Conditioning</option>
+<option value="Post-Run Recovery">Post-Run Recovery</option>
+</select>
+<select class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" id="trainerFilter">
+<option value="">All Trainers</option>
+<option value="Unassigned">Unassigned</option>
+<option value="Rohan Das">Rohan Das</option>
+<option value="Ananya Patel">Ananya Patel</option>
+<option value="Vikram Nayak">Vikram Nayak</option>
+</select>
+<select class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" id="paymentFilter">
+<option value="">All Payments</option>
+<option value="UPI">UPI</option>
+<option value="COD">COD</option>
+<option value="Pending">Pending</option>
+</select>
+</div>
+<div class="flex-1 flex min-h-0 overflow-hidden">
+<main class="flex-1 overflow-auto bg-surface-container-lowest">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container-low border-b border-outline-variant sticky top-0 z-10">
+<tr>
+<th class="py-2.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Status</th>
+<th class="py-2.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Customer</th>
+<th class="py-2.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Locality</th>
+<th class="py-2.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Service</th>
+<th class="py-2.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Time</th>
+<th class="py-2.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Trainer</th>
+<th class="py-2.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Payment</th>
+<th class="py-2.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase text-right">Next Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant" id="bookingsTableBody">
+</tbody>
+</table>
+</main>
+<aside class="w-96 shrink-0 bg-surface-container-low border-l border-outline-variant flex flex-col h-full overflow-hidden" id="detailDrawer">
+<div class="px-5 py-4 bg-surface-container-lowest border-b border-outline-variant flex items-start justify-between gap-3">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums" id="drawerBookingId">#BK-2041</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed" id="drawerStatusBadge">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>Awaiting confirmation</span>
+</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-1" id="drawerCustomerName">Subrat Mohanty</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant tabular-nums" id="drawerCustomerMeta">+91 94370 11234 · Sector 5, Rourkela</p>
+</div>
+<button class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface" onclick="closeDrawer()" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="flex-1 overflow-y-auto p-5 space-y-5">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">SERVICE &amp; SLOT</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums" id="drawerTime">09:30 AM</span>
+</div>
+<div class="font-body-md text-body-md text-on-surface font-semibold" id="drawerService">Sports Physiotherapy</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Assigned Trainer</span>
+<span class="font-label-lg text-label-lg text-secondary" id="drawerTrainer">Unassigned</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
+<div class="font-label-sm text-label-sm text-on-surface-variant">OTP VERIFICATION STATES</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" id="drawerArrivalIcon">radio_button_unchecked</span>
+<span class="font-body-sm text-body-sm text-on-surface">Arrival OTP</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums" id="drawerArrivalState">Pending · 4821</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" id="drawerCompletionIcon">radio_button_unchecked</span>
+<span class="font-body-sm text-body-sm text-on-surface">Completion OTP</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums" id="drawerCompletionState">Not generated</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">PAYMENT</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm" id="drawerPaymentBadge">Pending</span>
+</div>
+<div class="flex items-baseline justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Session Fee</span>
+<span class="font-price-tabular text-price-tabular text-on-surface tabular-nums" id="drawerAmount">₹850</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2">
+<div class="font-label-sm text-label-sm text-on-surface-variant">VISIT NOTES</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant" id="drawerNotes">Right knee stiffness after morning jog at Indira Gandhi Park. Prefers ground-floor mat setup.</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2.5">
+<div class="font-label-sm text-label-sm text-on-surface-variant">CUSTOMER HISTORY</div>
+<div class="space-y-2" id="drawerHistory">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="text-on-surface">02 May · Post-Run Recovery</span>
+<span class="text-primary tabular-nums">₹750</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="text-on-surface">18 Apr · Sports Physiotherapy</span>
+<span class="text-primary tabular-nums">₹850</span>
+</div>
+</div>
+</div>
+</div>
+<div class="p-4 bg-surface-container-lowest border-t border-outline-variant space-y-2">
+<div class="grid grid-cols-2 gap-2">
+<button class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container font-label-lg text-label-lg text-on-surface transition-colors" onclick="showToast('Booking confirmed')" type="button">
+                Confirm
+              </button>
+<button class="px-3 py-2 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-label-lg text-label-lg transition-colors" onclick="showToast('Assign trainer modal opened')" type="button">
+                Assign trainer
+              </button>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<button class="px-2 py-1.5 rounded-lg border border-outline-variant hover:bg-surface-container font-label-sm text-label-sm text-on-surface transition-colors" onclick="showToast('Reschedule opened')" type="button">
+                Reschedule
+              </button>
+<button class="px-2 py-1.5 rounded-lg border border-outline-variant hover:bg-surface-container font-label-sm text-label-sm text-primary transition-colors" onclick="showToast('Opening WhatsApp chat...')" type="button">
+                WhatsApp
+              </button>
+<button class="px-2 py-1.5 rounded-lg border border-outline-variant hover:bg-error-container font-label-sm text-label-sm text-error transition-colors" onclick="showToast('Cancel confirmation')" type="button">
+                Cancel
+              </button>
+</div>
+</div>
+</aside>
+</div>
+</div>
+</div>
+<div class="fixed bottom-5 right-5 px-4 py-2.5 rounded-lg bg-inverse-surface text-inverse-on-surface font-label-lg text-label-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50" id="toast">
+    Action completed
+  </div>
+<script>
+    const bookings = [
+      {
+        id: '#BK-2041',
+        status: 'Awaiting confirmation',
+        statusIcon: 'schedule',
+        statusClass: 'bg-tertiary-fixed text-on-tertiary-fixed',
+        customer: 'Subrat Mohanty',
+        mobile: '+91 94370 11234',
+        locality: 'Sector 5',
+        service: 'Sports Physiotherapy',
+        time: '09:30 AM',
+        trainer: 'Unassigned',
+        amount: '₹850',
+        paymentMethod: 'Pending',
+        paymentClass: 'bg-secondary-fixed text-on-secondary-fixed',
+        nextAction: 'Confirm',
+        arrivalOtp: 'Pending · 4821',
+        arrivalDone: false,
+        completionOtp: 'Not generated',
+        completionDone: false,
+        notes: 'Right knee stiffness after morning jog at Indira Gandhi Park. Prefers ground-floor mat setup.',
+        history: [
+          { label: '02 May · Post-Run Recovery', price: '₹750' },
+          { label: '18 Apr · Sports Physiotherapy', price: '₹850' }
+        ]
+      },
+      {
+        id: '#BK-2042',
+        status: 'Trainer assigned',
+        statusIcon: 'person_check',
+        statusClass: 'bg-primary-fixed text-on-primary-fixed',
+        customer: 'Priyanka Behera',
+        mobile: '+91 98612 44901',
+        locality: 'Civil Township',
+        service: 'Home Mobility & Rehab',
+        time: '10:30 AM',
+        trainer: 'Ananya Patel',
+        amount: '₹950',
+        paymentMethod: 'UPI',
+        paymentClass: 'bg-primary-fixed text-on-primary-fixed',
+        nextAction: 'View',
+        arrivalOtp: 'Pending · 1934',
+        arrivalDone: false,
+        completionOtp: 'Not generated',
+        completionDone: false,
+        notes: 'Post-ACL recovery week 6. Bring resistance bands.',
+        history: [
+          { label: '07 May · Home Mobility & Rehab', price: '₹950' }
+        ]
+      },
+      {
+        id: '#BK-2043',
+        status: 'OTP verified',
+        statusIcon: 'verified',
+        statusClass: 'bg-primary-container text-on-primary-container',
+        customer: 'Debasis Panda',
+        mobile: '+91 94371 88320',
+        locality: 'Chhend',
+        service: 'Strength & Conditioning',
+        time: '11:15 AM',
+        trainer: 'Rohan Das',
+        amount: '₹1,100',
+        paymentMethod: 'UPI',
+        paymentClass: 'bg-primary-fixed text-on-primary-fixed',
+        nextAction: 'View',
+        arrivalOtp: 'Verified · 09:58 AM',
+        arrivalDone: true,
+        completionOtp: 'Pending · 7740',
+        completionDone: false,
+        notes: 'Core stability and shoulder mobility focus.',
+        history: [
+          { label: '04 May · Strength & Conditioning', price: '₹1,100' },
+          { label: '27 Apr · Strength & Conditioning', price: '₹1,100' }
+        ]
+      },
+      {
+        id: '#BK-2044',
+        status: 'In progress',
+        statusIcon: 'play_circle',
+        statusClass: 'bg-surface-container-high text-primary',
+        customer: 'Smita Tripathy',
+        mobile: '+91 99374 55012',
+        locality: 'Koelnagar',
+        service: 'Post-Run Recovery',
+        time: '12:00 PM',
+        trainer: 'Vikram Nayak',
+        amount: '₹750',
+        paymentMethod: 'COD',
+        paymentClass: 'bg-surface-container text-on-surface',
+        nextAction: 'View',
+        arrivalOtp: 'Verified · 11:57 AM',
+        arrivalDone: true,
+        completionOtp: 'Pending · 6012',
+        completionDone: false,
+        notes: 'Calf tightness after 10K Sunday run.',
+        history: [
+          { label: '01 May · Post-Run Recovery', price: '₹750' }
+        ]
+      },
+      {
+        id: '#BK-2045',
+        status: 'Completed',
+        statusIcon: 'check_circle',
+        statusClass: 'bg-primary-container text-on-primary-container',
+        customer: 'Alok Kumar Sahoo',
+        mobile: '+91 94382 30911',
+        locality: 'Sector 5',
+        service: 'Sports Physiotherapy',
+        time: '08:00 AM',
+        trainer: 'Rohan Das',
+        amount: '₹850',
+        paymentMethod: 'UPI',
+        paymentClass: 'bg-primary-fixed text-on-primary-fixed',
+        nextAction: 'View',
+        arrivalOtp: 'Verified · 07:55 AM',
+        arrivalDone: true,
+        completionOtp: 'Verified · 08:58 AM',
+        completionDone: true,
+        notes: 'Lower back decompression completed.',
+        history: [
+          { label: '05 May · Sports Physiotherapy', price: '₹850' }
+        ]
+      },
+      {
+        id: '#BK-2046',
+        status: 'Payment pending',
+        statusIcon: 'account_balance_wallet',
+        statusClass: 'bg-secondary-fixed text-on-secondary-fixed',
+        customer: 'Niharika Mishra',
+        mobile: '+91 97761 22489',
+        locality: 'Civil Township',
+        service: 'Home Mobility & Rehab',
+        time: '02:30 PM',
+        trainer: 'Ananya Patel',
+        amount: '₹950',
+        paymentMethod: 'Pending',
+        paymentClass: 'bg-secondary-fixed text-on-secondary-fixed',
+        nextAction: 'View',
+        arrivalOtp: 'Verified · 02:28 PM',
+        arrivalDone: true,
+        completionOtp: 'Verified · 03:30 PM',
+        completionDone: true,
+        notes: 'UPI link sent on WhatsApp.',
+        history: [
+          { label: '29 Apr · Home Mobility & Rehab', price: '₹950' }
+        ]
+      },
+      {
+        id: '#BK-2047',
+        status: 'Awaiting confirmation',
+        statusIcon: 'schedule',
+        statusClass: 'bg-tertiary-fixed text-on-tertiary-fixed',
+        customer: 'Rajeshwari Swain',
+        mobile: '+91 94375 67109',
+        locality: 'Chhend',
+        service: 'Post-Run Recovery',
+        time: '04:00 PM',
+        trainer: 'Unassigned',
+        amount: '₹750',
+        paymentMethod: 'Pending',
+        paymentClass: 'bg-secondary-fixed text-on-secondary-fixed',
+        nextAction: 'Assign trainer',
+        arrivalOtp: 'Pending · 3319',
+        arrivalDone: false,
+        completionOtp: 'Not generated',
+        completionDone: false,
+        notes: 'Evening slot requested.',
+        history: []
+      }
+    ];
+
+    let selectedId = '#BK-2041';
+
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+      const locality = document.getElementById('localityFilter').value;
+      const service = document.getElementById('serviceFilter').value;
+      const trainer = document.getElementById('trainerFilter').value;
+      const payment = document.getElementById('paymentFilter').value;
+
+      const filtered = bookings.filter(b => {
+        const matchesSearch = !search || b.customer.toLowerCase().includes(search) || b.mobile.includes(search) || b.locality.toLowerCase().includes(search);
+        const matchesStatus = !status || b.status === status;
+        const matchesLocality = !locality || b.locality === locality;
+        const matchesService = !service || b.service === service;
+        const matchesTrainer = !trainer || b.trainer === trainer;
+        const matchesPayment = !payment || b.paymentMethod === payment;
+        return matchesSearch && matchesStatus && matchesLocality && matchesService && matchesTrainer && matchesPayment;
+      });
+
+      const tbody = document.getElementById('bookingsTableBody');
+      tbody.innerHTML = filtered.map(b => {
+        const isSelected = b.id === selectedId;
+        const rowBg = isSelected ? 'bg-surface-container-low' : 'hover:bg-surface-container-low/60';
+        const trainerClass = b.trainer === 'Unassigned' ? 'text-secondary font-label-lg text-label-lg' : 'text-on-surface font-body-sm text-body-sm';
+        const actionBtnClass = b.nextAction === 'Assign trainer'
+          ? 'bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary'
+          : b.nextAction === 'Confirm'
+            ? 'bg-tertiary-fixed text-on-tertiary-fixed hover:bg-tertiary-fixed-dim'
+            : 'bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container';
+
+        return `
+          <tr onclick="selectBooking('${b.id}')" class="${rowBg} cursor-pointer transition-colors">
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm ${b.statusClass}">
+                <span class="material-symbols-outlined text-[14px]">${b.statusIcon}</span>
+                <span>${b.status}</span>
+              </span>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="font-label-lg text-label-lg text-on-surface">${b.customer}</div>
+              <div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">${b.mobile}</div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap font-body-sm text-body-sm text-on-surface">${b.locality}</td>
+            <td class="py-3 px-4 whitespace-nowrap font-body-sm text-body-sm text-on-surface">${b.service}</td>
+            <td class="py-3 px-4 whitespace-nowrap font-label-lg text-label-lg text-on-surface tabular-nums">${b.time}</td>
+            <td class="py-3 px-4 whitespace-nowrap ${trainerClass}">${b.trainer}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                <span class="font-label-lg text-label-lg text-on-surface tabular-nums">${b.amount}</span>
+                <span class="px-2 py-0.5 rounded-full font-label-sm text-label-sm ${b.paymentClass}">${b.paymentMethod}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap text-right">
+              <button type="button" onclick="event.stopPropagation(); showToast('${b.nextAction} for ${b.customer}')" class="px-3 py-1 rounded-lg font-label-sm text-label-sm transition-colors ${actionBtnClass}">
+                ${b.nextAction}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function selectBooking(id) {
+      selectedId = id;
+      const b = bookings.find(item => item.id === id);
+      if (!b) return;
+
+      document.getElementById('detailDrawer').classList.remove('hidden');
+      document.getElementById('drawerBookingId').textContent = b.id;
+      document.getElementById('drawerStatusBadge').className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-sm text-label-sm ${b.statusClass}`;
+      document.getElementById('drawerStatusBadge').innerHTML = `<span class="material-symbols-outlined text-[14px]">${b.statusIcon}</span><span>${b.status}</span>`;
+      document.getElementById('drawerCustomerName').textContent = b.customer;
+      document.getElementById('drawerCustomerMeta').textContent = `${b.mobile} · ${b.locality}, Rourkela`;
+      document.getElementById('drawerTime').textContent = b.time;
+      document.getElementById('drawerService').textContent = b.service;
+      document.getElementById('drawerTrainer').textContent = b.trainer;
+      document.getElementById('drawerTrainer').className = b.trainer === 'Unassigned' ? 'font-label-lg text-label-lg text-secondary' : 'font-label-lg text-label-lg text-on-surface';
+
+      document.getElementById('drawerArrivalIcon').textContent = b.arrivalDone ? 'check_circle' : 'radio_button_unchecked';
+      document.getElementById('drawerArrivalIcon').className = `material-symbols-outlined text-[18px] ${b.arrivalDone ? 'text-primary' : 'text-on-surface-variant'}`;
+      document.getElementById('drawerArrivalState').textContent = b.arrivalOtp;
+
+      document.getElementById('drawerCompletionIcon').textContent = b.completionDone ? 'check_circle' : 'radio_button_unchecked';
+      document.getElementById('drawerCompletionIcon').className = `material-symbols-outlined text-[18px] ${b.completionDone ? 'text-primary' : 'text-on-surface-variant'}`;
+      document.getElementById('drawerCompletionState').textContent = b.completionOtp;
+
+      document.getElementById('drawerPaymentBadge').className = `px-2 py-0.5 rounded-full font-label-sm text-label-sm ${b.paymentClass}`;
+      document.getElementById('drawerPaymentBadge').textContent = b.paymentMethod;
+      document.getElementById('drawerAmount').textContent = b.amount;
+      document.getElementById('drawerNotes').textContent = b.notes;
+
+      const historyEl = document.getElementById('drawerHistory');
+      if (b.history.length === 0) {
+        historyEl.innerHTML = `<div class="font-body-sm text-body-sm text-on-surface-variant">First-time customer</div>`;
+      } else {
+        historyEl.innerHTML = b.history.map(h => `
+          <div class="flex items-center justify-between font-body-sm text-body-sm">
+            <span class="text-on-surface">${h.label}</span>
+            <span class="text-primary tabular-nums">${h.price}</span>
+          </div>
+        `).join('');
+      }
+
+      renderTable();
+    }
+
+    function closeDrawer() {
+      document.getElementById('detailDrawer').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2200);
+    }
+
+    ['searchInput', 'statusFilter', 'localityFilter', 'serviceFilter', 'trainerFilter', 'paymentFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderTable);
+      document.getElementById(id).addEventListener('change', renderTable);
+    });
+
+    renderTable();
+  </script>
+</body></html>

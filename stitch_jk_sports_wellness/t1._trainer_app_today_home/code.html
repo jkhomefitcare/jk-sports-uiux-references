@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Today — JK Sports &amp; Wellness Trainer</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "surface-container-high": "#cfefe6",
+            "inverse-primary": "#8fd4bf",
+            "on-background": "#03201b",
+            "on-surface": "#03201b",
+            "surface-bright": "#e5fff7",
+            "on-primary-fixed-variant": "#005141",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#0d5c4b",
+            "inverse-on-surface": "#d8f8ee",
+            "primary-container": "#2f7563",
+            "error": "#ba1a1a",
+            "primary-fixed": "#aaf1da",
+            "surface-tint": "#216a58",
+            "secondary-fixed": "#ffdbd0",
+            "on-secondary-fixed-variant": "#783119",
+            "background": "#e5fff7",
+            "on-primary-fixed": "#002019",
+            "surface-container-low": "#dbfaf1",
+            "inverse-surface": "#19352f",
+            "tertiary-container": "#87640a",
+            "on-secondary-fixed": "#3a0b00",
+            "on-tertiary-fixed": "#261900",
+            "primary-fixed-dim": "#8fd4bf",
+            "secondary-fixed-dim": "#ffb59e",
+            "tertiary": "#6a4d00",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#3f4945",
+            "outline": "#6f7975",
+            "on-tertiary-container": "#ffe8c1",
+            "on-primary-container": "#b2f9e2",
+            "secondary": "#96472d",
+            "tertiary-fixed-dim": "#eec063",
+            "surface-variant": "#cae9e0",
+            "surface": "#e5fff7",
+            "surface-container": "#d5f5eb",
+            "on-error": "#ffffff",
+            "outline-variant": "#bfc9c4",
+            "surface-container-highest": "#cae9e0",
+            "tertiary-fixed": "#ffdea2",
+            "secondary-container": "#fd9979",
+            "error-container": "#ffdad6",
+            "surface-dim": "#c2e1d8",
+            "on-secondary-container": "#762f17",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "display-xl": [
+              "Fraunces"
+            ],
+            "headline-lg-mobile": [
+              "Fraunces"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "display-xl-mobile": [
+              "Fraunces"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "headline-lg": [
+              "Fraunces"
+            ],
+            "body-sm": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "DM Sans"
+            ],
+            "headline-md": [
+              "Fraunces"
+            ],
+            "price-tabular": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "display-xl": [
+              "56px",
+              {
+                "lineHeight": "64px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.04em",
+                "fontWeight": "600"
+              }
+            ],
+            "display-xl-mobile": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "40px",
+              {
+                "lineHeight": "48px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "price-tabular": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Mobile App Shell (390px) -->
+<div class="max-w-[390px] mx-auto min-h-screen bg-surface flex flex-col relative shadow-xl">
+<!-- Top Header -->
+<header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm px-5 pt-4 pb-3 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Today · Thu, 14 May</p>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight mt-0.5">Dr. Anirudh Mohanty</h1>
+</div>
+<!-- Availability Toggle -->
+<button aria-pressed="true" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-container text-on-primary transition-all duration-200 active:scale-95 shadow-sm" id="availability-toggle" type="button">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-fixed animate-pulse" id="availability-dot"></span>
+<span class="font-label-sm text-label-sm" id="availability-label">Available</span>
+</button>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 px-5 pt-2 pb-36 space-y-5">
+<!-- Enlarged Top 'Next Visit' Card -->
+<section aria-label="Next Visit" class="bg-surface-container-lowest rounded-xl border border-outline-variant p-5 shadow-sm">
+<!-- Top Row: Section Label + Status Badge -->
+<div class="flex items-center justify-between gap-2 mb-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">NEXT VISIT</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">assignment_ind</span>
+            Trainer assigned
+          </span>
+</div>
+<!-- Customer Name & Locality -->
+<div class="mb-4">
+<h2 class="font-headline-md text-headline-md text-on-surface">Ramesh Mishra</h2>
+<div class="flex items-center gap-1.5 text-on-surface-variant mt-1">
+<span class="material-symbols-outlined text-[18px] text-primary">location_on</span>
+<p class="font-body-md text-body-md">Sector 5, Rourkela · <span class="font-semibold text-on-surface">1.4 km away</span></p>
+</div>
+</div>
+<!-- Service, Arrival Window & Payment Chip -->
+<div class="bg-surface-container-low rounded-lg p-3.5 space-y-2.5 mb-5 border border-outline-variant/60">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">medical_services</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Physiotherapy (45 min)</span>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">schedule</span>
+<span class="font-body-md text-body-md tabular-nums text-on-surface">4:30 PM – 4:45 PM</span>
+</div>
+</div>
+<div class="pt-1">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-high text-primary font-label-sm text-label-sm border border-primary/20">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+              Online Paid (UPI)
+            </span>
+</div>
+</div>
+<!-- Large 56px Thumb-Reach Action Buttons -->
+<div class="space-y-2.5">
+<div class="grid grid-cols-2 gap-2.5">
+<a class="h-14 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface flex items-center justify-center gap-2 font-label-lg text-label-lg transition-colors active:scale-[0.98]" href="#navigate">
+<span class="material-symbols-outlined text-[20px] text-primary">directions</span>
+              Navigate
+            </a>
+<a class="h-14 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface flex items-center justify-center gap-2 font-label-lg text-label-lg transition-colors active:scale-[0.98]" href="tel:+919876543210">
+<span class="material-symbols-outlined text-[20px] text-primary">call</span>
+              Call
+            </a>
+</div>
+<button class="w-full h-14 rounded-lg bg-primary-container hover:bg-primary text-on-primary flex items-center justify-center gap-2 font-label-lg text-label-lg shadow-sm transition-all active:scale-[0.98]" id="otp-trigger-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">pin</span>
+            Arrived — Enter OTP
+          </button>
+</div>
+</section>
+<!-- Upcoming Jobs Section -->
+<section aria-label="Upcoming Visits" class="space-y-3">
+<div class="flex items-center justify-between px-0.5">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Upcoming Today</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">2 visits left</span>
+</div>
+<!-- Job Card 1: 6:00 PM Civil Township -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-label-lg text-label-lg tabular-nums text-primary">6:00 PM</span>
+<span class="text-outline-variant">·</span>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Civil Township</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Sunita Patnaik · Post-Op Mobility (45 min)</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+</article>
+<!-- Job Card 2: 7:30 PM Chhend -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-label-lg text-label-lg tabular-nums text-primary">7:30 PM</span>
+<span class="text-outline-variant">·</span>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Chhend</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Bikash Mahato · Sports Recovery (60 min)</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+</article>
+</section>
+</main>
+<!-- Sticky Footer Strip Above Bottom Nav -->
+<div class="fixed bottom-16 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 px-4 pb-2 pointer-events-none">
+<div class="pointer-events-auto bg-inverse-surface text-inverse-on-surface rounded-lg px-4 py-2.5 shadow-md flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-inverse-primary">payments</span>
+<span class="font-label-sm text-label-sm tabular-nums">Today's Earnings Preview: <strong class="text-inverse-primary">₹1,620</strong> (60% share · 3 visits)</span>
+</div>
+</div>
+</div>
+<!-- Bottom Navigation Bar (No border-t per Shell Border Ban; tonal separation + subtle shadow) -->
+<nav aria-label="Primary Navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] h-16 bg-surface-container-lowest shadow-[0_-4px_16px_rgba(3,32,27,0.06)] z-40 flex items-center justify-around px-2">
+<!-- Today (Active) -->
+<a aria-current="page" class="flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-primary font-semibold" href="#today">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</a>
+<!-- Jobs -->
+<a class="flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-on-surface-variant hover:text-primary transition-colors" href="#jobs">
+<span class="material-symbols-outlined text-[22px]">work_outline</span>
+<span class="font-label-sm text-label-sm">Jobs</span>
+</a>
+<!-- Earnings -->
+<a class="flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-on-surface-variant hover:text-primary transition-colors" href="#earnings">
+<span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+<span class="font-label-sm text-label-sm">Earnings</span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-on-surface-variant hover:text-primary transition-colors" href="#profile">
+<span class="material-symbols-outlined text-[22px]">person</span>
+<span class="font-label-sm text-label-sm">Profile</span>
+</a>
+</nav>
+<!-- Lightweight OTP Modal -->
+<div class="hidden fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-end justify-center" id="otp-modal">
+<div class="w-full max-w-[390px] bg-surface-container-lowest rounded-t-xl p-6 space-y-4 shadow-xl">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Enter Visit OTP</h4>
+<button class="p-1 rounded-full text-on-surface-variant hover:bg-surface-container-low" id="otp-close-btn" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Ask <strong>Ramesh Mishra</strong> for the 4-digit arrival code to start the session.</p>
+<input class="w-full h-14 text-center font-price-tabular text-price-tabular tracking-[0.5em] rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary focus:border-primary" maxlength="4" placeholder="• • • •" type="tel"/>
+<button class="w-full h-14 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg" id="otp-confirm-btn" type="button">Start Session</button>
+</div>
+</div>
+</div>
+<script>
+    const toggleBtn = document.getElementById('availability-toggle');
+    const dot = document.getElementById('availability-dot');
+    const label = document.getElementById('availability-label');
+
+    toggleBtn.addEventListener('click', () => {
+      const isAvailable = toggleBtn.getAttribute('aria-pressed') === 'true';
+      toggleBtn.setAttribute('aria-pressed', String(!isAvailable));
+      if (isAvailable) {
+        toggleBtn.classList.remove('bg-primary-container', 'text-on-primary');
+        toggleBtn.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+        dot.classList.remove('bg-primary-fixed', 'animate-pulse');
+        dot.classList.add('bg-outline');
+        label.textContent = 'Offline';
+      } else {
+        toggleBtn.classList.add('bg-primary-container', 'text-on-primary');
+        toggleBtn.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+        dot.classList.add('bg-primary-fixed', 'animate-pulse');
+        dot.classList.remove('bg-outline');
+        label.textContent = 'Available';
+      }
+    });
+
+    const otpModal = document.getElementById('otp-modal');
+    const otpTrigger = document.getElementById('otp-trigger-btn');
+    const otpClose = document.getElementById('otp-close-btn');
+    const otpConfirm = document.getElementById('otp-confirm-btn');
+
+    otpTrigger.addEventListener('click', () => otpModal.classList.remove('hidden'));
+    otpClose.addEventListener('click', () => otpModal.classList.add('hidden'));
+    otpConfirm.addEventListener('click', () => otpModal.classList.add('hidden'));
+  </script>
+</body></html>

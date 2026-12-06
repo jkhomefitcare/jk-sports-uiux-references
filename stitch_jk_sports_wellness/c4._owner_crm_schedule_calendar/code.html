@@ -1,0 +1,597 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Schedule — JK Sports &amp; Wellness (Rourkela CRM)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#03201b",
+            "tertiary": "#6a4d00",
+            "on-secondary-container": "#762f17",
+            "secondary-fixed": "#ffdbd0",
+            "surface-tint": "#216a58",
+            "inverse-on-surface": "#d8f8ee",
+            "primary-fixed": "#aaf1da",
+            "surface-bright": "#e5fff7",
+            "tertiary-fixed": "#ffdea2",
+            "on-tertiary-container": "#ffe8c1",
+            "secondary-container": "#fd9979",
+            "tertiary-fixed-dim": "#eec063",
+            "surface-container-highest": "#cae9e0",
+            "surface-variant": "#cae9e0",
+            "surface-container-low": "#dbfaf1",
+            "outline-variant": "#bfc9c4",
+            "error-container": "#ffdad6",
+            "surface-container-high": "#cfefe6",
+            "surface-container": "#d5f5eb",
+            "on-tertiary-fixed": "#261900",
+            "background": "#e5fff7",
+            "inverse-surface": "#19352f",
+            "outline": "#6f7975",
+            "secondary-fixed-dim": "#ffb59e",
+            "primary-container": "#2f7563",
+            "on-secondary-fixed-variant": "#783119",
+            "surface-dim": "#c2e1d8",
+            "on-primary-container": "#b2f9e2",
+            "surface": "#e5fff7",
+            "on-primary-fixed-variant": "#005141",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "on-background": "#03201b",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed": "#002019",
+            "on-surface-variant": "#3f4945",
+            "primary": "#0d5c4b",
+            "secondary": "#96472d",
+            "on-error": "#ffffff",
+            "tertiary-container": "#87640a",
+            "primary-fixed-dim": "#8fd4bf",
+            "on-secondary-fixed": "#3a0b00",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#8fd4bf",
+            "on-primary": "#ffffff",
+            "on-tertiary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "margin": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Fraunces"],
+            "display-xl-mobile": ["Fraunces"],
+            "body-lg": ["DM Sans"],
+            "label-lg": ["DM Sans"],
+            "label-sm": ["DM Sans"],
+            "display-xl": ["Fraunces"],
+            "price-tabular": ["DM Sans"],
+            "headline-lg": ["Fraunces"],
+            "body-md": ["DM Sans"],
+            "headline-sm": ["DM Sans"],
+            "body-sm": ["DM Sans"],
+            "headline-lg-mobile": ["Fraunces"]
+          },
+          "fontSize": {
+            "headline-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "display-xl-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "display-xl": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "price-tabular": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="flex h-screen w-full overflow-hidden">
+<!-- Left Sidebar -->
+<aside class="shrink-0 bg-surface-container-low border-r border-outline-variant flex flex-col justify-between h-full w-52">
+<div>
+<!-- Brand Anchor -->
+<div class="px-5 py-5 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary">spa</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface leading-tight truncate">JK Sports &amp; Wellness</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Rourkela CRM</p>
+</div>
+</div>
+</div>
+<!-- Primary Navigation -->
+<nav aria-label="CRM Navigation" class="p-3 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">event_note</span>
+<span>Bookings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary-fixed text-on-primary-fixed font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">calendar_month</span>
+<span>Schedule</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">medical_services</span>
+<span>Care Team</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">group</span>
+<span>Customers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span>Payments</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">fitness_center</span>
+<span>Services</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Settings & Owner Profile -->
+<div class="p-3 border-t border-outline-variant space-y-2">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Settings</span>
+</a>
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-lg text-label-lg shrink-0">
+            JK
+          </div>
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg text-on-surface truncate">Jay Kishan</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Owner</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="flex-1 flex flex-col min-w-0 bg-surface-container-lowest">
+<!-- Top Header -->
+<header class="px-6 py-4 border-b border-outline-variant bg-surface-container-lowest flex flex-wrap items-center justify-between gap-4 shrink-0">
+<div class="flex items-center gap-5">
+<h1 class="font-headline-md text-headline-md text-on-surface">Schedule</h1>
+<!-- Date Navigation -->
+<div class="flex items-center bg-surface-container-low border border-outline-variant rounded-lg p-0.5">
+<button aria-label="Previous day" class="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="px-3 py-1 font-label-lg text-label-lg text-on-surface tabular-nums" type="button">
+              Today · Thu, 14 May
+            </button>
+<button aria-label="Next day" class="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<!-- View Switcher -->
+<div class="flex items-center bg-surface-container-low border border-outline-variant rounded-lg p-0.5" role="tablist">
+<button class="view-tab px-3 py-1.5 rounded-md font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-view="day" type="button">
+              Day
+            </button>
+<button class="view-tab px-3 py-1.5 rounded-md font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-view="week" type="button">
+              Week
+            </button>
+<button class="view-tab px-3 py-1.5 rounded-md font-label-lg text-label-lg bg-surface-container-lowest text-primary shadow-sm border border-outline-variant/60" data-view="grid" type="button">
+              Trainer Grid
+            </button>
+</div>
+<!-- Locality Filter -->
+<div class="relative">
+<select class="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-3 pr-9 py-2 font-label-lg text-label-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container" id="localityFilter">
+<option value="all">All Localities</option>
+<option value="Sector 5">Sector 5</option>
+<option value="Civil Township">Civil Township</option>
+<option value="Chhend">Chhend</option>
+<option value="Koelnagar">Koelnagar</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant">expand_more</span>
+</div>
+<!-- Primary CTA -->
+<button class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-lg text-label-lg" id="newBookingBtn" type="button">
+<span class="material-symbols-outlined">add</span>
+<span>New booking</span>
+</button>
+</div>
+</header>
+<!-- Compact Legend Bar -->
+<div class="px-6 py-2.5 border-b border-outline-variant bg-surface-container-low/60 flex flex-wrap items-center justify-between gap-4 shrink-0">
+<div class="flex flex-wrap items-center gap-5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">STATUS LEGEND:</span>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Confirmed</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span class="font-body-sm text-body-sm text-on-surface">In progress</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-fixed-dim"></span>
+<span class="font-body-sm text-body-sm text-on-surface">OTP verified</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-sm border border-dashed border-tertiary bg-tertiary-fixed"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Unassigned</span>
+</div>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>Live: 10:30 AM · 14 sessions scheduled</span>
+</div>
+</div>
+<!-- Multi-Trainer Time-Grid Calendar -->
+<div class="flex-1 overflow-auto relative">
+<div>
+<!-- Sticky Trainer Column Headers -->
+<div class="sticky top-0 z-20 grid grid-cols-[76px_repeat(5,minmax(0,1fr))] bg-surface-container-lowest border-b border-outline-variant">
+<div class="p-3 border-r border-outline-variant flex items-end justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">IST</span>
+</div>
+<!-- Trainer 1 -->
+<div class="p-3 border-r border-outline-variant flex items-center justify-between gap-2">
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg text-on-surface truncate">Dr. Anirudh Mohanty</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Sports Physio · 4 sessions</p>
+</div>
+<span class="w-2 h-2 rounded-full bg-primary-container shrink-0" title="Available"></span>
+</div>
+<!-- Trainer 2 -->
+<div class="p-3 border-r border-outline-variant flex items-center justify-between gap-2">
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg text-on-surface truncate">Priyanka Patra</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Mobility &amp; Yoga · 3 sessions</p>
+</div>
+<span class="w-2 h-2 rounded-full bg-primary-container shrink-0" title="Available"></span>
+</div>
+<!-- Trainer 3 -->
+<div class="p-3 border-r border-outline-variant flex items-center justify-between gap-2">
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg text-on-surface truncate">Subham Nayak</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Strength Coach · 3 sessions</p>
+</div>
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0" title="In session"></span>
+</div>
+<!-- Trainer 4 -->
+<div class="p-3 border-r border-outline-variant flex items-center justify-between gap-2">
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg text-on-surface truncate">Dr. Meera</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Rehab Specialist · 2 sessions</p>
+</div>
+<span class="w-2 h-2 rounded-full bg-primary-container shrink-0" title="Available"></span>
+</div>
+<!-- Unassigned Queue -->
+<div class="p-3 bg-tertiary-fixed/20 flex items-center justify-between gap-2">
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg text-tertiary truncate">Unassigned Queue</p>
+<p class="font-body-sm text-body-sm text-on-tertiary-fixed-variant truncate">2 pending requests</p>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm tabular-nums">2</span>
+</div>
+</div>
+<!-- Time Grid Body (07:00 to 21:00 = 14 hours, 64px per hour = 896px) -->
+<div class="relative grid grid-cols-[76px_repeat(5,minmax(0,1fr))]">
+<!-- Current Time Indicator Line at 10:30 AM (3.5 hrs * 64px = 224px = top-56) -->
+<div class="absolute left-0 right-0 top-56 z-10 pointer-events-none flex items-center">
+<div class="w-[76px] pr-2 flex justify-end">
+<span class="px-1.5 py-0.5 rounded bg-secondary text-on-secondary font-label-sm text-label-sm tabular-nums">10:30</span>
+</div>
+<div class="flex-1 h-0.5 bg-secondary relative">
+<span class="absolute -left-1 -top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
+</div>
+</div>
+<!-- Time Axis Column -->
+<div class="border-r border-outline-variant bg-surface-container-low/40">
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">07:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">08:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">09:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">10:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">11:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">12:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">13:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">14:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">15:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">16:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">17:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">18:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">19:00</div>
+<div class="h-16 border-b border-outline-variant/60 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">20:00</div>
+<div class="h-16 px-2 pt-1 text-right font-label-sm text-label-sm text-on-surface-variant tabular-nums">21:00</div>
+</div>
+<!-- Column 1: Dr. Anirudh Mohanty -->
+<div class="relative border-r border-outline-variant bg-surface-container-lowest">
+<!-- Hour grid lines -->
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16"></div>
+<!-- 07:30 - 08:30 (top: 32px, height: 64px) -->
+<div class="session-card absolute left-1.5 right-1.5 top-8 h-16 rounded-lg bg-surface-container-high border border-primary-fixed-dim p-2 flex flex-col justify-between overflow-hidden" data-locality="Sector 5">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Rohan Behera</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm shrink-0">OTP verified</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">ACL Rehab · Sector 5</p>
+</div>
+<!-- 10:00 - 11:30 (top: 192px, height: 96px) -->
+<div class="session-card absolute left-1.5 right-1.5 top-48 h-24 rounded-lg bg-secondary-fixed/50 border border-secondary-fixed-dim p-2.5 flex flex-col justify-between overflow-hidden" data-locality="Civil Township">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Ananya Dash</p>
+<span class="px-1.5 py-0.5 rounded bg-secondary text-on-secondary font-label-sm text-label-sm shrink-0">In progress</span>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface">Sports Physiotherapy</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">10:00 – 11:30 · Civil Township</p>
+</div>
+</div>
+<!-- 15:00 - 16:00 (top: 512px, height: 64px) -->
+<div class="session-card absolute left-1.5 right-1.5 top-[512px] h-16 rounded-lg bg-surface-container-low border border-outline-variant p-2 flex flex-col justify-between overflow-hidden" data-locality="Chhend">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Vikramaditya Jena</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-label-sm text-label-sm shrink-0">Confirmed</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Shoulder Mobility · Chhend</p>
+</div>
+<!-- 18:00 - 19:00 (top: 704px, height: 64px) -->
+<div class="session-card absolute left-1.5 right-1.5 top-[704px] h-16 rounded-lg bg-surface-container-low border border-outline-variant p-2 flex flex-col justify-between overflow-hidden" data-locality="Koelnagar">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Smita Panda</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-label-sm text-label-sm shrink-0">Confirmed</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Posture Assessment · Koelnagar</p>
+</div>
+</div>
+<!-- Column 2: Priyanka Patra -->
+<div class="relative border-r border-outline-variant bg-surface-container-lowest">
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16"></div>
+<!-- 08:00 - 09:00 -->
+<div class="session-card absolute left-1.5 right-1.5 top-16 h-16 rounded-lg bg-surface-container-high border border-primary-fixed-dim p-2 flex flex-col justify-between overflow-hidden" data-locality="Civil Township">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Meenakshi Tripathy</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm shrink-0">OTP verified</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Therapeutic Yoga · Civil Township</p>
+</div>
+<!-- 11:00 - 12:00 -->
+<div class="session-card absolute left-1.5 right-1.5 top-64 h-16 rounded-lg bg-surface-container-low border border-outline-variant p-2 flex flex-col justify-between overflow-hidden" data-locality="Sector 5">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Deepak Swain</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-label-sm text-label-sm shrink-0">Confirmed</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Core &amp; Flexibility · Sector 5</p>
+</div>
+<!-- 17:00 - 18:30 -->
+<div class="session-card absolute left-1.5 right-1.5 top-[640px] h-24 rounded-lg bg-surface-container-low border border-outline-variant p-2.5 flex flex-col justify-between overflow-hidden" data-locality="Koelnagar">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Niharika Sahoo</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-label-sm text-label-sm shrink-0">Confirmed</span>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface">Prenatal Mobility</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">17:00 – 18:30 · Koelnagar</p>
+</div>
+</div>
+</div>
+<!-- Column 3: Subham Nayak -->
+<div class="relative border-r border-outline-variant bg-surface-container-lowest">
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16"></div>
+<!-- 09:30 - 11:00 (top: 160px, height: 96px) -->
+<div class="session-card absolute left-1.5 right-1.5 top-40 h-24 rounded-lg bg-secondary-fixed/50 border border-secondary-fixed-dim p-2.5 flex flex-col justify-between overflow-hidden" data-locality="Chhend">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Arjun Mahato</p>
+<span class="px-1.5 py-0.5 rounded bg-secondary text-on-secondary font-label-sm text-label-sm shrink-0">In progress</span>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface">Athletic Conditioning</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">09:30 – 11:00 · Chhend</p>
+</div>
+</div>
+<!-- 14:00 - 15:00 -->
+<div class="session-card absolute left-1.5 right-1.5 top-[448px] h-16 rounded-lg bg-surface-container-low border border-outline-variant p-2 flex flex-col justify-between overflow-hidden" data-locality="Sector 5">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Karanveer Singh</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-label-sm text-label-sm shrink-0">Confirmed</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Strength &amp; Agility · Sector 5</p>
+</div>
+<!-- 19:00 - 20:00 -->
+<div class="session-card absolute left-1.5 right-1.5 top-[768px] h-16 rounded-lg bg-surface-container-low border border-outline-variant p-2 flex flex-col justify-between overflow-hidden" data-locality="Civil Township">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Pratiksha Mishra</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-label-sm text-label-sm shrink-0">Confirmed</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Kettlebell Recovery · Civil Township</p>
+</div>
+</div>
+<!-- Column 4: Dr. Meera -->
+<div class="relative border-r border-outline-variant bg-surface-container-lowest">
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16"></div>
+<!-- 09:00 - 10:00 -->
+<div class="session-card absolute left-1.5 right-1.5 top-32 h-16 rounded-lg bg-surface-container-high border border-primary-fixed-dim p-2 flex flex-col justify-between overflow-hidden" data-locality="Koelnagar">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">Subhashish Ray</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm shrink-0">OTP verified</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Dry Needling · Koelnagar</p>
+</div>
+<!-- 16:00 - 17:00 -->
+<div class="session-card absolute left-1.5 right-1.5 top-[576px] h-16 rounded-lg bg-surface-container-low border border-outline-variant p-2 flex flex-col justify-between overflow-hidden" data-locality="Sector 5">
+<div class="flex items-start justify-between gap-1">
+<p class="font-label-lg text-label-lg text-on-surface">tanviagarwal</p>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-label-sm text-label-sm shrink-0">Confirmed</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Lower Back Rehab · Sector 5</p>
+</div>
+</div>
+<!-- Column 5: Unassigned Queue -->
+<div class="relative bg-tertiary-fixed/10">
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16 border-b border-outline-variant/40"></div>
+<div class="h-16"></div>
+<!-- Unassigned 1: 11:30 - 12:30 -->
+<div class="session-card absolute left-1.5 right-1.5 top-72 h-24 rounded-lg border-2 border-dashed border-tertiary-fixed-dim bg-tertiary-fixed/30 p-2.5 flex flex-col justify-between overflow-hidden" data-locality="Chhend">
+<div class="flex items-start justify-between gap-1">
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg text-on-surface">Rituja Mohapatra</p>
+<p class="font-body-sm text-body-sm text-on-tertiary-fixed-variant">Home Physio · Chhend</p>
+</div>
+<button class="assign-btn px-2.5 py-1 rounded bg-tertiary-container text-on-tertiary hover:bg-tertiary transition-colors font-label-sm text-label-sm shrink-0" type="button">
+                    Assign
+                  </button>
+</div>
+<p class="font-label-sm text-label-sm text-tertiary tabular-nums">11:30 – 12:30 · Unassigned</p>
+</div>
+<!-- Unassigned 2: 17:30 - 18:30 -->
+<div class="session-card absolute left-1.5 right-1.5 top-[672px] h-24 rounded-lg border-2 border-dashed border-tertiary-fixed-dim bg-tertiary-fixed/30 p-2.5 flex flex-col justify-between overflow-hidden" data-locality="Civil Township">
+<div class="flex items-start justify-between gap-1">
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg text-on-surface">SiddharthPatel</p>
+<p class="font-body-sm text-body-sm text-on-tertiary-fixed-variant">Sports Massage · Civil Township</p>
+</div>
+<button class="assign-btn px-2.5 py-1 rounded bg-tertiary-container text-on-tertiary hover:bg-tertiary transition-colors font-label-sm text-label-sm shrink-0" type="button">
+                    Assign
+                  </button>
+</div>
+<p class="font-label-sm text-label-sm text-tertiary tabular-nums">17:30 – 18:30 · Unassigned</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+    // View switcher interaction
+    document.querySelectorAll('.view-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.view-tab').forEach(t => {
+          t.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm', 'border', 'border-outline-variant/60');
+          t.classList.add('text-on-surface-variant');
+        });
+        tab.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm', 'border', 'border-outline-variant/60');
+        tab.classList.remove('text-on-surface-variant');
+      });
+    });
+
+    // Locality filter interaction
+    const localityFilter = document.getElementById('localityFilter');
+    localityFilter.addEventListener('change', (e) => {
+      const selected = e.target.value;
+      document.querySelectorAll('.session-card').forEach(card => {
+        if (selected === 'all' || card.dataset.locality === selected) {
+          card.style.opacity = '1';
+        } else {
+          card.style.opacity = '0.25';
+        }
+      });
+    });
+  </script>
+
+
+</body></html>

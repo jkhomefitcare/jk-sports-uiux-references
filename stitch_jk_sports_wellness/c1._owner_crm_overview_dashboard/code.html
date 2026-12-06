@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>JK Sports &amp; Wellness — Owner CRM Overview</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "surface-container-high": "#cfefe6",
+            "inverse-primary": "#8fd4bf",
+            "on-background": "#03201b",
+            "on-surface": "#03201b",
+            "surface-bright": "#e5fff7",
+            "on-primary-fixed-variant": "#005141",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#0d5c4b",
+            "inverse-on-surface": "#d8f8ee",
+            "primary-container": "#2f7563",
+            "error": "#ba1a1a",
+            "primary-fixed": "#aaf1da",
+            "surface-tint": "#216a58",
+            "secondary-fixed": "#ffdbd0",
+            "on-secondary-fixed-variant": "#783119",
+            "background": "#e5fff7",
+            "on-primary-fixed": "#002019",
+            "surface-container-low": "#dbfaf1",
+            "inverse-surface": "#19352f",
+            "tertiary-container": "#87640a",
+            "on-secondary-fixed": "#3a0b00",
+            "on-tertiary-fixed": "#261900",
+            "primary-fixed-dim": "#8fd4bf",
+            "secondary-fixed-dim": "#ffb59e",
+            "tertiary": "#6a4d00",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#3f4945",
+            "outline": "#6f7975",
+            "on-tertiary-container": "#ffe8c1",
+            "on-primary-container": "#b2f9e2",
+            "secondary": "#96472d",
+            "tertiary-fixed-dim": "#eec063",
+            "surface-variant": "#cae9e0",
+            "surface": "#e5fff7",
+            "surface-container": "#d5f5eb",
+            "on-error": "#ffffff",
+            "outline-variant": "#bfc9c4",
+            "surface-container-highest": "#cae9e0",
+            "tertiary-fixed": "#ffdea2",
+            "secondary-container": "#fd9979",
+            "error-container": "#ffdad6",
+            "surface-dim": "#c2e1d8",
+            "on-secondary-container": "#762f17",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "display-xl": ["Fraunces"],
+            "headline-lg-mobile": ["Fraunces"],
+            "label-lg": ["DM Sans"],
+            "label-sm": ["DM Sans"],
+            "display-xl-mobile": ["Fraunces"],
+            "body-lg": ["DM Sans"],
+            "headline-lg": ["Fraunces"],
+            "body-sm": ["DM Sans"],
+            "body-md": ["DM Sans"],
+            "headline-sm": ["DM Sans"],
+            "headline-md": ["Fraunces"],
+            "price-tabular": ["DM Sans"]
+          },
+          "fontSize": {
+            "display-xl": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "display-xl-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "price-tabular": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="min-h-screen flex">
+<aside class="w-60 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between sticky top-0 h-screen">
+<div>
+<div class="px-5 py-4 border-b border-outline-variant flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">spa</span>
+</div>
+<div class="min-w-0">
+<div class="font-label-lg text-label-lg text-on-surface truncate">JK Sports &amp; Wellness</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Rourkela CRM</div>
+</div>
+</div>
+<nav class="p-3 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary-fixed text-on-primary-fixed font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined">event_note</span>
+<span>Bookings</span>
+</span>
+<span class="px-1.5 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm tabular-nums">4</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined">calendar_today</span>
+<span>Schedule</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined">groups</span>
+<span>Trainers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined">person</span>
+<span>Customers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span>Payments</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined">celebration</span>
+<span>Events</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined">storefront</span>
+<span>Store</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined">campaign</span>
+<span>Campaigns</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-sm text-body-sm" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined">report_problem</span>
+<span>Complaints</span>
+</span>
+<span class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-label-sm text-label-sm tabular-nums">1</span>
+</a>
+</nav>
+</div>
+<div class="p-3 border-t border-outline-variant">
+<div class="px-3 py-2 rounded-lg bg-surface-container-low flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface">Rourkela Center</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Open • 07:00–21:00</div>
+</div>
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+</div>
+</div>
+</aside>
+<div class="flex-1 min-w-0 flex flex-col">
+<header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-6 py-3 flex items-center justify-between gap-4">
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="w-full pl-10 pr-4 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" placeholder="Search booking ID, customer, mobile..." type="text"/>
+</div>
+<div class="flex items-center gap-4">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors" type="button">
+<span class="material-symbols-outlined">add</span>
+<span>+ New booking</span>
+</button>
+<div class="h-6 w-px bg-outline-variant"></div>
+<div class="flex items-center gap-3">
+<div class="text-right">
+<div class="font-label-lg text-label-lg text-on-surface">Good morning, Jay</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Owner • Thu, 15 May</div>
+</div>
+<img class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="Warm editorial portrait of Jay, a calm Indian wellness center owner in his late 30s wearing a crisp sage-olive linen shirt, softly lit by natural morning window light against a clean off-white plaster studio wall, understated and trustworthy aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIYIC99kurKNM2RGMWPNRJKIs_4mbo4aCKOJeIyaUpyySJQ2Xv55Ml0wetjdquN0ie6UrpvyjUQdiHB5bN5CO3uSaFAuRx7L1U7rFmpJSku7vzRK7QQEg17uHQbC6lYJIH3qVvlh7Wm7PBC7buHXjt-ScAMARpdGFZkgeXMRsiEVn5tSgAQw7wXAtXQ4paA6XKYiUO_XCbxTlinMYRXesQ8W9DTxTLU9TCF5eEDLI"/>
+</div>
+</div>
+</header>
+<main class="p-6 space-y-6">
+<section class="grid grid-cols-6 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">New requests</span>
+<span class="material-symbols-outlined text-tertiary">inbox</span>
+</div>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-price-tabular text-price-tabular text-on-surface tabular-nums">4</span>
+<span class="font-label-sm text-label-sm text-primary tabular-nums">+2 vs yest.</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Today's confirmed visits</span>
+<span class="material-symbols-outlined text-primary">check_circle</span>
+</div>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-price-tabular text-price-tabular text-on-surface tabular-nums">14</span>
+<span class="font-label-sm text-label-sm text-primary tabular-nums">+3 vs yest.</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">In progress</span>
+<span class="material-symbols-outlined text-primary-container">timelapse</span>
+</div>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-price-tabular text-price-tabular text-on-surface tabular-nums">3</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">0 vs yest.</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Payments pending</span>
+<span class="material-symbols-outlined text-secondary">account_balance_wallet</span>
+</div>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹4,250</span>
+<span class="font-label-sm text-label-sm text-secondary tabular-nums">+₹1,200</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Complaints needing attention</span>
+<span class="material-symbols-outlined text-error">error</span>
+</div>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-price-tabular text-price-tabular text-error tabular-nums">1</span>
+<span class="font-label-sm text-label-sm text-error tabular-nums">+1 vs yest.</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Trainer availability</span>
+<span class="material-symbols-outlined text-primary">badge</span>
+</div>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-price-tabular text-price-tabular text-on-surface tabular-nums">8/12 <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">free</span></span>
+<span class="font-label-sm text-label-sm text-primary tabular-nums">67% cap.</span>
+</div>
+</div>
+</section>
+<section class="grid grid-cols-12 gap-6 items-start">
+<div class="col-span-8 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Today's Schedule</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">07:00 to 21:00 • Live studio &amp; court timeline</p>
+</div>
+<div class="flex items-center gap-4 font-label-sm text-label-sm">
+<span class="inline-flex items-center gap-1.5 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-fixed border border-primary"></span>
+                  Confirmed
+                </span>
+<span class="inline-flex items-center gap-1.5 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+                  In progress
+                </span>
+<span class="inline-flex items-center gap-1.5 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-full border-2 border-dashed border-tertiary bg-tertiary-fixed"></span>
+                  Unassigned
+                </span>
+</div>
+</div>
+<div class="divide-y divide-outline-variant">
+<div class="flex items-stretch">
+<div class="w-20 shrink-0 px-4 py-3 font-label-sm text-label-sm text-on-surface-variant tabular-nums border-r border-outline-variant bg-surface-container-low">07:00</div>
+<div class="flex-1 p-2.5 grid grid-cols-2 gap-2.5">
+<div class="px-3 py-2 rounded-lg bg-primary-fixed border-l-4 border-primary flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-primary-fixed">Morning Mobility &amp; Yoga</div>
+<div class="font-body-sm text-body-sm text-on-primary-fixed-variant">Ananya Mohanty • Coach Bikash</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-primary-fixed tabular-nums">07:00–08:00</span>
+</div>
+<div class="px-3 py-2 rounded-lg bg-primary-fixed border-l-4 border-primary flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-primary-fixed">Badminton Court 1</div>
+<div class="font-body-sm text-body-sm text-on-primary-fixed-variant">Rohan Das • Self-play</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-primary-fixed tabular-nums">07:30–08:30</span>
+</div>
+</div>
+</div>
+<div class="flex items-stretch">
+<div class="w-20 shrink-0 px-4 py-3 font-label-sm text-label-sm text-on-surface-variant tabular-nums border-r border-outline-variant bg-surface-container-low">09:00</div>
+<div class="flex-1 p-2.5 grid grid-cols-2 gap-2.5">
+<div class="px-3 py-2 rounded-lg bg-primary-container text-on-primary flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg">Sports Physiotherapy</div>
+<div class="font-body-sm text-body-sm text-on-primary-container">Suresh Patnaik • Dr. Meera</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest/20 font-label-sm text-label-sm tabular-nums">Live</span>
+</div>
+<div class="px-3 py-2 rounded-lg bg-primary-container text-on-primary flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg">Strength Conditioning</div>
+<div class="font-body-sm text-body-sm text-on-primary-container">Priya Nair • Coach Arjun</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest/20 font-label-sm text-label-sm tabular-nums">Live</span>
+</div>
+</div>
+</div>
+<div class="flex items-stretch">
+<div class="w-20 shrink-0 px-4 py-3 font-label-sm text-label-sm text-on-surface-variant tabular-nums border-r border-outline-variant bg-surface-container-low">11:00</div>
+<div class="flex-1 p-2.5 grid grid-cols-2 gap-2.5">
+<div class="px-3 py-2 rounded-lg border-2 border-dashed border-tertiary bg-tertiary-fixed/40 flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-tertiary-fixed">Post-Injury Rehab</div>
+<div class="font-body-sm text-body-sm text-on-tertiary-fixed-variant">Vikram Swain • Needs trainer</div>
+</div>
+<button class="px-2.5 py-1 rounded bg-tertiary-container text-on-tertiary-container font-label-sm text-label-sm" type="button">Assign</button>
+</div>
+<div class="px-3 py-2 rounded-lg bg-primary-fixed border-l-4 border-primary flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-primary-fixed">Recovery Ice Bath</div>
+<div class="font-body-sm text-body-sm text-on-primary-fixed-variant">Karan Behera • Suite B</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-primary-fixed tabular-nums">11:30–12:15</span>
+</div>
+</div>
+</div>
+<div class="flex items-stretch">
+<div class="w-20 shrink-0 px-4 py-3 font-label-sm text-label-sm text-on-surface-variant tabular-nums border-r border-outline-variant bg-surface-container-low">15:00</div>
+<div class="flex-1 p-2.5 grid grid-cols-2 gap-2.5">
+<div class="px-3 py-2 rounded-lg bg-primary-fixed border-l-4 border-primary flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-primary-fixed">Junior Athletics Camp</div>
+<div class="font-body-sm text-body-sm text-on-primary-fixed-variant">6 Athletes • Coach Arjun</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-primary-fixed tabular-nums">15:00–16:30</span>
+</div>
+<div class="px-3 py-2 rounded-lg border-2 border-dashed border-tertiary bg-tertiary-fixed/40 flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-tertiary-fixed">Deep Tissue Massage</div>
+<div class="font-body-sm text-body-sm text-on-tertiary-fixed-variant">Neha Panda • Needs therapist</div>
+</div>
+<button class="px-2.5 py-1 rounded bg-tertiary-container text-on-tertiary-container font-label-sm text-label-sm" type="button">Assign</button>
+</div>
+</div>
+</div>
+<div class="flex items-stretch">
+<div class="w-20 shrink-0 px-4 py-3 font-label-sm text-label-sm text-on-surface-variant tabular-nums border-r border-outline-variant bg-surface-container-low">18:00</div>
+<div class="flex-1 p-2.5 grid grid-cols-2 gap-2.5">
+<div class="px-3 py-2 rounded-lg bg-primary-fixed border-l-4 border-primary flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-primary-fixed">Evening Pilates</div>
+<div class="font-body-sm text-body-sm text-on-primary-fixed-variant">8 Members • Coach Sneha</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-primary-fixed tabular-nums">18:00–19:00</span>
+</div>
+<div class="px-3 py-2 rounded-lg bg-primary-fixed border-l-4 border-primary flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-primary-fixed">Functional Turf</div>
+<div class="font-body-sm text-body-sm text-on-primary-fixed-variant">4 Members • Coach Bikash</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-primary-fixed tabular-nums">19:30–21:00</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="col-span-4 space-y-6">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Needs Attention</h2>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm tabular-nums">4 items</span>
+</div>
+<div class="divide-y divide-outline-variant">
+<div class="p-4 space-y-2">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">Unassigned booking</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">#BK-4092</span>
+</div>
+<div class="font-label-lg text-label-lg text-on-surface">Vikram Swain — Post-Injury Rehab</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Today, 11:00 AM • No trainer assigned</div>
+<div class="pt-1 flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary transition-colors" type="button">Assign trainer</button>
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors" type="button">Call</button>
+</div>
+</div>
+<div class="p-4 space-y-2">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">Failed Razorpay</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">₹2,400</span>
+</div>
+<div class="font-label-lg text-label-lg text-on-surface">Suresh Patnaik — Monthly Physio Pack</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">UPI timeout 18 mins ago</div>
+<div class="pt-1 flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary transition-colors" type="button">Resend link</button>
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors" type="button">Mark cash</button>
+</div>
+</div>
+<div class="p-4 space-y-2">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container font-label-sm text-label-sm">New complaint</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">#CMP-118</span>
+</div>
+<div class="font-label-lg text-label-lg text-on-surface">Locker room AC temperature</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Reported by Priya Nair • 25 mins ago</div>
+<div class="pt-1 flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary transition-colors" type="button">Acknowledge</button>
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors" type="button">Assign staff</button>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Trainer Availability</h3>
+<span class="font-label-sm text-label-sm text-primary tabular-nums">8/12 free</span>
+</div>
+<div class="space-y-2.5">
+<div class="flex items-center justify-between py-1.5 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Coach Bikash</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary">Free until 19:30</span>
+</div>
+<div class="flex items-center justify-between py-1.5 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-fixed-dim"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Dr. Meera</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-tertiary-fixed-variant">In session • 10:00</span>
+</div>
+<div class="flex items-center justify-between py-1.5 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-fixed-dim"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Coach Arjun</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-tertiary-fixed-variant">In session • 10:15</span>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Coach Sneha</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary">Free until 18:00</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+</body></html>

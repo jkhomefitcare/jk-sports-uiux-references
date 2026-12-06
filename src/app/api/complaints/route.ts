@@ -1,0 +1,17 @@
+import { createComplaint } from "@/db/repo";
+import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { fileComplaintSchema } from "@/lib/validation";
+
+export const dynamic = "force-dynamic";
+
+/* POST /api/complaints — customer files a complaint (public) */
+export async function POST(request: Request) {
+  const parsed = fileComplaintSchema.safeParse(await readJson(request));
+  if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid input");
+  try {
+    const complaint = await createComplaint(parsed.data);
+    return ok(complaint, 201);
+  } catch (e) {
+    return unpackError(e);
+  }
+}

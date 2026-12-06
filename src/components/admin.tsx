@@ -1,0 +1,291 @@
+"use client";
+
+import Link from "next/link";
+import { ReactNode, useEffect, useState } from "react";
+import { Avatar, Drawer, Stars, StatusBadge, toast } from "./ui";
+import { assignTrainer, cancelBooking, confirmBooking, markPaid, updateBookingPlan, useAdminData } from "@/lib/api";
+import { MODE_LABEL, TRAINERS } from "@/lib/data";
+import { bookingTotal, getTrainer, serviceOf, trainerStatus, useNow } from "@/lib/store";
+import { cn, fmtClock, fmtDate, fmtSlot, fmtTime, inr, whatsappLink } from "@/lib/utils";
+
+export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="font-headline-md text-headline-md text-on-surface">{title}</h1>
+        {sub && <p className="mt-1 font-body-md text-body-md text-on-surface-variant">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function Metric({ label, value, hint, tone = "default", icon }: { label: string; value: string | number; hint?: string; tone?: "default" | "alert" | "live" | "good"; icon?: ReactNode }) {
+  return (
+    <div className={cn("flex flex-col justify-between rounded-xl border border-outline-variant bg-surface-container-lowest p-4", tone === "alert" && "ring-1 ring-error", tone === "live" && "ring-1 ring-secondary")}>
+      <div className="flex items-center justify-between text-on-surface-variant">
+        <span className="font-label-sm text-label-sm">{label}</span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-container-low text-primary">{icon}</span>
+      </div>
+      <div className="mt-2 flex items-baseline justify-between gap-2">
+        <span className="font-price-tabular text-price-tabular text-on-surface tabular-nums">{value}</span>
+        {hint && <span className="font-label-sm text-label-sm text-on-surface-variant">{hint}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function LiveTimer({ startedAt, planned }: { startedAt: number; planned: number }) {
+  const now = useNow(1000);
+  const secs = now ? (now - startedAt) / 1000 : 0;
+  const over = secs > planned * 60;
+  const pct = Math.min(100, (secs / (planned * 60)) * 100);
+  return (
+    <div>
+      <div className="flex items-baseline justify-between">
+        <span className={cn("font-price-tabular text-price-tabular tabular-nums", over ? "text-error" : "text-on-surface")}>{fmtClock(secs)}</span>
+        <span className="font-body-sm text-body-sm text-on-surface-variant">of {planned} min planned{over ? " · overtime" : ""}</span>
+      </div>
+      <div className="mt-2 h-2 rounded-full bg-surface-container-high"><div className={cn("h-2 rounded-full", over ? "bg-error" : "bg-primary")} style={{ width: `${pct}%` }} /></div>
+    </div>
+  );
+}
+
+function StatusPill({ children, className }: { children: ReactNode; className?: string }) {
+  return <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-label-sm text-label-sm", className)}>{children}</span>;
+}
+
+export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const s = useAdminData();
+  const [reassign, setReassign] = useState(false);
+  const [planDraft, setPlanDraft] = useState<{ title: string; detail?: string }[]>([]);
+  const [planBusy, setPlanBusy] = useState(false);
+  const b = s.bookings.find((x) => x.id === id);
+
+  useEffect(() => {
+    if (b) setPlanDraft(b.plan ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b?.id]);
+  if (!b) return <Drawer open={false} onClose={onClose} title="">{null}</Drawer>;
+  const sv = serviceOf(b.service);
+  const tr = getTrainer(b.trainerId);
+  const cands = TRAINERS.filter((t) => t.services.includes(b.service))
+    .map((t) => ({ t, st: trainerStatus(s, t.id), pref: b.therapistPref === "any" || (b.therapistPref === "female") === (t.gender === "f") }))
+    .sort((a, c) => Number(c.pref) - Number(a.pref) || (a.st === "available" ? -1 : 1) - (c.st === "available" ? -1 : 1));
+  const live = ["arrived", "in_service", "completed"].includes(b.status);
+
+  const stPill = (st: "available" | "on_job" | "off") =>
+    st === "available" ? "bg-primary-fixed text-on-primary-fixed-variant" : st === "on_job" ? "bg-tertiary-fixed text-on-tertiary-fixed-variant" : "bg-surface-container-high text-on-surface-variant";
+  const stLabel = (st: "available" | "on_job" | "off") => (st === "available" ? "Available" : st === "on_job" ? "On a job" : "Off duty");
+
+  return (
+    <Drawer open={!!id} onClose={() => { setReassign(false); onClose(); }} title={`${b.id} · ${sv.name}`} width="max-w-2xl">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <StatusBadge status={b.status} />
+          <span className="font-body-sm text-body-sm text-on-surface-variant">via {b.source} · {fmtTime(b.createdAt)}</span>
+        </div>
+
+        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-headline-sm text-headline-sm text-on-surface">{b.name}</p>
+              <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant tabular-nums">{b.phone}</p>
+            </div>
+            <div className="flex gap-2">
+              <a className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" href={`tel:${b.phone.replace(/\s/g, "")}`}>
+                <span className="material-symbols-outlined mr-1 align-[-4px] text-[16px]">call</span>Call
+              </a>
+              <a className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" target="_blank" rel="noreferrer" href={whatsappLink(b.phone, `Hi ${b.name.split(" ")[0]}, this is JK Sports & Wellness regarding booking ${b.id}.`)}>
+                <span className="material-symbols-outlined mr-1 align-[-4px] text-[16px]">chat</span>WhatsApp
+              </a>
+            </div>
+          </div>
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 font-body-md text-body-md">
+            {[
+              ["Date", `${fmtDate(b.date)}${b.sameDay ? " ⚡ same-day" : ""}`],
+              ["Time", `${fmtSlot(b.time)} · ${b.duration} min`],
+              ["Where", MODE_LABEL[b.mode]],
+              ["Area", b.area],
+              ["Therapist pref.", b.therapistPref === "any" ? "No preference" : b.therapistPref],
+              ["Amount", `${inr(bookingTotal(b))}${b.coupon ? ` (${b.coupon})` : ""}`],
+              ["Payment", b.payment.status === "paid" ? `Paid · ${b.payment.mode.toUpperCase()}` : "Pending"],
+              ["Pain areas", b.painAreas.join(", ") || "—"],
+            ].map(([k, v]) => (<div key={k}><dt className="font-label-sm text-label-sm text-on-surface-variant">{k}</dt><dd className="font-medium capitalize-first">{v}</dd></div>))}
+            <div className="col-span-2"><dt className="font-label-sm text-label-sm text-on-surface-variant">Address</dt><dd className="font-medium">{b.address}</dd></div>
+            {b.notes && <div className="col-span-2"><dt className="font-label-sm text-label-sm text-on-surface-variant">Customer notes</dt><dd className="rounded-xl bg-surface-container-low p-3 font-body-sm text-body-sm">{b.notes}</dd></div>}
+          </dl>
+        </div>
+
+        {/* actions */}
+        {b.status === "new" && (
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <p className="font-headline-sm text-headline-sm text-on-surface">Step 1 · Confirm this booking</p>
+            <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Call or WhatsApp the customer to confirm price, time and needs, then confirm.</p>
+            <div className="mt-4 flex gap-2">
+              <button className="rounded-lg bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary" onClick={() => { confirmBooking(b.id); toast("Confirmed · WhatsApp confirmation sent to customer"); }}>
+                <span className="material-symbols-outlined mr-1 align-[-4px] text-[18px]">check</span>Confirm &amp; send WhatsApp
+              </button>
+              <button className="rounded-lg border border-outline-variant px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => { cancelBooking(b.id); toast("Booking cancelled"); }}>Decline</button>
+            </div>
+          </div>
+        )}
+
+        {(b.status === "confirmed" || (b.status === "assigned" && reassign)) && (
+          <div>
+            <p className="mb-3 font-headline-sm text-headline-sm text-on-surface">{b.status === "confirmed" ? "Step 2 · Assign a trainer" : "Reassign trainer"}</p>
+            <p className="-mt-2 mb-3 font-body-sm text-body-sm text-on-surface-variant">Trainers who offer {sv.name}. Best matches first.</p>
+            <div className="space-y-3">
+              {cands.map(({ t, st, pref }) => (
+                <div key={t.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition-colors hover:border-primary-fixed-dim hover:bg-surface-container-low/40">
+                  <div className="flex items-start gap-3.5">
+                    <Avatar name={t.name} color={t.color} size={40} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-label-lg text-label-lg text-on-surface">{t.name} <span className="font-body-sm text-body-sm font-normal text-on-surface-variant">· {t.area}</span></p>
+                        <span className="inline-flex items-center gap-1 font-label-lg text-label-lg text-on-surface tabular-nums">
+                          <span className="material-symbols-outlined text-[16px] text-tertiary" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                          {t.rating}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+                        <StatusPill className={stPill(st)}>{stLabel(st)}</StatusPill>
+                        {!pref && <StatusPill className="bg-secondary-fixed text-on-secondary-fixed-variant">pref. mismatch</StatusPill>}
+                        <span className="text-on-surface-variant">· {t.exp} yrs · {t.reviews} reviews</span>
+                      </div>
+                      <div className="mt-2.5 flex justify-end">
+                        <button className="rounded-lg bg-primary-container px-3.5 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" disabled={st === "off"} onClick={() => { assignTrainer(b.id, t.id); setReassign(false); toast(`${t.name} assigned · appears in their app now`); }}>Assign</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tr && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <div className="flex items-center gap-3">
+              <Avatar name={tr.name} color={tr.color} size={44} />
+              <div><p className="font-label-sm text-label-sm text-on-surface-variant">Assigned trainer</p><p className="font-label-lg text-label-lg text-on-surface">{tr.name}</p><p className="font-body-sm text-body-sm text-on-surface-variant tabular-nums">{tr.phone}</p></div>
+            </div>
+            <div className="flex gap-2">
+              {b.status === "assigned" && <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => setReassign(!reassign)}>Reassign</button>}
+              {["assigned", "arrived", "in_service", "completed"].includes(b.status) && <Link href={`/trainer?as=${tr.id}`} className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary">Open in Trainer App →</Link>}
+            </div>
+          </div>
+        )}
+
+        {b && ["assigned", "arrived", "in_service"].includes(b.status) && (
+          <div className="card p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="font-semibold">Session plan · command lines</p>
+              <span className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm tabular-nums text-primary">{planDraft.filter((x) => x.title.trim()).length} steps</span>
+            </div>
+            <p className="mb-3 text-sm text-sage-600">What the trainer must tell / perform with this customer — shown step-by-step in their app during the session.</p>
+            <div className="space-y-2">
+              {planDraft.map((step, i) => (
+                <div key={i} className="rounded-xl border border-sage-100 p-3">
+                  <input
+                    className="input mb-2"
+                    placeholder="Step title — e.g. Warm-up + mobility"
+                    value={step.title}
+                    onChange={(e) => setPlanDraft(planDraft.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      className="input flex-1"
+                      placeholder="Detail / command line (optional)"
+                      value={step.detail ?? ""}
+                      onChange={(e) => setPlanDraft(planDraft.map((x, j) => (j === i ? { ...x, detail: e.target.value } : x)))}
+                    />
+                    <button className="btn btn-ghost btn-sm shrink-0" onClick={() => setPlanDraft(planDraft.filter((_, j) => j !== i))} aria-label="Remove step">✕</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button
+              className="btn btn-ghost btn-sm mt-3"
+              onClick={() => setPlanDraft([...planDraft, { title: "" }])}
+            >
+              + Add step
+            </button>
+            <div className="mt-3 flex gap-2">
+              <button
+                className="btn btn-primary btn-sm flex-1"
+                disabled={planBusy}
+                onClick={async () => {
+                  const steps = planDraft.filter((x) => x.title.trim()).map((x) => ({ title: x.title.trim(), detail: x.detail?.trim() || undefined }));
+                  setPlanBusy(true);
+                  try {
+                    await updateBookingPlan(b.id, steps);
+                    toast("Session plan saved — visible in trainer app");
+                  } catch {
+                    toast("Could not save plan");
+                  } finally {
+                    setPlanBusy(false);
+                  }
+                }}
+              >
+                Save plan
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setPlanDraft(b.plan ?? [])}>Reset</button>
+            </div>
+          </div>
+        )}
+
+        {live && (
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <p className="mb-3 flex items-center gap-2 font-label-lg text-label-lg text-on-surface"><span className="live-dot" /> LIVE · {b.status === "in_service" ? "Service in progress" : b.status === "arrived" ? "Trainer on site, not started" : "Service done, awaiting departure"}</p>
+            {b.status === "in_service" && b.startedAt && <LiveTimer startedAt={b.startedAt} planned={b.duration} />}
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center font-body-sm text-body-sm">
+              {[["Arrived", b.arrivedAt], ["Started", b.startedAt], ["Completed", b.completedAt]].map(([l, v]) => (
+                <div key={l as string} className="rounded-xl bg-surface-container-low p-2"><p className="text-on-surface-variant">{l as string}</p><p className="font-semibold text-on-surface">{v ? fmtTime(v as number) : "—"}</p></div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {b.report && (
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <p className="font-headline-sm text-headline-sm text-on-surface">Service report</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">{b.report.checklist.map((c) => <span key={c} className="rounded-full bg-primary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-primary-fixed-variant">✓ {c}</span>)}</div>
+            <p className="mt-3 font-body-md text-body-md text-on-surface">“{b.report.notes}”</p>
+            {b.arrivedAt && b.departedAt && (
+              <p className="mt-3 font-body-sm text-body-sm text-on-surface-variant">On site {fmtTime(b.arrivedAt)} → {fmtTime(b.departedAt)} · <b>{Math.round((b.departedAt - b.arrivedAt) / 60000)} min</b> total · OTP verified</p>
+            )}
+          </div>
+        )}
+
+        {b.review && (
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <p className="flex items-center gap-2 font-label-lg text-label-lg text-on-surface">Customer review <Stars value={b.review.rating} /></p>
+            <p className="mt-2 font-body-md text-body-md text-on-surface">{b.review.text || "No written feedback."}</p>
+            <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">Punctuality {b.review.punctuality}/5 · Quality {b.review.quality}/5 · Behaviour {b.review.behaviour}/5</p>
+          </div>
+        )}
+
+        {b.payment.status === "pending" && b.status !== "cancelled" && b.status !== "new" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <div><p className="font-headline-sm text-headline-sm text-on-surface">Payment pending · {inr(bookingTotal(b))}</p><p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Record a manual payment or send a reminder.</p></div>
+            <div className="flex gap-2">
+              <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => toast("WhatsApp payment reminder sent")}>Send reminder</button>
+              <button className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" onClick={() => { markPaid(b.id, "upi"); toast("Marked paid (UPI)"); }}>Mark paid · UPI</button>
+              <button className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" onClick={() => { markPaid(b.id, "cash"); toast("Marked paid (cash)"); }}>Cash</button>
+            </div>
+          </div>
+        )}
+
+        <div>
+          <p className="mb-3 font-label-sm text-label-sm text-on-surface-variant">Activity log</p>
+          <ol className="space-y-3 border-l-2 border-outline-variant pl-4">
+            {b.timeline.map((t, i) => (
+              <li key={i} className="relative font-body-sm text-body-sm text-on-surface"><span className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />{t.label}<span className="ml-2 text-on-surface-variant">{fmtTime(t.at)}</span></li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </Drawer>
+  );
+}

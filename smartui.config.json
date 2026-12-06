@@ -1,0 +1,8 @@
+{
+  "web": {
+    "browsers": ["chrome"],
+    "viewports": [[390, 844], [768, 1024], [1440, 900]]
+  },
+  "waitForPageRender": 3500,
+  "waitForTimeout": 1000
+}

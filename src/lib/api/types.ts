@@ -1,0 +1,262 @@
+/**
+ * Frontend DTOs — mirror docs/05-api-contracts.md + docs/04-database-schema.md.
+ * These are the shapes the UI consumes. Server responses are expected to
+ * match these exactly (snake_case from the DB, as documented).
+ */
+
+export type ServiceMode = "home" | "centre" | "hospital";
+export type BookingStatus =
+  | "new" | "confirmed" | "assigned" | "arrived"
+  | "in_service" | "completed" | "departed" | "cancelled";
+export type BookingSource = "website" | "whatsapp" | "phone";
+export type PaymentStatus = "pending" | "paid";
+export type PaymentMethod = "cash" | "upi" | "online" | "none";
+export type TherapistPref = "any" | "male" | "female";
+export type ComplaintStatus = "new" | "review" | "assigned" | "resolved" | "closed";
+export type OrderStatus = "new" | "confirmed" | "delivered";
+export type CampaignChannel = "WhatsApp" | "SMS" | "Email";
+export type ActivityKind =
+  | "booking" | "assign" | "arrive" | "start" | "complete"
+  | "review" | "complaint" | "payment" | "event" | "message" | "order";
+
+/* ---------- Catalog ---------- */
+
+export interface Service {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  emoji: string;
+  pricePaise: number;
+  durationMin: number;
+  modes: ServiceMode[];
+  imageUrl: string;
+  description: string;
+  includes: string[];
+  benefits: string[];
+  checklist: string[];
+  badge?: string;
+}
+
+export interface Trainer {
+  id: string;
+  code: string;
+  name: string;
+  gender: "m" | "f";
+  role: string;
+  specialties: string[];
+  serviceSlugs: string[];
+  experienceYears: number;
+  rating: number;
+  reviewCount: number;
+  languages: string[];
+  area: string;
+  phone: string;
+  jobsDone: number;
+  offDuty: boolean;
+  color: string;
+  bio: string;
+}
+
+export type TrainerAvailability = "available" | "on_job" | "off";
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  pricePaise: number;
+  mrpPaise: number;
+  emoji: string;
+  stock: number;
+  tint: string;
+  blurb: string;
+}
+
+export interface EventItem {
+  id: string;
+  slug: string;
+  name: string;
+  type: "Competition" | "Workshop" | "Fitness Run" | "Challenge";
+  feePaise: number;
+  earlyBirdPaise?: number;
+  earlyBirdDeadline?: string;
+  date: string;
+  deadline: string;
+  venue: string;
+  maxParticipants: number;
+  baseRegistrations: number;
+  imageUrl: string;
+  description: string;
+  categories: string[];
+  highlights: string[];
+}
+
+/* ---------- Booking domain ---------- */
+
+export interface BookingTimelineEntry {
+  at: string;          // ISO-8601
+  label: string;
+  actorRole?: string;
+}
+
+export interface BookingReport {
+  checklist: string[];
+  notes: string;
+}
+
+export interface BookingReview {
+  rating: number;
+  punctuality: number;
+  quality: number;
+  behaviour: number;
+  text: string;
+  at: string;
+}
+
+export interface Booking {
+  id: string;
+  bookingNo: string;
+  serviceId: string;
+  customerId?: string;
+  customerName: string;
+  customerPhone: string;
+  address: string;
+  area: string;
+  mode: ServiceMode;
+  date: string;          // YYYY-MM-DD (IST)
+  time: string;          // HH:MM (IST)
+  durationMin: number;
+  pricePaise: number;
+  discountPaise: number;
+  couponCode?: string;
+  therapistPref: TherapistPref;
+  sameDay: boolean;
+  notes: string;
+  painAreas: string[];
+  source: BookingSource;
+  status: BookingStatus;
+  trainerId?: string;
+  createdAt: string;
+  arrivedAt?: string;
+  startedAt?: string;
+  completedAt?: string;
+  departedAt?: string;
+  report?: BookingReport;
+  review?: BookingReview;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  razorpayOrderId?: string;
+  timeline: BookingTimelineEntry[];
+  plan?: { title: string; detail?: string }[];
+  visitToken?: string;
+  /** DEMO-ONLY: never returned by the live API. Present in demo mode for the prototype flow. */
+  otp?: string;
+}
+
+export interface Customer {
+  id: string;
+  code: string;
+  name: string;
+  phoneE164: string;
+  area: string;
+  address: string;
+  notes: string;
+  joinedAt: string;
+}
+
+export interface Complaint {
+  id: string;
+  complaintNo: string;
+  bookingId?: string;
+  name: string;
+  phone: string;
+  category: string;
+  text: string;
+  status: ComplaintStatus;
+  assignee?: string;
+  resolution?: string;
+  createdAt: string;
+}
+
+export interface EventRegistration {
+  id: string;
+  regNo: string;
+  eventId: string;
+  name: string;
+  phone: string;
+  category: string;
+  amountPaise: number;
+  method?: string;
+  razorpayOrderId?: string;
+  checkedIn: boolean;
+  createdAt: string;
+}
+
+export interface Order {
+  id: string;
+  orderNo: string;
+  name: string;
+  phone: string;
+  items: { id: string; qty: number }[];
+  totalPaise: number;
+  paymentMethod?: string;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+export interface Campaign {
+  id: string;
+  name: string;
+  audience: string;
+  message: string;
+  count?: number;
+  delivered?: number;
+  channel?: string;
+  createdAt: string;
+}
+
+export interface ActivityItem {
+  id: string;
+  at: string;
+  text: string;
+  kind: ActivityKind;
+}
+
+/* ---------- Payments ---------- */
+
+export interface RazorpayOrder {
+  razorpayOrderId: string;
+  keyId: string;
+  amountPaise: number;
+  currency: "INR";
+  prefill: { name: string; contact: string };
+}
+
+/* ---------- Auth ---------- */
+
+export interface SessionUser {
+  role: "owner" | "trainer";
+  trainerId?: string;   // present when role === trainer
+  name: string;
+  photo?: string;
+}
+
+/* ---------- Admin overview ---------- */
+
+export interface AdminOverview {
+  metrics: {
+    newEnquiries: number;
+    todaysBookings: number;
+    activeServices: number;
+    trainersAvailable: number;
+    trainersTotal: number;
+    totalCustomers: number;
+    completedServices: number;
+    pendingPaymentsPaise: number;
+    openComplaints: number;
+  };
+  revenueLast7Days: { day: string; paise: number }[];
+  todaysSchedule: Booking[];
+  activity: ActivityItem[];
+}

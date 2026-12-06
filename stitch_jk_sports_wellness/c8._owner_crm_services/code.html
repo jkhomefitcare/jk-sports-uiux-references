@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Services &amp; Pricing — JK Sports &amp; Wellness CRM</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#8fd4bf",
+            "secondary-container": "#fd9979",
+            "secondary": "#96472d",
+            "secondary-fixed-dim": "#ffb59e",
+            "error": "#ba1a1a",
+            "outline": "#6f7975",
+            "primary-container": "#2f7563",
+            "on-error": "#ffffff",
+            "tertiary-container": "#87640a",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-tertiary-fixed": "#261900",
+            "tertiary-fixed": "#ffdea2",
+            "on-primary-fixed-variant": "#005141",
+            "on-background": "#03201b",
+            "surface-container-high": "#cfefe6",
+            "background": "#e5fff7",
+            "on-primary-fixed": "#002019",
+            "tertiary": "#6a4d00",
+            "primary": "#0d5c4b",
+            "on-secondary-fixed-variant": "#783119",
+            "on-secondary-fixed": "#3a0b00",
+            "inverse-surface": "#19352f",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#ffe8c1",
+            "surface-tint": "#216a58",
+            "on-secondary": "#ffffff",
+            "secondary-fixed": "#ffdbd0",
+            "surface-dim": "#c2e1d8",
+            "inverse-on-surface": "#d8f8ee",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "surface-variant": "#cae9e0",
+            "surface-container": "#d5f5eb",
+            "primary-fixed-dim": "#8fd4bf",
+            "tertiary-fixed-dim": "#eec063",
+            "on-surface": "#03201b",
+            "on-primary-container": "#b2f9e2",
+            "surface-container-highest": "#cae9e0",
+            "surface-container-low": "#dbfaf1",
+            "on-secondary-container": "#762f17",
+            "surface": "#e5fff7",
+            "surface-bright": "#e5fff7",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#3f4945",
+            "primary-fixed": "#aaf1da",
+            "outline-variant": "#bfc9c4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Fraunces"],
+            "headline-sm": ["DM Sans"],
+            "headline-lg": ["Fraunces"],
+            "label-lg": ["DM Sans"],
+            "headline-lg-mobile": ["Fraunces"],
+            "display-xl-mobile": ["Fraunces"],
+            "display-xl": ["Fraunces"],
+            "body-lg": ["DM Sans"],
+            "label-sm": ["DM Sans"],
+            "body-md": ["DM Sans"],
+            "body-sm": ["DM Sans"],
+            "price-tabular": ["DM Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "display-xl-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "display-xl": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "price-tabular": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex">
+<!-- Mobile Sidebar Backdrop -->
+<div class="fixed inset-0 bg-inverse-surface/40 z-30 hidden lg:hidden" id="sidebar-backdrop" onclick="toggleSidebar()"></div>
+<!-- Left Persistent CRM Sidebar -->
+<aside class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-surface-container-low border-r border-outline-variant flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0" id="crm-sidebar">
+<div>
+<!-- Brand Header -->
+<div class="px-6 py-5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">spa</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface leading-tight">JK Sports</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Rourkela CRM</div>
+</div>
+</div>
+<button aria-label="Close navigation" class="lg:hidden text-on-surface-variant hover:text-on-surface p-1" onclick="toggleSidebar()">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="CRM Navigation" class="px-3 py-2 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined">event_available</span>
+<span>Bookings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined">calendar_month</span>
+<span>Schedule</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined">groups</span>
+<span>Care Team</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined">person_search</span>
+<span>Customers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span>Payments</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">medical_services</span>
+<span>Services</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Owner Profile -->
+<div class="p-4 border-t border-outline-variant">
+<div class="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-container transition-colors cursor-pointer">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-lg text-label-lg shrink-0">
+          JK
+        </div>
+<div class="min-w-0 flex-1">
+<div class="font-label-lg text-label-lg text-on-surface truncate">Jay Kishan</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Owner · Rourkela</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">unfold_more</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 min-w-0 flex flex-col">
+<!-- Top Header -->
+<header class="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-outline-variant px-5 lg:px-10 py-5">
+<div class="max-w-6xl mx-auto flex flex-col gap-5">
+<div class="flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<button aria-label="Open navigation" class="lg:hidden p-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface" onclick="toggleSidebar()">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">Services</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Manage clinical treatments, home-visit pricing, and recovery packages.</p>
+</div>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container font-label-lg text-label-lg transition-colors shrink-0" onclick="openModal('Add Service')">
+<span class="material-symbols-outlined">add</span>
+<span>Add Service</span>
+</button>
+</div>
+<!-- Category Filter Pills -->
+<div aria-label="Service Categories" class="flex items-center gap-2 overflow-x-auto pb-1" role="tablist">
+<button class="filter-pill px-4 py-2 rounded-full bg-primary text-on-primary font-label-lg text-label-lg whitespace-nowrap transition-colors" onclick="filterServices('all', this)">
+            All Services
+          </button>
+<button class="filter-pill px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg whitespace-nowrap transition-colors" onclick="filterServices('Physiotherapy', this)">
+            Physiotherapy
+          </button>
+<button class="filter-pill px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg whitespace-nowrap transition-colors" onclick="filterServices('Home Visits', this)">
+            Home Visits
+          </button>
+<button class="filter-pill px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg whitespace-nowrap transition-colors" onclick="filterServices('Strength &amp; Conditioning', this)">
+            Strength &amp; Conditioning
+          </button>
+<button class="filter-pill px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg whitespace-nowrap transition-colors" onclick="filterServices('Packages', this)">
+            Packages
+          </button>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 px-5 lg:px-10 py-8">
+<div class="max-w-6xl mx-auto space-y-6">
+<!-- Quick Catalog Summary Strip -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Active Services</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1" id="active-count">6</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Home-Visit Eligible</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1">2</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined">home_health</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Average Session Rate</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1">₹789</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined">currency_rupee</span>
+</div>
+</div>
+</div>
+<!-- Services Catalog Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="services-grid">
+<!-- 1. Sports Physiotherapy Assessment -->
+<article class="service-card bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between transition-shadow hover:shadow-sm" data-category="Physiotherapy">
+<div>
+<div class="flex items-start justify-between gap-3">
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Physiotherapy</span>
+<label aria-label="Toggle Sports Physiotherapy Assessment active status" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer status-toggle" onchange="updateActiveCount()" type="checkbox"/>
+<div class="w-10 h-6 bg-surface-variant rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-4">Sports Physiotherapy Assessment</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Comprehensive biomechanical screening, joint mobility testing, and personalized recovery plan.</p>
+</div>
+<div class="mt-6 pt-4 border-t border-outline-variant space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm tabular-nums">
+<span class="material-symbols-outlined text-primary">schedule</span>
+<span>60 min</span>
+</div>
+<div class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹799</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined">apartment</span>
+                  Studio Only
+                </span>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" onclick="openModal('Edit: Sports Physiotherapy Assessment')">
+<span class="material-symbols-outlined">edit</span>
+<span>Edit</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 2. Home-Visit Orthopedic Rehab -->
+<article class="service-card bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between transition-shadow hover:shadow-sm" data-category="Home Visits">
+<div>
+<div class="flex items-start justify-between gap-3">
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Home Visits</span>
+<label aria-label="Toggle Home-Visit Orthopedic Rehab active status" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer status-toggle" onchange="updateActiveCount()" type="checkbox"/>
+<div class="w-10 h-6 bg-surface-variant rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-4">Home-Visit Orthopedic Rehab</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Post-surgical and joint rehabilitation delivered at the patient's residence across Rourkela.</p>
+</div>
+<div class="mt-6 pt-4 border-t border-outline-variant space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm tabular-nums">
+<span class="material-symbols-outlined text-primary">schedule</span>
+<span>60 min</span>
+</div>
+<div class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹999</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined">home_health</span>
+                  Home Visit
+                </span>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" onclick="openModal('Edit: Home-Visit Orthopedic Rehab')">
+<span class="material-symbols-outlined">edit</span>
+<span>Edit</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 3. Dry Needling & Cupping -->
+<article class="service-card bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between transition-shadow hover:shadow-sm" data-category="Physiotherapy">
+<div>
+<div class="flex items-start justify-between gap-3">
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Physiotherapy</span>
+<label aria-label="Toggle Dry Needling &amp; Cupping active status" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer status-toggle" onchange="updateActiveCount()" type="checkbox"/>
+<div class="w-10 h-6 bg-surface-variant rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-4">Dry Needling &amp; Cupping</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Targeted myofascial trigger point release and decompression therapy for deep muscle recovery.</p>
+</div>
+<div class="mt-6 pt-4 border-t border-outline-variant space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm tabular-nums">
+<span class="material-symbols-outlined text-primary">schedule</span>
+<span>45 min</span>
+</div>
+<div class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹649</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined">apartment</span>
+                  Studio Only
+                </span>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" onclick="openModal('Edit: Dry Needling &amp; Cupping')">
+<span class="material-symbols-outlined">edit</span>
+<span>Edit</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 4. Post-ACL Return-to-Sport -->
+<article class="service-card bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between transition-shadow hover:shadow-sm" data-category="Strength &amp; Conditioning">
+<div>
+<div class="flex items-start justify-between gap-3">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-primary-fixed-variant font-label-sm text-label-sm">Strength &amp; Conditioning</span>
+<label aria-label="Toggle Post-ACL Return-to-Sport active status" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer status-toggle" onchange="updateActiveCount()" type="checkbox"/>
+<div class="w-10 h-6 bg-surface-variant rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-4">Post-ACL Return-to-Sport</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Progressive neuromuscular loading, agility drills, and hop-test clearance for athletes.</p>
+</div>
+<div class="mt-6 pt-4 border-t border-outline-variant space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm tabular-nums">
+<span class="material-symbols-outlined text-primary">schedule</span>
+<span>60 min</span>
+</div>
+<div class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹899</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined">apartment</span>
+                  Studio Only
+                </span>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" onclick="openModal('Edit: Post-ACL Return-to-Sport')">
+<span class="material-symbols-outlined">edit</span>
+<span>Edit</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 5. Therapeutic Yoga & Breathwork -->
+<article class="service-card bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between transition-shadow hover:shadow-sm" data-category="Home Visits">
+<div>
+<div class="flex items-start justify-between gap-3">
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Studio &amp; Home</span>
+<label aria-label="Toggle Therapeutic Yoga &amp; Breathwork active status" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer status-toggle" onchange="updateActiveCount()" type="checkbox"/>
+<div class="w-10 h-6 bg-surface-variant rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-4">Therapeutic Yoga &amp; Breathwork</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Guided restorative movement, diaphragmatic breathing, and nervous system down-regulation.</p>
+</div>
+<div class="mt-6 pt-4 border-t border-outline-variant space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm tabular-nums">
+<span class="material-symbols-outlined text-primary">schedule</span>
+<span>60 min</span>
+</div>
+<div class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹599</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined">swap_horiz</span>
+                  Studio &amp; Home
+                </span>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" onclick="openModal('Edit: Therapeutic Yoga &amp; Breathwork')">
+<span class="material-symbols-outlined">edit</span>
+<span>Edit</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 6. 10-Session Recovery Pack -->
+<article class="service-card bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between transition-shadow hover:shadow-sm" data-category="Packages">
+<div>
+<div class="flex items-start justify-between gap-3">
+<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm">Packages</span>
+<label aria-label="Toggle 10-Session Recovery Pack active status" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer status-toggle" onchange="updateActiveCount()" type="checkbox"/>
+<div class="w-10 h-6 bg-surface-variant rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-4">10-Session Recovery Pack</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Bundled physiotherapy and recovery sessions valid for 6 months with priority scheduling.</p>
+</div>
+<div class="mt-6 pt-4 border-t border-outline-variant space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm tabular-nums">
+<span class="material-symbols-outlined text-primary">inventory_2</span>
+<span>10 Sessions</span>
+</div>
+<div class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹6,999</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined">apartment</span>
+                  Studio Only
+                </span>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" onclick="openModal('Edit: 10-Session Recovery Pack')">
+<span class="material-symbols-outlined">edit</span>
+<span>Edit</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+</div>
+</main>
+</div>
+<!-- Add / Edit Service Modal -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-inverse-surface/40 p-4" id="service-modal">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl w-full max-w-lg p-6 space-y-5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-md text-headline-md text-on-surface" id="modal-title">Add Service</h3>
+<button aria-label="Close modal" class="text-on-surface-variant hover:text-on-surface p-1" onclick="closeModal()">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<form class="space-y-4" onsubmit="event.preventDefault(); closeModal();">
+<div>
+<label class="block font-label-lg text-label-lg text-on-surface mb-1.5">Service Name</label>
+<input class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" placeholder="e.g., Sports Physiotherapy Assessment" type="text"/>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div>
+<label class="block font-label-lg text-label-lg text-on-surface mb-1.5">Duration (min)</label>
+<input class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-on-surface tabular-nums focus:outline-none focus:ring-2 focus:ring-primary" placeholder="60" type="number"/>
+</div>
+<div>
+<label class="block font-label-lg text-label-lg text-on-surface mb-1.5">Price (₹)</label>
+<input class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-on-surface tabular-nums focus:outline-none focus:ring-2 focus:ring-primary" placeholder="799" type="number"/>
+</div>
+</div>
+<div>
+<label class="block font-label-lg text-label-lg text-on-surface mb-1.5">Availability</label>
+<select class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+<option>Studio Only</option>
+<option>Home Visit</option>
+<option>Studio &amp; Home</option>
+</select>
+</div>
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg" onclick="closeModal()" type="button">Cancel</button>
+<button class="px-4 py-2 rounded-lg bg-primary text-on-primary hover:bg-primary-container font-label-lg text-label-lg" type="submit">Save Service</button>
+</div>
+</form>
+</div>
+</div>
+<script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('crm-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    function filterServices(category, btn) {
+      const pills = document.querySelectorAll('.filter-pill');
+      pills.forEach(p => {
+        p.classList.remove('bg-primary', 'text-on-primary');
+        p.classList.add('bg-surface-container-lowest', 'border', 'border-outline-variant', 'text-on-surface-variant');
+      });
+      btn.classList.remove('bg-surface-container-lowest', 'border', 'border-outline-variant', 'text-on-surface-variant');
+      btn.classList.add('bg-primary', 'text-on-primary');
+
+      const cards = document.querySelectorAll('.service-card');
+      cards.forEach(card => {
+        if (category === 'all' || card.dataset.category === category) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    }
+
+    function updateActiveCount() {
+      const toggles = document.querySelectorAll('.status-toggle');
+      const active = Array.from(toggles).filter(t => t.checked).length;
+      document.getElementById('active-count').textContent = active;
+    }
+
+    function openModal(title) {
+      document.getElementById('modal-title').textContent = title;
+      const modal = document.getElementById('service-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('service-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+</body></html>

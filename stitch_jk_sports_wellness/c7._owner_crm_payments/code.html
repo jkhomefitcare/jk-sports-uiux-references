@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Payments &amp; Ledger — JK Sports &amp; Wellness CRM</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#8fd4bf",
+            "secondary-container": "#fd9979",
+            "secondary": "#96472d",
+            "secondary-fixed-dim": "#ffb59e",
+            "error": "#ba1a1a",
+            "outline": "#6f7975",
+            "primary-container": "#2f7563",
+            "on-error": "#ffffff",
+            "tertiary-container": "#87640a",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-tertiary-fixed": "#261900",
+            "tertiary-fixed": "#ffdea2",
+            "on-primary-fixed-variant": "#005141",
+            "on-background": "#03201b",
+            "surface-container-high": "#cfefe6",
+            "background": "#e5fff7",
+            "on-primary-fixed": "#002019",
+            "tertiary": "#6a4d00",
+            "primary": "#0d5c4b",
+            "on-secondary-fixed-variant": "#783119",
+            "on-secondary-fixed": "#3a0b00",
+            "inverse-surface": "#19352f",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#ffe8c1",
+            "surface-tint": "#216a58",
+            "on-secondary": "#ffffff",
+            "secondary-fixed": "#ffdbd0",
+            "surface-dim": "#c2e1d8",
+            "inverse-on-surface": "#d8f8ee",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "surface-variant": "#cae9e0",
+            "surface-container": "#d5f5eb",
+            "primary-fixed-dim": "#8fd4bf",
+            "tertiary-fixed-dim": "#eec063",
+            "on-surface": "#03201b",
+            "on-primary-container": "#b2f9e2",
+            "surface-container-highest": "#cae9e0",
+            "surface-container-low": "#dbfaf1",
+            "on-secondary-container": "#762f17",
+            "surface": "#e5fff7",
+            "surface-bright": "#e5fff7",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#3f4945",
+            "primary-fixed": "#aaf1da",
+            "outline-variant": "#bfc9c4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Fraunces"
+            ],
+            "headline-sm": [
+              "DM Sans"
+            ],
+            "headline-lg": [
+              "Fraunces"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "headline-lg-mobile": [
+              "Fraunces"
+            ],
+            "display-xl-mobile": [
+              "Fraunces"
+            ],
+            "display-xl": [
+              "Fraunces"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "body-sm": [
+              "DM Sans"
+            ],
+            "price-tabular": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "40px",
+              {
+                "lineHeight": "48px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "display-xl-mobile": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "display-xl": [
+              "56px",
+              {
+                "lineHeight": "64px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.04em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "price-tabular": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="min-h-screen flex flex-col lg:flex-row">
+<!-- Mobile Top Bar -->
+<header class="lg:hidden flex items-center justify-between px-5 py-4 bg-surface-container-low">
+<div class="flex items-center gap-3">
+<button aria-label="Open navigation" class="p-2 rounded-lg text-on-surface hover:bg-surface-container-high transition-colors" id="mobile-menu-btn" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<span class="font-headline-sm text-headline-sm text-on-surface">JK Sports &amp; Wellness</span>
+</div>
+<div class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-lg text-label-lg">
+        JK
+      </div>
+</header>
+<!-- Mobile Sidebar Backdrop -->
+<div aria-hidden="true" class="fixed inset-0 bg-inverse-surface/40 z-40 hidden lg:hidden" id="sidebar-backdrop"></div>
+<!-- Left Persistent CRM Sidebar -->
+<aside class="fixed inset-y-0 left-0 z-50 w-72 bg-surface-container-low flex flex-col justify-between p-6 transform -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-200 ease-out" id="crm-sidebar">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center justify-between mb-8 px-2">
+<div>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">JK Sports &amp; Wellness</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Rourkela · Owner CRM</p>
+</div>
+<button aria-label="Close navigation" class="lg:hidden p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high" id="close-sidebar-btn" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="CRM Navigation" class="space-y-1.5">
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="font-label-lg text-label-lg">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">event_available</span>
+<span class="font-label-lg text-label-lg">Bookings</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+<span class="font-label-lg text-label-lg">Schedule</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">diversity_3</span>
+<span class="font-label-lg text-label-lg">Care Team</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="font-label-lg text-label-lg">Customers</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-primary-container text-on-primary-container transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">payments</span>
+<span class="font-label-lg text-label-lg">Payments</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">spa</span>
+<span class="font-label-lg text-label-lg">Services</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="font-label-lg text-label-lg">Settings</span>
+</a>
+</nav>
+</div>
+<!-- Owner Profile -->
+<div class="pt-6 mt-6 border-t border-outline-variant/60">
+<div class="flex items-center gap-3 px-2 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
+<div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-lg text-label-lg shrink-0">
+            JK
+          </div>
+<div class="min-w-0 flex-1">
+<p class="font-label-lg text-label-lg text-on-surface truncate">Jay Kishan</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Owner · Rourkela</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">unfold_more</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 min-w-0 px-5 py-6 sm:px-8 lg:px-10 lg:py-8 max-w-7xl mx-auto w-full">
+<!-- Top Header -->
+<header class="flex flex-col gap-5 mb-8">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div>
+<h2 class="font-headline-lg-mobile lg:font-headline-lg text-headline-lg-mobile lg:text-headline-lg text-on-surface">Payments</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Track clinic collections, pending invoices, and trainer payouts.</p>
+</div>
+<!-- Date Range & Export Controls -->
+<div class="flex flex-wrap items-center gap-3">
+<div class="relative">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" id="date-range-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">calendar_today</span>
+<span id="date-range-label">This Month · Mar 2025</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<div class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-surface-container-lowest border border-outline-variant p-1.5 z-30 shadow-sm" id="date-range-menu">
+<button class="w-full text-left px-3 py-2 rounded-lg font-body-sm text-body-sm text-on-surface bg-surface-container-low font-semibold" data-range="This Month · Mar 2025" type="button">This Month · Mar 2025</button>
+<button class="w-full text-left px-3 py-2 rounded-lg font-body-sm text-body-sm text-on-surface-variant hover:bg-surface-container-low" data-range="Last Month · Feb 2025" type="button">Last Month · Feb 2025</button>
+<button class="w-full text-left px-3 py-2 rounded-lg font-body-sm text-body-sm text-on-surface-variant hover:bg-surface-container-low" data-range="Q1 · Jan – Mar 2025" type="button">Q1 · Jan – Mar 2025</button>
+</div>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors" id="export-csv-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export CSV</span>
+</button>
+</div>
+</div>
+<!-- Status Filter Pills -->
+<div aria-label="Payment status filters" class="flex flex-wrap items-center gap-2" role="tablist">
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-primary text-on-primary transition-colors" data-filter="all" type="button">
+            All
+          </button>
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors" data-filter="Paid" type="button">
+            Paid
+          </button>
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors" data-filter="Pending" type="button">
+            Pending
+          </button>
+<button class="filter-pill px-4 py-2 rounded-full font-label-lg text-label-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors" data-filter="Trainer Payouts" type="button">
+            Trainer Payouts
+          </button>
+</div>
+</header>
+<!-- 4 KPI Cards -->
+<section aria-label="Key Financial Metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+<!-- KPI 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Monthly Revenue</span>
+<span class="w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</span>
+</div>
+<div>
+<p class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹1,84,500</p>
+<p class="font-body-sm text-body-sm text-primary mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span>+12.4% vs Feb 2025</span>
+</p>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Collected Today</span>
+<span class="w-9 h-9 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</span>
+</div>
+<div>
+<p class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹14,200</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">8 completed sessions</p>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pending Collection</span>
+<span class="w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+</span>
+</div>
+<div>
+<p class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹4,250</p>
+<p class="font-body-sm text-body-sm text-tertiary mt-1">3 invoices awaiting settlement</p>
+</div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Trainer Payouts Due</span>
+<span class="w-9 h-9 rounded-lg bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">handshake</span>
+</span>
+</div>
+<div>
+<p class="font-price-tabular text-price-tabular text-on-surface tabular-nums">₹38,400</p>
+<p class="font-body-sm text-body-sm text-secondary mt-1">Due by 31 Mar 2025</p>
+</div>
+</div>
+</section>
+<!-- Transactions Table Card -->
+<section aria-label="Transactions Ledger" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-6 py-5 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Transactions Ledger</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Showing <span class="tabular-nums font-semibold text-on-surface" id="visible-count">6</span> entries for March 2025</p>
+</div>
+<div class="relative w-full sm:w-64">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-container-low/50 border border-outline-variant font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary" id="ledger-search" placeholder="Search invoice or patient..." type="text"/>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/60 border-b border-outline-variant">
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Invoice ID</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Date &amp; Time</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Patient Name</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Service</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Payment Method</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant text-right whitespace-nowrap">Amount (₹)</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Status</th>
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant text-right whitespace-nowrap">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/70" id="ledger-tbody">
+<tr class="ledger-row hover:bg-surface-container-low/40 transition-colors" data-category="Paid" data-status="Paid">
+<td class="py-4 px-6 font-label-lg text-label-lg text-primary tabular-nums whitespace-nowrap">#INV-3041</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">24 Mar, 10:30 AM</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface font-medium whitespace-nowrap">Ananya Mohanty</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">Sports Physiotherapy</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">qr_code_2</span>
+                    UPI
+                  </span>
+</td>
+<td class="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums whitespace-nowrap">₹1,800</td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-primary-fixed text-on-primary-fixed-variant">Paid</span>
+</td>
+<td class="py-4 px-6 text-right whitespace-nowrap">
+<button class="font-label-lg text-label-lg text-primary hover:underline" type="button">Receipt</button>
+</td>
+</tr>
+<tr class="ledger-row hover:bg-surface-container-low/40 transition-colors" data-category="Pending" data-status="Pending">
+<td class="py-4 px-6 font-label-lg text-label-lg text-primary tabular-nums whitespace-nowrap">#INV-3040</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">24 Mar, 09:15 AM</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface font-medium whitespace-nowrap">Rohan Patnaik</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">Strength &amp; Conditioning (4-Pack)</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">credit_card</span>
+                    Card
+                  </span>
+</td>
+<td class="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums whitespace-nowrap">₹2,450</td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">Pending</span>
+</td>
+<td class="py-4 px-6 text-right whitespace-nowrap">
+<button class="font-label-lg text-label-lg text-primary hover:underline" type="button">Send Link</button>
+</td>
+</tr>
+<tr class="ledger-row hover:bg-surface-container-low/40 transition-colors" data-category="Paid" data-status="Paid">
+<td class="py-4 px-6 font-label-lg text-label-lg text-primary tabular-nums whitespace-nowrap">#INV-3039</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">23 Mar, 06:00 PM</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface font-medium whitespace-nowrap">Siddharth Das</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">Deep Tissue Recovery</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">payments</span>
+                    Cash
+                  </span>
+</td>
+<td class="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums whitespace-nowrap">₹1,500</td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-primary-fixed text-on-primary-fixed-variant">Paid</span>
+</td>
+<td class="py-4 px-6 text-right whitespace-nowrap">
+<button class="font-label-lg text-label-lg text-primary hover:underline" type="button">Receipt</button>
+</td>
+</tr>
+<tr class="ledger-row hover:bg-surface-container-low/40 transition-colors" data-category="Paid" data-status="Refunded">
+<td class="py-4 px-6 font-label-lg text-label-lg text-primary tabular-nums whitespace-nowrap">#INV-3038</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">23 Mar, 04:15 PM</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface font-medium whitespace-nowrap">Meera Mishra</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">Mobility Assessment</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">qr_code_2</span>
+                    UPI
+                  </span>
+</td>
+<td class="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums whitespace-nowrap">₹1,200</td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-error-container text-on-error-container">Refunded</span>
+</td>
+<td class="py-4 px-6 text-right whitespace-nowrap">
+<button class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:underline" type="button">Details</button>
+</td>
+</tr>
+<tr class="ledger-row hover:bg-surface-container-low/40 transition-colors" data-category="Pending" data-status="Pending">
+<td class="py-4 px-6 font-label-lg text-label-lg text-primary tabular-nums whitespace-nowrap">#INV-3037</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">22 Mar, 11:45 AM</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface font-medium whitespace-nowrap">Vikramaditya Swain</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">ACL Rehab Follow-up</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">qr_code_2</span>
+                    UPI
+                  </span>
+</td>
+<td class="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums whitespace-nowrap">₹1,800</td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">Pending</span>
+</td>
+<td class="py-4 px-6 text-right whitespace-nowrap">
+<button class="font-label-lg text-label-lg text-primary hover:underline" type="button">Send Link</button>
+</td>
+</tr>
+<tr class="ledger-row hover:bg-surface-container-low/40 transition-colors" data-category="Trainer Payouts" data-status="Paid">
+<td class="py-4 px-6 font-label-lg text-label-lg text-primary tabular-nums whitespace-nowrap">#PAY-209</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">22 Mar, 09:00 AM</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface font-medium whitespace-nowrap">Coach Arjun Behera</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">Trainer Payout · 16 Sessions</td>
+<td class="py-4 px-4 font-body-sm text-body-sm text-on-surface whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">account_balance</span>
+                    UPI
+                  </span>
+</td>
+<td class="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums whitespace-nowrap">₹19,200</td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-primary-fixed text-on-primary-fixed-variant">Paid</span>
+</td>
+<td class="py-4 px-6 text-right whitespace-nowrap">
+<button class="font-label-lg text-label-lg text-primary hover:underline" type="button">Voucher</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+<!-- Toast Notification -->
+<div class="fixed bottom-6 right-6 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-inverse-surface text-inverse-on-surface font-body-sm text-body-sm shadow-lg" id="toast">
+<span class="material-symbols-outlined text-[18px] text-inverse-primary">check_circle</span>
+<span id="toast-message">Exported March 2025 ledger to CSV</span>
+</div>
+<script>
+    (function () {
+      const sidebar = document.getElementById('crm-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+
+      function openSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      }
+
+      function closeSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+
+      if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', openSidebar);
+      if (closeSidebarBtn) closeSidebarBtn.addEventListener('click', closeSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+      const dateBtn = document.getElementById('date-range-btn');
+      const dateMenu = document.getElementById('date-range-menu');
+      const dateLabel = document.getElementById('date-range-label');
+
+      if (dateBtn && dateMenu) {
+        dateBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          dateMenu.classList.toggle('hidden');
+        });
+
+        dateMenu.querySelectorAll('button[data-range]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            dateLabel.textContent = btn.getAttribute('data-range');
+            dateMenu.classList.add('hidden');
+          });
+        });
+
+        document.addEventListener('click', function () {
+          dateMenu.classList.add('hidden');
+        });
+      }
+
+      const filterPills = document.querySelectorAll('.filter-pill');
+      const rows = document.querySelectorAll('.ledger-row');
+      const searchInput = document.getElementById('ledger-search');
+      const visibleCount = document.getElementById('visible-count');
+      let activeFilter = 'all';
+
+      function applyFilters() {
+        const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
+        let count = 0;
+
+        rows.forEach(function (row) {
+          const status = row.getAttribute('data-status');
+          const category = row.getAttribute('data-category');
+          const text = row.textContent.toLowerCase();
+
+          const matchesFilter =
+            activeFilter === 'all' ||
+            status === activeFilter ||
+            category === activeFilter;
+
+          const matchesSearch = !query || text.includes(query);
+
+          if (matchesFilter && matchesSearch) {
+            row.classList.remove('hidden');
+            count++;
+          } else {
+            row.classList.add('hidden');
+          }
+        });
+
+        if (visibleCount) {
+          visibleCount.textContent = count;
+        }
+      }
+
+      filterPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          activeFilter = pill.getAttribute('data-filter');
+
+          filterPills.forEach(function (p) {
+            p.classList.remove('bg-primary', 'text-on-primary');
+            p.classList.add('bg-surface-container-lowest', 'border', 'border-outline-variant', 'text-on-surface-variant');
+          });
+
+          pill.classList.remove('bg-surface-container-lowest', 'border', 'border-outline-variant', 'text-on-surface-variant');
+          pill.classList.add('bg-primary', 'text-on-primary');
+
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+      }
+
+      const exportBtn = document.getElementById('export-csv-btn');
+      const toast = document.getElementById('toast');
+      let toastTimer;
+
+      if (exportBtn && toast) {
+        exportBtn.addEventListener('click', function () {
+          toast.classList.remove('hidden');
+          toast.classList.add('flex');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toast.classList.add('hidden');
+            toast.classList.remove('flex');
+          }, 3000);
+        });
+      }
+    })();
+  </script>
+</body></html>

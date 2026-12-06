@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>T4. Session Timer — JK Sports &amp; Wellness</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#261900",
+            "background": "#e5fff7",
+            "secondary-fixed-dim": "#ffb59e",
+            "secondary": "#96472d",
+            "on-tertiary-fixed-variant": "#5c4200",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#b2f9e2",
+            "secondary-fixed": "#ffdbd0",
+            "on-tertiary-container": "#ffe8c1",
+            "on-secondary-fixed": "#3a0b00",
+            "surface": "#e5fff7",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#c2e1d8",
+            "surface-bright": "#e5fff7",
+            "surface-container-low": "#dbfaf1",
+            "inverse-primary": "#8fd4bf",
+            "primary-fixed-dim": "#8fd4bf",
+            "error-container": "#ffdad6",
+            "primary-container": "#2f7563",
+            "on-secondary-fixed-variant": "#783119",
+            "error": "#ba1a1a",
+            "tertiary-fixed-dim": "#eec063",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed-variant": "#005141",
+            "on-primary-fixed": "#002019",
+            "tertiary-fixed": "#ffdea2",
+            "on-background": "#03201b",
+            "inverse-on-surface": "#d8f8ee",
+            "secondary-container": "#fd9979",
+            "on-secondary-container": "#762f17",
+            "surface-variant": "#cae9e0",
+            "surface-container-highest": "#cae9e0",
+            "on-tertiary": "#ffffff",
+            "inverse-surface": "#19352f",
+            "surface-tint": "#216a58",
+            "surface-container": "#d5f5eb",
+            "on-surface": "#03201b",
+            "tertiary-container": "#87640a",
+            "outline-variant": "#bfc9c4",
+            "primary": "#0d5c4b",
+            "on-error": "#ffffff",
+            "outline": "#6f7975",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#cfefe6",
+            "on-surface-variant": "#3f4945",
+            "primary-fixed": "#aaf1da",
+            "tertiary": "#6a4d00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "display-xl": [
+              "Fraunces"
+            ],
+            "price-tabular": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "DM Sans"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "display-xl-mobile": [
+              "Fraunces"
+            ],
+            "headline-md": [
+              "Fraunces"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "headline-lg": [
+              "Fraunces"
+            ],
+            "headline-lg-mobile": [
+              "Fraunces"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "body-sm": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "display-xl": [
+              "56px",
+              {
+                "lineHeight": "64px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "price-tabular": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "display-xl-mobile": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-md": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.04em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "40px",
+              {
+                "lineHeight": "48px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-inverse-surface text-inverse-on-surface min-h-screen flex flex-col antialiased selection:bg-primary-container selection:text-on-primary">
+<!-- Mobile App Container -->
+<div class="w-full max-w-md mx-auto min-h-screen flex flex-col relative pb-24">
+<!-- Top App Bar -->
+<header class="sticky top-0 z-30 bg-inverse-surface/95 backdrop-blur-sm px-5 pt-4 pb-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<button aria-label="Go back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-inverse-on-surface hover:bg-primary-container/40 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-primary truncate">Session in Progress</h1>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm shrink-0">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+        In progress
+      </span>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-5 flex flex-col gap-6">
+<!-- Customer & Service Context Pill -->
+<div class="flex justify-center pt-1">
+<div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-container/45 border border-inverse-primary/25 text-inverse-on-surface font-body-sm text-body-sm text-center">
+<span class="material-symbols-outlined text-inverse-primary" style="font-size: 16px;">person</span>
+<span>Ramesh Mishra · Physiotherapy (45 min) · Sector 5</span>
+</div>
+</div>
+<!-- Centerpiece: Elapsed Timer -->
+<section aria-label="Session Timer" class="py-5 flex flex-col items-center text-center">
+<div class="flex items-baseline justify-center gap-2">
+<span class="font-display-xl-mobile text-display-xl-mobile text-on-primary tabular-nums tracking-tight" id="timer-display" style="font-size: 64px; line-height: 72px;">28:42</span>
+<span class="font-price-tabular text-price-tabular text-inverse-primary tabular-nums">/ 45:00</span>
+</div>
+<div class="mt-3 inline-flex items-center gap-1.5 text-inverse-primary/90 font-body-sm text-body-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">lock_clock</span>
+<span>Background-safe · Timer continues if locked</span>
+</div>
+</section>
+<!-- Service Checklist & Notes Card -->
+<section class="bg-surface-container-lowest text-on-surface rounded-xl border border-outline-variant p-6 flex flex-col gap-6">
+<!-- Checklist Header -->
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Service Checklist</h2>
+<span class="font-label-sm text-label-sm text-primary bg-surface-container px-2.5 py-1 rounded-full tabular-nums" id="checklist-progress">2 / 4</span>
+</div>
+<!-- 4 Checkable Items -->
+<div class="flex flex-col divide-y divide-outline-variant/60">
+<label class="flex items-center gap-3.5 py-3.5 first:pt-0 cursor-pointer group">
+<input checked="" class="checklist-item w-5 h-5 rounded border-outline-variant text-primary-container focus:ring-primary-container focus:ring-2 cursor-pointer" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors">Joint &amp; pain assessment</span>
+</label>
+<label class="flex items-center gap-3.5 py-3.5 cursor-pointer group">
+<input checked="" class="checklist-item w-5 h-5 rounded border-outline-variant text-primary-container focus:ring-primary-container focus:ring-2 cursor-pointer" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors">Manual therapy &amp; release</span>
+</label>
+<label class="flex items-center gap-3.5 py-3.5 cursor-pointer group">
+<input class="checklist-item w-5 h-5 rounded border-outline-variant text-primary-container focus:ring-primary-container focus:ring-2 cursor-pointer" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors">Guided mobility drills</span>
+</label>
+<label class="flex items-center gap-3.5 py-3.5 last:pb-0 cursor-pointer group">
+<input class="checklist-item w-5 h-5 rounded border-outline-variant text-primary-container focus:ring-primary-container focus:ring-2 cursor-pointer" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors">Home exercise plan</span>
+</label>
+</div>
+<!-- Quick Session Notes -->
+<div class="flex flex-col gap-2 pt-1">
+<label class="font-label-lg text-label-lg text-on-surface" for="session-notes">Session Notes</label>
+<input class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container" id="session-notes" placeholder="Add mobility observations or next-visit focus..." type="text"/>
+</div>
+<!-- Add Photo Button -->
+<button class="w-full py-3 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-2 active:scale-[0.98] transition-all" type="button">
+<span class="material-symbols-outlined text-primary" style="font-size: 20px;">photo_camera</span>
+<span>Add Photo</span>
+</button>
+</section>
+</main>
+<!-- Bottom Sticky Thumb-Reach Primary Action -->
+<div class="fixed bottom-0 left-0 right-0 z-40 bg-inverse-surface/95 backdrop-blur-sm border-t border-inverse-primary/15 px-5 py-3">
+<div class="max-w-md mx-auto">
+<button class="w-full h-14 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 active:scale-[0.98] transition-all" type="button">
+<span>Complete Session →</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+    // Live elapsed timer starting at 28:42
+    (function () {
+      let totalSeconds = 28 * 60 + 42;
+      const display = document.getElementById('timer-display');
+      if (display) {
+        setInterval(() => {
+          totalSeconds += 1;
+          const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+          const secs = String(totalSeconds % 60).padStart(2, '0');
+          display.textContent = `${mins}:${secs}`;
+        }, 1000);
+      }
+
+      // Checklist counter
+      const checkboxes = document.querySelectorAll('.checklist-item');
+      const progress = document.getElementById('checklist-progress');
+      const updateProgress = () => {
+        const checkedCount = document.querySelectorAll('.checklist-item:checked').length;
+        if (progress) {
+          progress.textContent = `${checkedCount} / ${checkboxes.length}`;
+        }
+      };
+      checkboxes.forEach(cb => cb.addEventListener('change', updateProgress));
+    })();
+  </script>
+</body></html>
