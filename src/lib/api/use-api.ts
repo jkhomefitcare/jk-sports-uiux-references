@@ -48,6 +48,22 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[] = []): UseA
     void run();
   }, [run]);
 
+  // Refetch after any successful mutation (jk:data-changed), debounced.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onDataChanged = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void run(), 250);
+    };
+    window.addEventListener("jk:data-changed", onDataChanged);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("jk:data-changed", onDataChanged);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run]);
+
   return { data, loading, error, refresh: run };
 }
 

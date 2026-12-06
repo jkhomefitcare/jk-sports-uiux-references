@@ -2,12 +2,13 @@ import { createBooking, getBookingDto } from "@/db/repo";
 import { db } from "@/db/index";
 import { bookings as bookingsTable } from "@/db/schema";
 import { createBookingSchema } from "@/lib/validation";
-import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
 /* POST /api/bookings — create a booking (public) */
 export async function POST(request: Request) {
+  if (!rateLimit(`bookings:${clientIp(request)}`)) return err("rate_limited", "Too many requests — try again in a minute", 429);
   const body = await readJson(request);
   const parsed = createBookingSchema.safeParse(body);
   if (!parsed.success) {

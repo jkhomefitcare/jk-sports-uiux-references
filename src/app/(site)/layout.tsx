@@ -29,7 +29,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Sports &amp; Wellness</div>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
                 +91 98765 43200<br />
-                care@jksportswellness.in
+                hello@jksportswellness.in
               </p>
             </div>
             <div>

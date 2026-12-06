@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { dataMode, placeOrder } from "@/lib/api";
 
 type Product = {
   name: string;
@@ -110,6 +111,11 @@ export default function StoreClient() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [bagCount, setBagCount] = useState(0);
+  const [bagList, setBagList] = useState<{ id: string; qty: number }[]>([]);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [coName, setCoName] = useState("");
+  const [coPhone, setCoPhone] = useState("");
+  const [coBusy, setCoBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -118,9 +124,35 @@ export default function StoreClient() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
   const addToBag = (name: string) => {
+    const id = slugify(name);
+    setBagList((list) => {
+      const existing = list.find((i) => i.id === id);
+      return existing ? list.map((i) => (i.id === id ? { ...i, qty: i.qty + 1 } : i)) : [...list, { id, qty: 1 }];
+    });
     setBagCount((c) => c + 1);
     setToast(`${name} added to your bag`);
+  };
+
+  const submitOrder = async () => {
+    setCoBusy(true);
+    try {
+      if (dataMode() === "http") {
+        await placeOrder({ name: coName, phone: coPhone, items: bagList, paymentMethod: "none" });
+      }
+      setToast("Order placed — our team will call to confirm delivery / pickup.");
+      setBagList([]);
+      setBagCount(0);
+      setCheckoutOpen(false);
+      setCoName("");
+      setCoPhone("");
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "Could not place order");
+    } finally {
+      setCoBusy(false);
+    }
   };
 
   const visible = useMemo(() => {
@@ -329,6 +361,52 @@ export default function StoreClient() {
           </div>
         </div>
       </section>
+
+      {/* Bag / Checkout */}
+      {bagCount > 0 && !checkoutOpen && (
+        <button
+          type="button"
+          onClick={() => setCheckoutOpen(true)}
+          className="fixed bottom-6 left-6 z-50 inline-flex items-center gap-2 rounded-full bg-primary-container px-5 py-3 font-label-lg text-label-lg text-on-primary shadow-lg transition-all duration-200 hover:bg-primary active:scale-[0.98]"
+        >
+          <span className="material-symbols-outlined text-[20px]">shopping_bag</span>
+          Bag ({bagCount}) · Checkout
+        </button>
+      )}
+      {checkoutOpen && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-on-surface/50 backdrop-blur-sm sm:items-center" onClick={() => setCheckoutOpen(false)}>
+          <div className="w-full max-w-md rounded-t-2xl bg-surface p-6 shadow-2xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-headline-sm text-headline-sm text-on-surface">Checkout</h3>
+              <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setCheckoutOpen(false)} aria-label="Close">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <ul className="mb-5 max-h-48 space-y-2 overflow-auto">
+              {bagList.map((i) => (
+                <li key={i.id} className="flex items-center justify-between rounded-lg bg-surface-container-low px-3 py-2 font-body-sm text-body-sm text-on-surface">
+                  <span className="truncate">{i.id.replace(/-/g, " ")}</span>
+                  <span className="tabular-nums">× {i.qty}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="space-y-3">
+              <input className="input" placeholder="Your name" value={coName} onChange={(e) => setCoName(e.target.value)} aria-label="Name" />
+              <input className="input" type="tel" inputMode="numeric" placeholder="Mobile number" value={coPhone} onChange={(e) => setCoPhone(e.target.value)} aria-label="Mobile number" />
+              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                Same-day delivery (before 2 PM) or free studio pickup — our team will confirm by phone.
+              </p>
+              <button
+                onClick={submitOrder}
+                disabled={coName.trim().length < 2 || coPhone.replace(/\D/g, "").length < 10 || coBusy}
+                className="w-full rounded-lg bg-primary-container px-4 py-3 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary disabled:opacity-45"
+              >
+                {coBusy ? "Placing order…" : "Place order"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notification for Add to Bag */}
       {toast && (

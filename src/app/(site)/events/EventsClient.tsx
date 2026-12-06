@@ -1,8 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { EVENTS } from "@/lib/data";
+import { fmtDate, inr } from "@/lib/utils";
 
 type EventCard = {
   category: "workshop" | "run" | "past";
@@ -29,6 +33,7 @@ const FILTERS = [
 ];
 
 export default function EventsClient() {
+  const router = useRouter();
   const [filter, setFilter] = useState("all");
   const [toast, setToast] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -48,51 +53,20 @@ export default function EventsClient() {
     e.currentTarget.reset();
   };
 
-  const events: EventCard[] = [
-    {
-      category: "workshop",
-      typeLabel: "Workshop",
-      typeClass: "bg-surface-container text-primary",
-      statusLabel: "Open - 8 spots",
-      statusClass: "bg-primary-fixed text-on-primary-fixed",
-      title: "Desk-to-Trail Spine & Hip Mobility",
-      body: "Undo hours of seated posture with targeted thoracic rotation, hip flexor lengthening, and ankle stability drills for weekend trails.",
-      meta: "Sat, 22 Mar • 7:30 AM",
-      action: { label: "Register", run: () => openReserveToast("Desk-to-Trail Spine & Hip Mobility") },
+  const events: EventCard[] = EVENTS.map((e) => ({
+    category: e.type === "Fitness Run" ? "run" : "workshop",
+    typeLabel: e.type,
+    typeClass: e.type === "Fitness Run" ? "bg-secondary-fixed text-on-secondary-fixed" : "bg-surface-container text-primary",
+    statusLabel: e.date >= "2026-12-07" ? "Open" : "Past",
+    statusClass: e.date >= "2026-12-07" ? "bg-primary-fixed text-on-primary-fixed" : "bg-surface-container-lowest text-on-surface-variant border border-outline-variant",
+    title: e.name,
+    body: (e.description ?? "").slice(0, 150),
+    meta: `${fmtDate(e.date)} • ${e.venue}`,
+    action: {
+      label: e.fee > 0 ? `Register · ₹${e.fee}` : "Join free",
+      run: () => router.push(`/events/${e.id}`),
     },
-    {
-      category: "run",
-      typeLabel: "Community Run",
-      typeClass: "bg-secondary-fixed text-on-secondary-fixed",
-      statusLabel: "Free Entry",
-      statusClass: "bg-surface-container-low text-primary",
-      title: "Ispat Park 5K Social Pace Run",
-      body: "A conversational-pace morning loop around Ispat Park followed by group stretching and warm herbal hydration.",
-      meta: "Sun, 23 Mar • 6:00 AM",
-      action: { label: "Join Run", run: () => openReserveToast("Ispat Park 5K Social Pace Run") },
-    },
-    {
-      category: "workshop",
-      typeLabel: "Workshop",
-      typeClass: "bg-surface-container text-primary",
-      statusLabel: "4 spots left",
-      statusClass: "bg-tertiary-fixed text-on-tertiary-fixed",
-      title: "Breathwork for Athletic Stamina",
-      body: "Learn nasal breathing mechanics, CO2 tolerance, and down-regulation techniques to improve endurance and recovery.",
-      meta: "Sat, 29 Mar • 8:00 AM",
-      action: { label: "Register", run: () => openReserveToast("Breathwork for Athletic Stamina") },
-    },
-    {
-      category: "past",
-      typeLabel: "Past Highlight",
-      typeClass: "bg-surface-container-high text-on-surface-variant",
-      statusLabel: "42 attended",
-      statusClass: "bg-surface-container-lowest text-on-surface-variant border border-outline-variant",
-      title: "Junior Athletics Injury Prevention",
-      body: "Movement screening and landing-mechanics clinic hosted for Rourkela’s young track and football athletes.",
-      meta: "Feb 2025",
-    },
-  ];
+  }));
 
   const visible = events.filter((e) => {
     if (filter === "all") return e.category !== "past";
@@ -217,14 +191,13 @@ export default function EventsClient() {
                     ₹299 <span className="font-body-sm text-body-sm text-on-surface-variant font-normal">incl. hydration &amp; recovery kit</span>
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openReserveToast("Rourkela Half-Marathon Recovery Camp")}
+                <Link
+                  href="/events/e1"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
                 >
                   <span>Reserve Spot</span>
                   <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                </button>
+                </Link>
               </div>
             </div>
           </div>

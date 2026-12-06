@@ -257,7 +257,7 @@ export const EVENTS: EventItem[] = [
     highlights: ["Timing chip", "Hydration points", "Finisher medal", "On-site physio"],
   },
   {
-    id: "e3", name: "Sports Injury Prevention Workshop", type: "Workshop", fee: 499, date: "2026-12-06", deadline: "2026-12-03",
+    id: "e3", name: "Sports Injury Prevention Workshop", type: "Workshop", fee: 499, date: "2026-12-19", deadline: "2026-12-16",
     venue: "JK Centre, Rourkela", max: 40, base: 29, image: img(13538710),
     description: "A hands-on workshop for athletes, parents and coaches — warm-up science, taping basics, early injury signs and return-to-play guidance with our physiotherapists.",
     categories: ["Athlete", "Coach", "Parent"],

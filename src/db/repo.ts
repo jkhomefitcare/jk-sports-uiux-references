@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { db } from "./index";
 import {
   activity as activityTable,
@@ -33,6 +33,19 @@ const fromTs = (n: number | null | undefined) => (n ? new Date(n) : null);
 const RUB = (paise: number) => paise / 100;
 const PAISE = (rupees: number) => Math.round(rupees * 100);
 const normPhone = (p: string) => "+91 " + p.replace(/\D/g, "").slice(-10);
+
+/* ---------------------------------- OTP ---------------------------------- */
+
+const OTP_TTL_MS = 30 * 60 * 1000;
+
+export function hashOtp(otp: string): string {
+  return createHash("sha256").update(otp).digest("hex");
+}
+
+/** Legacy plaintext values are accepted; new bookings store a hash. */
+export function otpMatches(b: { otpHash: string | null }, otp: string): boolean {
+  return b.otpHash === otp || b.otpHash === hashOtp(otp);
+}
 
 /* ---------------------------------- services ---------------------------------- */
 
@@ -129,10 +142,11 @@ export async function createBooking(input: {
     painAreas: input.painAreas ?? [],
     source: "website",
     status: "new",
-    otpHash: String(1000 + Math.floor(Math.random() * 8999)),
+    otpHash: hashOtp(String(1000 + Math.floor(Math.random() * 8999))),
+    otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
     visitToken: randomUUID(),
     planSteps: [],
-    paymentStatus: input.payOnline ? "paid" : "pending",
+    paymentStatus: "pending",
     paymentMethod: input.payOnline ? "online" : "none",
   }).returning();
 
@@ -150,7 +164,8 @@ export async function getBookingByNoOrId(id: string) {
 }
 
 /** Public/consumer booking DTO: nested timeline, payment, report, review + slug refs. */
-export async function getBookingDto(bookingNo: string) {
+export async function getBookingDto(bookingNo: string, opts: { includeSensitive?: boolean } = {}) {
+  const includeSensitive = opts.includeSensitive ?? true;
   const b = await getBookingByNoOrId(bookingNo);
   if (!b) return null;
 
@@ -169,8 +184,8 @@ export async function getBookingDto(bookingNo: string) {
     customerId: b.customerId ?? undefined,
     customerName: b.customerName,
     customerPhone: b.customerPhone,
-    address: b.address,
-    area: b.area,
+    address: includeSensitive ? b.address : undefined,
+    area: includeSensitive ? b.area : b.area,
     mode: b.mode,
     date: b.date,
     time: b.time.slice(0, 5),
@@ -180,8 +195,8 @@ export async function getBookingDto(bookingNo: string) {
     couponCode: b.couponCode ?? undefined,
     therapistPref: b.therapistPref,
     sameDay: b.sameDay,
-    notes: b.notes ?? "",
-    painAreas: b.painAreas ?? [],
+    notes: includeSensitive ? (b.notes ?? "") : "",
+    painAreas: includeSensitive ? (b.painAreas ?? []) : [],
     source: b.source,
     status: b.status,
     trainerId: trainerRows[0]?.code ?? b.trainerId ?? undefined,
@@ -190,14 +205,14 @@ export async function getBookingDto(bookingNo: string) {
     startedAt: b.startedAt ? b.startedAt.toISOString() : undefined,
     completedAt: b.completedAt ? b.completedAt.toISOString() : undefined,
     departedAt: b.departedAt ? b.departedAt.toISOString() : undefined,
-    report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
+    report: includeSensitive ? (b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined) : undefined,
     review: rv
       ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: rv.createdAt ? rv.createdAt.toISOString() : undefined }
       : undefined,
     paymentStatus: b.paymentStatus,
     paymentMethod: b.paymentMethod,
     plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
-    visitToken: b.visitToken ?? undefined,
+    visitToken: includeSensitive ? (b.visitToken ?? undefined) : undefined,
     timeline: timelines.map((t) => ({ at: t.at ? t.at.toISOString() : undefined, label: t.label })),
   };
 }
@@ -246,7 +261,8 @@ export async function assignTrainer(id: string, trainerId: string) {
 
 export async function markArrived(id: string, otp: string): Promise<boolean> {
   const b = await getBookingByNoOrId(id);
-  if (!b || b.otpHash !== otp) return false;
+  if (!b || !otpMatches(b, otp)) return false;
+  if (b.otpExpiresAt && new Date(b.otpExpiresAt).getTime() < Date.now()) return false;
   await updateBooking(b.id, { status: "arrived", arrivedAt: new Date() });
   await addTimeline(b.id, "Trainer arrived (OTP verified)", "trainer");
   return true;
@@ -263,7 +279,7 @@ export async function startService(id: string) {
 
 export async function completeService(id: string, input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi" }): Promise<boolean> {
   const b = await getBookingByNoOrId(id);
-  if (!b || b.otpHash !== input.otp) return false;
+  if (!b || !otpMatches(b, input.otp)) return false;
   const patch: Record<string, unknown> = {
     status: "completed",
     completedAt: new Date(),

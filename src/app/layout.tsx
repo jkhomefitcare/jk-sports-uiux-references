@@ -6,7 +6,8 @@ import { Toaster } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "JK Sports & Wellness — Rourkela | Massage, Physio, Sports Training",
-  description: "Interactive prototype of the JK Sports & Wellness platform: website, owner CRM and trainer app.",
+  description: "Verified sports massage, physiotherapy and personal training at home, hospital or JK Centre in Rourkela.",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

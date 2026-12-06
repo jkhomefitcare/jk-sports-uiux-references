@@ -1,10 +1,11 @@
 import { createTrainerApplication } from "@/db/repo";
-import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
 /* POST /api/trainers/apply — public self-service onboarding */
 export async function POST(request: Request) {
+  if (!rateLimit(`trainer-apply:${clientIp(request)}`, 10)) return err("rate_limited", "Too many requests — try again in a minute", 429);
   const body = await readJson(request);
   const b = (body ?? {}) as Record<string, unknown>;
   const required = ["name", "email", "phone", "password", "role", "specialties", "services", "exp", "languages", "areas", "bio", "gender"];

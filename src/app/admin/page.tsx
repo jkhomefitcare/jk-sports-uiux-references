@@ -28,8 +28,12 @@ export default function AdminDashboard() {
   const paidToday = s.bookings.filter((b) => b.payment.status === "paid" && b.date === today).reduce((a, b) => a + bookingTotal(b), 0);
   const evToday = s.registrations.filter((r) => now && now - r.createdAt < 86400000).reduce((a, r) => a + r.amount, 0);
   const ordToday = s.orders.filter((o) => now && now - o.createdAt < 86400000).reduce((a, o) => a + o.total, 0);
-  const todayRev = paidToday + evToday + ordToday + 3600;
-  const hist = [4200, 5100, 3800, 6200, 5700, 7100];
+  const todayRev = paidToday + evToday + ordToday;
+  // revenue histogram: actual daily paid totals for the last 6 completed days
+  const hist = Array.from({ length: 6 }, (_, i) => {
+    const day = ymd(new Date((now || Date.now()) - (6 - i) * 86400000));
+    return s.bookings.filter((b) => b.payment.status === "paid" && b.date === day).reduce((a, b) => a + bookingTotal(b), 0);
+  });
   const bars = [...hist, todayRev];
   const max = Math.max(...bars) * 1.15;
   const labels = Array.from({ length: 7 }, (_, i) => new Date((now || Date.now()) - (6 - i) * 86400000).toLocaleDateString("en-IN", { weekday: "short" }));
@@ -53,7 +57,7 @@ export default function AdminDashboard() {
         <Metric icon={<span className="material-symbols-outlined text-[18px]">timelapse</span>} label="Active services" value={live.length} hint="On site right now" tone={live.length ? "live" : "default"} />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">badge</span>} label="Trainers available" value={`${available}/${TRAINERS.length}`} hint="Ready to assign" />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">groups</span>} label="Total customers" value={s.customers.length} hint="In your CRM" />
-        <Metric icon={<span className="material-symbols-outlined text-[18px]">task_alt</span>} label="Completed services" value={completed + 126} hint="All time" />
+        <Metric icon={<span className="material-symbols-outlined text-[18px]">task_alt</span>} label="Completed services" value={completed} hint="All time" />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">account_balance_wallet</span>} label="Pending payments" value={inr(pendingAmt)} hint="Unpaid after service" tone={pendingAmt ? "alert" : "default"} />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">error</span>} label="Open complaints" value={openComp} hint="Need resolution" tone={openComp ? "alert" : "default"} />
       </div>

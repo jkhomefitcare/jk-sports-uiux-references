@@ -174,7 +174,7 @@ export default function TrainersPage() {
       <section className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
         <div className="flex items-center justify-between border-b border-outline-variant px-6 py-4">
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Specialist Directory</h2>
-          <span className="font-label-sm text-label-sm text-on-surface-variant">Showing {rows.length} of {TRAINERS.length} specialists</span>
+          <span className="font-label-sm text-label-sm text-on-surface-variant">Showing {rows.length} of {TRAINERS.length + s.trainers.filter((x) => x.status === "approved").length} specialists</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">

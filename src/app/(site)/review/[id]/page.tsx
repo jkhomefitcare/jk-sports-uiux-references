@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Avatar, StarInput, toast } from "@/components/ui";
 import { IconCheck, IconMail } from "@/components/icons";
-import { fileComplaint } from "@/lib/api";
-import { submitReview } from "@/lib/api";
+import { dataMode, fileComplaint, httpGet, submitReview } from "@/lib/api";
+import type { Booking } from "@/lib/api";
 import { getTrainer, serviceOf, useDemo } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +15,8 @@ const CATEGORIES = ["Late arrival", "Trainer behaviour", "Service quality", "Bil
 function Inner() {
   const { id } = useParams<{ id: string }>();
   const sp = useSearchParams();
-  const s = useDemo();
-  const b = s.bookings.find((x) => x.id === id);
+  const [b, setB] = useState<Booking | null>(null);
+  const [busyLoad, setBusyLoad] = useState(true);
   const [tab, setTab] = useState<"review" | "complaint">(sp.get("tab") === "complaint" ? "complaint" : "review");
   const [rating, setRating] = useState(0);
   const [pun, setPun] = useState(5);
@@ -28,10 +28,32 @@ function Inner() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<"" | "review" | "complaint">("");
 
-  if (!s.ready) return <div className="p-20 text-center text-sage-600">Loading…</div>;
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        if (dataMode() === "http") {
+          const dto = await httpGet<Booking>(`/api/bookings/${encodeURIComponent(id)}`);
+          if (alive) setB(dto);
+        } else {
+          const { useDemo } = await import("@/lib/store");
+          const s = useDemo();
+          const demoBooking = s.bookings.find((x) => x.id === id) ?? null;
+          if (alive) setB(demoBooking as Booking | null);
+        }
+      } catch {
+        if (alive) setB(null);
+      } finally {
+        if (alive) setBusyLoad(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [id]);
+
+  if (busyLoad) return <div className="p-20 text-center text-sage-600">Loading…</div>;
   if (!b) return <div className="p-20 text-center text-sage-600">Booking not found.</div>;
   const tr = getTrainer(b.trainerId);
-  const sv = serviceOf(b.service);
+  const sv = serviceOf(b.serviceId) ?? { name: "Service" };
 
   if (done || (b.review && tab === "review")) {
     return (
@@ -116,7 +138,7 @@ function Inner() {
               onClick={async () => {
                 setBusy(true);
                 try {
-                  await fileComplaint({ bookingId: b.id, name: b.name, phone: b.phone, category: cat, text: ctext });
+                  await fileComplaint({ bookingId: b.id, name: b.customerName, phone: b.customerPhone, category: cat, text: ctext });
                   setDone("complaint");
                 } catch (e) {
                   toast(e instanceof Error ? e.message : "Could not send complaint");

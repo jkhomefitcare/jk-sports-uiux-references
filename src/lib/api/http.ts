@@ -70,6 +70,11 @@ export async function http<T>(
       throw new ApiError(code, res.status, message, payload);
     }
 
+    // Mutations invalidate any cached data — notify subscribers to refetch.
+    if (method !== "GET" && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("jk:data-changed"));
+    }
+
     return payload as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;

@@ -50,7 +50,33 @@ export function unpackError(e: unknown) {
   const message = e instanceof Error ? e.message : "Unexpected error";
   const code = STATUS_BY_CODE[message] ? message : "internal_error";
   const status = STATUS_BY_CODE[message] ?? 500;
-  return err(code, message, status);
+  // Never echo internal driver/stack details to clients.
+  const safeMessage = code === "internal_error" ? "Something went wrong. Please try again." : message;
+  return err(code, safeMessage, status);
+}
+
+/* ------------------------------------------------------------------ */
+/* Simple in-memory rate limiting (per-process)                       */
+/* ------------------------------------------------------------------ */
+
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX = 30;
+const buckets = new Map<string, number[]>();
+
+export function rateLimit(key: string, max = RATE_MAX, windowMs = RATE_WINDOW_MS): boolean {
+  const now = Date.now();
+  const recent = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) {
+    buckets.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  buckets.set(key, recent);
+  return true;
+}
+
+export function clientIp(request: Request): string {
+  return request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown";
 }
 
 /* ------------------------------------------------------------------ */

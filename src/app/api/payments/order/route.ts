@@ -1,19 +1,9 @@
-import { err, ok, readJson } from "@/lib/api-server";
+import { err } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
-/* POST /api/payments/order — demo Razorpay order stub.
-   Real deployment: call Razorpay Orders API server-side (docs/07). */
-export async function POST(request: Request) {
-  const body = (await readJson(request)) as { bookingNo?: string; amountPaise?: number } | null;
-  if (!body?.bookingNo || typeof body.amountPaise !== "number") {
-    return err("validation_error", "bookingNo and amountPaise required");
-  }
-  return ok({
-    razorpayOrderId: `rzp_order_${body.bookingNo}`,
-    keyId: "rzp_test_demo",
-    amountPaise: body.amountPaise,
-    currency: "INR",
-    prefill: { name: "", contact: "" },
-  });
+/* POST /api/payments/order — online payment gateway is not yet configured.
+   Returns 501 so clients never assume a charge was created. */
+export async function POST() {
+  return err("not_implemented", "Online payment gateway is not configured yet — pay at the visit (cash / UPI).", 501);
 }
