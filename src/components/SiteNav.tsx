@@ -1,6 +1,5 @@
 "use client";
 
-import { Show, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -44,12 +43,7 @@ export default function SiteNav() {
             <span className="material-symbols-outlined text-[20px]">chat</span>
           </a>
           <Suspense fallback={null}>
-            <Show when="signed-out">
-              <Link href="/sign-in" className="hidden text-sm font-medium text-on-surface-variant hover:text-primary sm:block">Sign in</Link>
-            </Show>
-            <Show when="signed-in">
-              <UserButton />
-            </Show>
+            <Link href="/login" className="hidden text-sm font-medium text-on-surface-variant hover:text-primary sm:block">Sign in</Link>
           </Suspense>
           <Link href="/book" className="inline-flex items-center justify-center rounded-full bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-all duration-200 hover:bg-primary active:scale-[0.98]">
             Book a session
@@ -66,9 +60,7 @@ export default function SiteNav() {
               {l.label}
             </Link>
           ))}
-          <Show when="signed-out">
-            <Link href="/sign-in" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 font-body-md text-body-md text-on-surface hover:bg-surface-container-low">Sign in</Link>
-          </Show>
+          <Link href="/login" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 font-body-md text-body-md text-on-surface hover:bg-surface-container-low">Sign in</Link>
         </nav>
       )}
     </header>
