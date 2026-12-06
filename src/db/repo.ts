@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { db } from "./index";
 import {
@@ -347,6 +347,61 @@ export async function updateBookingPlan(id: string, steps: { title: string; deta
   await updateBooking(b.id, { planSteps: steps });
   await addTimeline(b.id, `Session plan updated · ${steps.length} steps`, "owner");
   return true;
+}
+
+/* ---------------------------------- live sessions board ---------------------------------- */
+
+export interface LiveSessionRow {
+  id: string;
+  bookingNo: string;
+  customerName: string;
+  serviceId: string;
+  trainerId: string | null;
+  startedAt: Date | null;
+  arrivedAt: Date | null;
+  plan: { title: string; detail?: string }[];
+  stepsDone: number;
+}
+
+/** All bookings currently in service, with counted completed plan steps. */
+export async function getLiveSessions(): Promise<LiveSessionRow[]> {
+  const rows = await db
+    .select()
+    .from(bookingsTable)
+    .where(eq(bookingsTable.status, "in_service"))
+    .orderBy(asc(bookingsTable.startedAt));
+  if (!rows.length) return [];
+
+  const ids = rows.map((b) => b.id);
+  const [evs, allServices, allTrainers] = await Promise.all([
+    db
+      .select({ bookingId: sessionEventsTable.bookingId })
+      .from(sessionEventsTable)
+      .where(
+        and(
+          inArray(sessionEventsTable.bookingId, ids),
+          eq(sessionEventsTable.kind, "step_completed")
+        )
+      ),
+    db.select().from(servicesTable),
+    db.select().from(trainersTable),
+  ]);
+  const serviceByUuid = new Map(allServices.map((s) => [s.id, s.slug]));
+  const trainerByUuid = new Map(allTrainers.map((t) => [t.id, t.code]));
+  const counts = new Map<string, number>();
+  for (const e of evs) counts.set(e.bookingId, (counts.get(e.bookingId) ?? 0) + 1);
+
+  return rows.map((b) => ({
+    id: b.id,
+    bookingNo: b.bookingNo,
+    customerName: b.customerName,
+    serviceId: serviceByUuid.get(b.serviceId) ?? b.serviceId,
+    trainerId: b.trainerId ? trainerByUuid.get(b.trainerId) ?? b.trainerId : null,
+    startedAt: b.startedAt,
+    arrivedAt: b.arrivedAt,
+    plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+    stepsDone: counts.get(b.id) ?? 0,
+  }));
 }
 
 export async function submitReview(bookingId: string, r: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string }) {

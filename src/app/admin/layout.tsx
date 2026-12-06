@@ -36,11 +36,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const newCount = s.bookings.filter((b) => b.status === "new").length;
   const liveCount = s.bookings.filter((b) => ["arrived", "in_service", "completed"].includes(b.status)).length;
+  const inServiceCount = s.bookings.filter((b) => b.status === "in_service").length;
   const openComplaints = s.complaints.filter((c) => c.status !== "resolved" && c.status !== "closed").length;
   const newOrders = s.orders.filter((o) => o.status === "new").length;
 
   const NAV: { href: string; label: string; icon: string; badge?: number; errorBadge?: boolean }[] = [
     { href: "/admin", label: "Overview", icon: "dashboard" },
+    { href: "/admin/sessions", label: "Live Sessions", icon: "sensors", badge: inServiceCount },
     { href: "/admin/bookings", label: "Bookings", icon: "event_note", badge: newCount },
     { href: "/admin/live", label: "Schedule", icon: "calendar_month", badge: liveCount },
     { href: "/admin/customers", label: "Customers", icon: "person" },

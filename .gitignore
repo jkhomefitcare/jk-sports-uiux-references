@@ -39,3 +39,6 @@ graphify-out/
 .claude-flow/data/
 .claude-flow/logs/
 .claude-flow/sessions/
+
+.vercel
+.env*
