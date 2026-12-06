@@ -4,14 +4,15 @@ import { useState } from "react";
 import { useAdminData } from "@/lib/api";
 import { getTrainer, serviceOf } from "@/lib/store";
 import { cn, fmtDate, inr } from "@/lib/utils";
+import { TRAINERS } from "@/lib/data";
 
 const SHARE = 0.6;
 
 export default function Earnings() {
   const s = useAdminData();
   const [period, setPeriod] = useState<"week" | "month">("week");
-  const t = getTrainer(s.activeTrainerId)!;
-  const done = s.bookings.filter((b) => b.trainerId === t.id && b.status === "departed");
+  const t = getTrainer(s.activeTrainerId) ?? TRAINERS[0];
+  const done = s.bookings.filter((b) => b.trainerId === t.id && b.status === "departed" && b.service && b.payment);
   const earned = (b: (typeof done)[number]) => Math.round((b.price - b.discount) * SHARE);
 
   const weekTotal = done.reduce((a, b) => a + earned(b), 0);
@@ -112,7 +113,7 @@ export default function Earnings() {
               {done.map((b) => (
                 <article key={b.id} className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3.5">
                   <div className="min-w-0">
-                    <h3 className="truncate font-label-lg text-label-lg text-on-surface">{serviceOf(b.service).name} ({b.duration}m)</h3>
+                    <h3 className="truncate font-label-lg text-label-lg text-on-surface">{(serviceOf(b.service) ?? { name: "Service" }).name} ({b.duration}m)</h3>
                     <p className="mt-0.5 truncate font-body-sm text-body-sm text-on-surface-variant">{b.name} · {fmtDate(b.date)}</p>
                     <p className="mt-1 font-label-sm text-label-sm tabular-nums text-outline">{inr(b.price - b.discount)} billed</p>
                   </div>

@@ -1,5 +1,5 @@
 import { completeService } from "@/db/repo";
-import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, currentUser, unpackError } from "@/lib/api-server";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,7 @@ const completeBodySchema = z.object({
 
 /* POST /api/bookings/:id/complete — trainer completes with OTP + report */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await currentUser())) return err("unauthorized", "Login required", 401);
   const parsed = completeBodySchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid input");
   const { id } = await params;

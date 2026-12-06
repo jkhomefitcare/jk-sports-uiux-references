@@ -163,11 +163,11 @@ export default function CareTeamClient() {
               </div>
             </div>
             <div className="lg:col-span-5">
-              <div className="relative rounded-xl overflow-hidden bg-surface-container-low border border-outline-variant">
+              <div className="relative h-80 md:h-[420px] rounded-xl overflow-hidden bg-surface-container-low border border-outline-variant">
                 <Image
                   fill
                   sizes="(max-width: 1024px) 100vw, 45vw"
-                  className="h-80 md:h-[420px] object-cover"
+                  className="object-cover"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbXtSMyDO3HLpsGNBRxuYSvDm-6TCMhTTNZyFcybqeU1hNaADbzfwSW9vqsUA-5WO6_p38MV-ICbzohVzdAxubP0GPONqgs_9rPXkyuOmCAHfQcKu1GtfdCr_QUC3XsG3o-gXGdTOXXY5wX8BPJuyusn3Iq3QOCuJ_3BhaS0GBCFLe4-Tkh02AMhOFj-ZqzylwlMbigZtURLFxWgjSMsKqbYFFkwFoM4ebaKA7Czg"
                   alt="Warm editorial photograph of a multidisciplinary sports physiotherapy and wellness team in a sunlit, minimalist studio in Rourkela."
                 />
@@ -237,11 +237,11 @@ export default function CareTeamClient() {
                 className="flex flex-col justify-between bg-surface-container-lowest rounded-xl border border-outline-variant p-6 transition-all duration-200 hover:shadow-md"
               >
                 <div>
-                  <div className="relative mb-5 rounded-lg overflow-hidden bg-surface-container-low">
+                  <div className="relative mb-5 h-64 rounded-lg overflow-hidden bg-surface-container-low">
                     <Image
                       fill
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      className="h-64 object-cover"
+                      className="object-cover"
                       src={person.img}
                       alt={person.alt}
                     />

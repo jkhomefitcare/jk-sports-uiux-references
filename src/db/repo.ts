@@ -733,7 +733,6 @@ export async function buildAdminState() {
         source: b.source,
         status: b.status,
         trainerId: trainerByUuid.get(b.trainerId ?? "") ?? b.trainerId ?? undefined,
-        otp: b.otpHash ?? "",
         createdAt: ts(b.createdAt) ?? now(),
         timeline: tl.map((t) => ({ at: ts(t.at) ?? now(), label: t.label })),
         arrivedAt: ts(b.arrivedAt),
@@ -742,7 +741,6 @@ export async function buildAdminState() {
         departedAt: ts(b.departedAt),
         report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
         plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
-        visitToken: b.visitToken ?? undefined,
         review: rv
           ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
           : undefined,

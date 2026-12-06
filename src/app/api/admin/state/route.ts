@@ -1,11 +1,11 @@
 import { buildAdminState } from "@/db/repo";
-import { err, ok, currentUser } from "@/lib/api-server";
+import { err, ok, requireOwner } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
-/* GET /api/admin/state — full operational state (owner or trainer surfaces) */
+/* GET /api/admin/state — full operational state (owner only) */
 export async function GET() {
-  if (!(await currentUser())) return err("unauthorized", "Login required", 401);
+  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
   try {
     return ok(await buildAdminState());
   } catch {

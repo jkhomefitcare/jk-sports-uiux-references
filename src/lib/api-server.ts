@@ -161,11 +161,8 @@ export function loginUser(email: string, password: string): SessionUser | null {
   if (email.toLowerCase() === OWNER_EMAIL.toLowerCase() && password === OWNER_PASSWORD) {
     return { role: "owner", name: "Jay" };
   }
-  // Trainer login (demo): any trainer email matches the trainer code pattern.
-  const m = email.toLowerCase().match(/^trainer(.+)@/);
-  if (m?.[1]) {
-    return { role: "trainer", name: "Trainer", trainerId: `t${m[1]}` };
-  }
+  // No implicit trainer login. Trainers must authenticate through the DB
+  // (loginUserFromDb) — no password-less bypass.
   return null;
 }
 
