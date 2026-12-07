@@ -1,40 +1,55 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import QrScanner from "qr-scanner";
 import { cn } from "@/lib/utils";
 
 export default function ScanQrOverlay({ onScan, onClose }: { onScan: (token: string) => void; onClose: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const scannerRef = useRef<QrScanner | null>(null);
+  const scannerRef = useRef<{ stop: () => void; destroy: () => void } | null>(null);
   const [camError, setCamError] = useState<string | null>(null);
   const [manual, setManual] = useState("");
 
   useEffect(() => {
     if (!videoRef.current) return;
-    const scanner = new QrScanner(
-      videoRef.current,
-      (result) => {
-        scanner.stop();
-        scannerRef.current = null;
-        onScan(result.data);
-      },
-      { highlightScanRegion: true, returnDetailedScanResult: true }
-    );
-    scannerRef.current = scanner;
-    scanner
-      .start()
-      .then(() => setCamError(null))
-      .catch(() => setCamError("Camera unavailable — enter the code manually."));
+    let disposed = false;
+    let scanner: { stop: () => void; destroy: () => void } | null = null;
+    void import("qr-scanner").then(({ default: QrScanner }) => {
+      if (disposed || !videoRef.current) return;
+      scanner = new QrScanner(
+        videoRef.current,
+        (result) => {
+          scanner?.stop();
+          scannerRef.current = null;
+          onScan(result.data);
+        },
+        { highlightScanRegion: true, returnDetailedScanResult: true }
+      ) as unknown as { stop: () => void; destroy: () => void };
+      scannerRef.current = scanner;
+      (scanner as unknown as { start: () => Promise<void> }).start()
+        .then(() => setCamError(null))
+        .catch(() => setCamError("Camera unavailable — enter the code manually."));
+    });
     return () => {
-      scanner.destroy();
+      disposed = true;
+      if (scanner) (scanner as { destroy: () => void }).destroy();
       scannerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Esc closes the overlay; lock body scroll while open
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-on-surface/70 backdrop-blur-sm sm:items-center">
+    <div role="dialog" aria-modal="true" aria-label="Scan customer QR" className="fixed inset-0 z-[90] flex items-end justify-center bg-on-surface/70 backdrop-blur-sm sm:items-center">
       <div className="w-full max-w-md rounded-t-2xl bg-surface p-5 shadow-2xl sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="font-headline-sm text-headline-sm text-on-surface">Scan customer QR</h3>
