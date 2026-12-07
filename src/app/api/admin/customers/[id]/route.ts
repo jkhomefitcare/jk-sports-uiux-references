@@ -1,6 +1,6 @@
 import { db } from "@/db/index";
 import { customers as customersTable } from "@/db/schema";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError } from "@/lib/api-server";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
 
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 /* PATCH /api/admin/customers/:id — owner edits customer profile/notes */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   const { id } = await params;
   const parsed = updateCustomerSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", "Invalid customer update");

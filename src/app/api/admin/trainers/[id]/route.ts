@@ -1,11 +1,13 @@
 import { updateTrainerApplication } from "@/db/repo";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { getCurrentUserRole } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
 /* PATCH /api/admin/trainers/[id] — owner edits an approved trainer's profile */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  const role = await getCurrentUserRole();
+  if (role !== "owner") return err("unauthorized", "Owner login required", 401);
   const { id } = await params;
   const body = ((await readJson(request)) ?? {}) as Record<string, unknown>;
   const patch: {

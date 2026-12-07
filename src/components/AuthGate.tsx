@@ -1,24 +1,60 @@
 "use client";
 
 import Link from "next/link";
-import { clearSession, getSession, SessionUser } from "@/lib/auth";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
 import { toast } from "./ui";
 
-export function useSession(): SessionUser | null {
-  const [s] = useState(() => getSession());
-  return s;
-}export function AuthGate({ requiredRole, children }: { requiredRole: "owner" | "trainer"; children: React.ReactNode }) {
-  // session === undefined → still checking (server + first client render match)
-  const [session, setSession] = useState<SessionUser | null | undefined>(undefined);
+type Role = "owner" | "trainer";
+
+/**
+ * Role-based access gate using Supabase Auth.
+ *
+ * - Unauthenticated → shows "Sign in required" with a link to /sign-in
+ * - Wrong role → shows "Wrong role" with a "Switch account" button
+ * - Correct role → renders children
+ *
+ * Role is read from Supabase user_metadata.role.
+ */
+export function AuthGate({ requiredRole, children }: { requiredRole: Role; children: ReactNode }) {
+  const [session, setSession] = useState<{ user: any; role: Role | "customer" | null } | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    setSession(getSession());
-  }, []);
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 
-  if (session === undefined) {
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      const user = data.session?.user ?? null;
+      const role = (user?.user_metadata?.role as Role | "customer" | undefined) ?? "customer";
+      setSession({ user, role });
+      setLoaded(true);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const user = session?.user ?? null;
+      const role = (user?.user_metadata?.role as Role | "customer" | undefined) ?? "customer";
+      setSession({ user, role });
+      setLoaded(true);
+
+      if (event === "SIGNED_OUT") {
+        router.push("/sign-in");
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase, router]);
+
+  if (!loaded) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <div className="flex items-center gap-2 font-body-md text-body-md text-on-surface-variant">
@@ -29,7 +65,7 @@ export function useSession(): SessionUser | null {
     );
   }
 
-  if (!session) {
+  if (!session?.user) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <div className="card w-full max-w-sm p-8 text-center">
@@ -38,7 +74,7 @@ export function useSession(): SessionUser | null {
           <p className="mt-2 text-sm text-ink-secondary/80">
             {requiredRole === "owner" ? "The Owner CRM" : "The Trainer App"} is protected.
           </p>
-          <Link href={`/login?next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "/")}`} className="btn btn-primary mt-6 w-full">
+          <Link href="/sign-in" className="btn btn-primary mt-6 w-full">
             Go to sign in
           </Link>
         </div>
@@ -57,10 +93,10 @@ export function useSession(): SessionUser | null {
           </p>
           <button
             className="btn btn-ghost mt-6 w-full"
-            onClick={() => {
-              clearSession();
+            onClick={async () => {
+              await supabase.auth.signOut();
               toast("Signed out");
-              router.push("/login");
+              router.push("/sign-in");
             }}
           >
             Switch account
@@ -74,17 +110,52 @@ export function useSession(): SessionUser | null {
 }
 
 export function LogoutButton({ className = "", children }: { className?: string; children?: ReactNode }) {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
   const router = useRouter();
   return (
     <button
       className={className}
-      onClick={() => {
-        clearSession();
+      onClick={async () => {
+        await supabase.auth.signOut();
         toast("Signed out");
-        router.push("/login");
+        router.push("/sign-in");
       }}
     >
       {children ?? "Sign out"}
     </button>
   );
+}
+
+/**
+ * Hook to get the current Supabase user's role.
+ */
+export function useSupabaseRole(): Role | "customer" | null {
+  const [role, setRole] = useState<Role | "customer" | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      const user = data.session?.user ?? null;
+      const r = (user?.user_metadata?.role as Role | "customer" | undefined) ?? "customer";
+      setRole(r);
+      setLoaded(true);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const user = session?.user ?? null;
+      const r = (user?.user_metadata?.role as Role | "customer" | undefined) ?? "customer";
+      setRole(r);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [supabase]);
+
+  return loaded ? role : null;
 }

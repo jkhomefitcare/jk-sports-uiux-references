@@ -1,11 +1,11 @@
 import { checkInRegistration } from "@/db/repo";
-import { err, ok, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, requireApiRole, unpackError } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
 /* POST /api/events/registrations/:id/checkin — owner toggles check-in */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   const { id } = await params;
   try {
     const okFlag = await checkInRegistration(id);

@@ -1,5 +1,5 @@
 import { createPost, listPosts } from "@/db/repo";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError } from "@/lib/api-server";
 import { z } from "zod";
 
 const postSchema = z.object({
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 /* GET /api/admin/posts — all posts (owner) */
 export async function GET() {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   try {
     return ok(await listPosts());
   } catch (e) {
@@ -25,7 +25,7 @@ export async function GET() {
 
 /* POST /api/admin/posts — create a post */
 export async function POST(request: Request) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   const parsed = postSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid post");
   try {

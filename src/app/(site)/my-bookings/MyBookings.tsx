@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, toast } from "@/components/ui";
 import VisitQr from "@/components/VisitQr";
-import { dataMode, getBookingsByPhone } from "@/lib/api";
 import type { Booking } from "@/lib/api";
-import { MODE_LABEL } from "@/lib/data";
-import { getTrainer, serviceOf } from "@/lib/store";
+import { MODE_LABEL, serviceOf } from "@/lib/data";
+import { getTrainer } from "@/lib/store";
 import { ago, cn, fmtDate, fmtSlot, fmtTime, inr, whatsappLink } from "@/lib/utils";
 
 const digits = (p: string) => p.replace(/\D/g, "").slice(-10);
@@ -31,7 +29,7 @@ function progressOf(status: Booking["status"]): { done: number; current: number 
     case "in_service": return { done: 4, current: 4 };
     case "completed":
     case "departed": return { done: 6, current: -1 };
-    default: return { done: 0, current: -1 }; // cancelled
+    default: return { done: 0, current: -1 };
   }
 }
 
@@ -331,56 +329,189 @@ function BookingCard({ b }: { b: Booking }) {
   );
 }
 
-export default function MyBookings() {
-  const sp = useSearchParams();
-  const [phone, setPhone] = useState(sp.get("phone") ?? "");
-  const [query, setQuery] = useState(sp.get("phone") ?? "");
-  const [list, setList] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
+interface MyBookingsProps {
+  bookings: Booking[];
+  user: { id: string; email: string | null; phone: string | null; user_metadata?: Record<string, unknown> };
+  customer: { id: string; name: string; phoneE164: string; area: string; address: string; joinedAt: Date | null } | null;
+}
 
-  useEffect(() => {
-    if (digits(query).length === 10) {
-      setLoading(true);
-      setSearched(true);
-      getBookingsByPhone(query)
-        .then(setList)
-        .catch(() => setList([]))
-        .finally(() => setLoading(false));
-    } else {
-      setList([]);
-      setSearched(false);
-    }
-  }, [query]);
+export default function MyBookings({ bookings, user, customer }: MyBookingsProps) {
+  const upcoming = bookings.find((b) => ["new", "confirmed", "assigned", "arrived", "in_service"].includes(b.status));
+  const completed = bookings.filter((b) => b.status === "completed" || b.status === "departed");
+  const pending = bookings.filter((b) => b.status === "new" || b.status === "confirmed");
+  const paid = bookings.filter((b) => b.paymentStatus === "paid");
+
+  const userName = user.user_metadata?.full_name
+    ? String(user.user_metadata.full_name)
+    : customer?.name
+    ? customer.name
+    : user.email?.split("@")[0] ?? "You";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-6 py-10">
-      <h1 className="font-headline-lg text-headline-lg text-on-surface">Track my booking</h1>
-      <p className="mt-1 font-body-lg text-body-lg text-on-surface-variant">Enter the mobile number you booked with to see status, trainer details and your OTP.</p>
-
-      <div className="mt-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="flex flex-1">
-            <span className="flex items-center rounded-l-lg border border-r-0 border-outline-variant bg-surface-container-low px-3 font-body-sm text-body-sm text-on-surface-variant">+91</span>
-            <input className="input rounded-l-none" type="tel" inputMode="numeric" autoComplete="tel" aria-label="Mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile number" />
+      {/* Welcome header */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+            <span className="material-symbols-outlined text-primary text-base">location_on</span>
+            <span>{customer?.area ?? "Rourkela"}</span>
           </div>
-          <button type="button" className={PRIMARY_BTN} onClick={() => setQuery(phone)}>Find bookings</button>
+          <h1 className="font-headline-lg text-headline-lg text-on-surface">Welcome back, {userName}</h1>
         </div>
-        {dataMode() === "demo" && (
-          <p className="mt-3 font-body-sm text-body-sm text-on-surface-variant">
-            Demo shortcuts:&nbsp;
-            {[["Sneha", "98240 11001"], ["Pooja (active)", "98240 11007"], ["Rina (live session)", "98240 11005"]].map(([n, p]) => (
-              <button key={p} type="button" className="mr-2 rounded-full bg-surface-container-low px-2.5 py-1 font-medium text-on-surface-variant hover:bg-surface-container transition-colors" onClick={() => { setPhone(p); setQuery(p); }}>{n}</button>
-            ))}
-          </p>
-        )}
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/book"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors duration-200"
+          >
+            <span className="material-symbols-outlined text-lg">add_circle</span>
+            <span>Book New Session</span>
+          </Link>
+          <Link
+            href="/contact"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors duration-200"
+          >
+            <span className="material-symbols-outlined text-lg text-primary">my_location</span>
+            <span>Track Active Visit</span>
+          </Link>
+        </div>
+      </section>
 
-      <div className="mt-10 space-y-10">
-        {loading && <p className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center font-body-md text-body-md text-on-surface-variant">Loading bookings…</p>}
-        {!loading && searched && list.length === 0 && <p className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center font-body-md text-body-md text-on-surface-variant">No bookings found for this number.</p>}
-        {list.map((b) => <BookingCard key={b.id} b={b} />)}
-      </div>
+      {/* Next upcoming session */}
+      {upcoming && (
+        <section aria-labelledby="upcoming-session-heading" className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {/* Left Details */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+                  <span className="w-2 h-2 rounded-full bg-primary" />
+                  Confirmed • Home Visit
+                </span>
+                <span className="font-label-sm text-label-sm text-on-surface-variant">Next Upcoming Session</span>
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="font-headline-md text-headline-md text-on-surface" id="upcoming-session-heading">
+                  {serviceOf(upcoming.serviceId).name}
+                </h2>
+                <p className="font-body-md text-body-md text-on-surface-variant">
+                  with{" "}
+                  <span className="font-semibold text-on-surface">
+                    {getTrainer(upcoming.trainerId)?.name ?? "Your trainer"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 ml-1 text-primary font-label-sm text-label-sm">
+                    <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
+                    ID-Verified
+                  </span>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-6 pt-1 text-on-surface">
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary">schedule</span>
+                  <span className="font-body-md text-body-md tabular-nums">
+                    {fmtDate(upcoming.date)}, {fmtSlot(upcoming.time)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary">home_pin</span>
+                  <span className="font-body-md text-body-md">{upcoming.area}</span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  href={`/my-bookings/${upcoming.bookingNo}`}
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors duration-200"
+                >
+                  View Booking Details
+                </Link>
+              </div>
+            </div>
+            {/* Right Prominent 4-digit Arrival OTP Box */}
+            <div className="lg:col-span-5">
+              <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-sm text-label-sm text-on-surface-variant">Arrival Verification</span>
+                  <span className="material-symbols-outlined text-primary">shield_person</span>
+                </div>
+                <div className="bg-surface-container-lowest border border-outline-variant rounded-lg px-5 py-4 flex items-center justify-between">
+                  <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
+                  <span className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums">
+                    {upcoming.otp ? upcoming.otp.split("").join(" ") : "— — — —"}
+                  </span>
+                </div>
+                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                  Share this code with your trainer at the door to begin the session.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Quick Stats Row */}
+      <section aria-label="Recovery Summary" className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-2">
+          <div className="flex items-center justify-between text-on-surface-variant">
+            <span className="font-label-lg text-label-lg">Completed Sessions</span>
+            <span className="material-symbols-outlined text-primary">check_circle</span>
+          </div>
+          <p className="font-headline-lg text-headline-lg text-on-surface tabular-nums">{completed.length}</p>
+          <p className="font-body-sm text-body-sm text-primary">Steady recovery streak</p>
+        </div>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-2">
+          <div className="flex items-center justify-between text-on-surface-variant">
+            <span className="font-label-lg text-label-lg">Upcoming Sessions</span>
+            <span className="material-symbols-outlined text-primary">event</span>
+          </div>
+          <p className="font-headline-lg text-headline-lg text-on-surface tabular-nums">{pending.length}</p>
+          <p className="font-body-sm text-body-sm text-primary">Booked &amp; confirmed</p>
+        </div>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-2">
+          <div className="flex items-center justify-between text-on-surface-variant">
+            <span className="font-label-lg text-label-lg">Total Spent</span>
+            <span className="material-symbols-outlined text-primary">account_balance_wallet</span>
+          </div>
+          <p className="font-headline-lg text-headline-lg text-on-surface tabular-nums">
+            ₹{paid.reduce((sum, b) => sum + (b.pricePaise - (b.discountPaise ?? 0)), 0) / 100}
+          </p>
+          <p className="font-body-sm text-body-sm text-on-surface-variant">All settled via UPI</p>
+        </div>
+      </section>
+
+      {/* Recent Sessions */}
+      {bookings.length > 0 && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-12">
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline-md text-headline-md text-on-surface">Recent Sessions</h2>
+              <Link href="/book" className="font-label-lg text-label-lg text-primary hover:underline">
+                Book new session
+              </Link>
+            </div>
+            <div className="space-y-4">
+              {bookings.slice(0, 5).map((b) => (
+                <BookingCard key={b.id} b={b} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Empty state */}
+      {bookings.length === 0 && (
+        <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-16 text-center">
+          <span className="material-symbols-outlined text-[64px] text-on-surface-variant mb-4">
+            event_note
+          </span>
+          <h2 className="font-headline-md text-headline-md text-on-surface">No bookings yet</h2>
+          <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
+            You haven't booked any sessions with JK Sports & Wellness yet.
+          </p>
+          <Link href="/book" className={PRIMARY_BTN + " mt-6 inline-block"}>
+            <span className="material-symbols-outlined text-[18px]">add_circle</span>
+            <span>Book Your First Session</span>
+          </Link>
+        </section>
+      )}
     </div>
   );
 }

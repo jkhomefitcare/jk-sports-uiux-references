@@ -1,11 +1,11 @@
 import { deleteCoupon, toggleCoupon } from "@/db/repo";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
 /* PATCH /api/admin/coupons/[code] — toggle coupon active state */
 export async function PATCH(request: Request, { params }: { params: Promise<{ code: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   const { code } = await params;
   const body = (await readJson(request)) as { active?: boolean } | null;
   const active = body?.active !== false;
@@ -20,7 +20,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 
 /* DELETE /api/admin/coupons/[code] — delete a coupon */
 export async function DELETE(_request: Request, { params }: { params: Promise<{ code: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   const { code } = await params;
   try {
     await deleteCoupon(code.toUpperCase());

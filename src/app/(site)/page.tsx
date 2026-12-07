@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import HeroOffer from "@/components/HeroOffer";
 import TestimonialCarousel from "./TestimonialCarousel";
+import { getCurrentUser, getCurrentUserRole } from "@/lib/supabase-server";
 
 /* Local optimized hero imagery (WebP) */
 const HERO_IMG = "/carewell-home-physiotherapy-session.webp";
@@ -56,7 +57,9 @@ const PRODUCTS = [
 
 const AREAS = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const userRole = await getCurrentUserRole();
+
   return (
     <>
       {/* 1. Cinematic Editorial Hero */}
@@ -78,10 +81,20 @@ export default function HomePage() {
               </h1>
               <p className="max-w-xl font-body-lg text-body-lg text-inverse-on-surface/90">Wellness that comes to you. Verified professionals, transparent prices, OTP-secured visits.</p>
               <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link href="/book" className="inline-flex items-center gap-2 rounded-full bg-primary-container px-6 py-3.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
-                  <span>Book a session</span>
-                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                </Link>
+                {userRole ? (
+                  <Link
+                    href={userRole === "owner" ? "/admin" : userRole === "trainer" ? "/trainer" : "/my-bookings"}
+                    className="inline-flex items-center gap-2 rounded-full bg-primary-container px-6 py-3.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary"
+                  >
+                    <span>{userRole === "owner" ? "Owner CRM" : userRole === "trainer" ? "Trainer App" : "My Bookings"}</span>
+                    <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                  </Link>
+                ) : (
+                  <Link href="/book" className="inline-flex items-center gap-2 rounded-full bg-primary-container px-6 py-3.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
+                    <span>Book a session</span>
+                    <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                  </Link>
+                )}
                 <div className="font-body-sm text-body-sm text-inverse-on-surface/85">
                   Prefer to talk? <a className="font-semibold underline hover:text-primary-fixed" href="tel:+919876543200">+91 98765 43200</a> · <a className="font-semibold underline hover:text-primary-fixed" href="/contact">WhatsApp us</a>
                 </div>
@@ -398,12 +411,24 @@ export default function HomePage() {
         <div className="mx-auto max-w-4xl space-y-6 px-6 text-center">
           <h2 className="font-display-xl-mobile text-display-xl-mobile text-on-primary md:font-display-xl md:text-display-xl">Ready when you are.</h2>
           <div>
-            <Link href="/book" className="inline-flex items-center gap-2 rounded-full bg-primary-container px-8 py-4 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
-              <span>Book a session</span>
-              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-            </Link>
+            {userRole ? (
+              <Link
+                href={userRole === "owner" ? "/admin" : userRole === "trainer" ? "/trainer" : "/my-bookings"}
+                className="inline-flex items-center gap-2 rounded-full bg-primary-container px-8 py-4 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary"
+              >
+                <span>{userRole === "owner" ? "Owner CRM" : userRole === "trainer" ? "Trainer App" : "My Bookings"}</span>
+                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </Link>
+            ) : (
+              <Link href="/book" className="inline-flex items-center gap-2 rounded-full bg-primary-container px-8 py-4 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
+                <span>Book a session</span>
+                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </Link>
+            )}
           </div>
-          <p className="font-body-md text-body-md text-inverse-on-surface/80">No account needed. We confirm every booking personally.</p>
+          <p className="font-body-md text-body-md text-inverse-on-surface/80">
+            {userRole ? "Your dashboard is ready." : "No account needed. We confirm every booking personally."}
+          </p>
         </div>
       </section>
     </>

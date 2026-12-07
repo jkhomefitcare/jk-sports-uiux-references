@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, count, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { createHash, randomUUID } from "crypto";
 import { db } from "./index";
 import {
@@ -12,11 +12,13 @@ import {
   eventRegistrations as eventRegistrationsTable,
   events as eventsTable,
   galleryItems as galleryItemsTable,
+  likes as likesTable,
   offers as offersTable,
   orders as ordersTable,
   posts as postsTable,
   products as productsTable,
   reviews as reviewsTable,
+  serviceMode,
   services as servicesTable,
   sessionEvents as sessionEventsTable,
   trainerApplications as trainerApplicationsTable,
@@ -106,54 +108,83 @@ export async function nextBookingNo() {
   return `JK-${max + 1}`;
 }
 
+/** Retry once on unique-violation (23505) — e.g. concurrent generated codes. */
+async function runWithNewCode<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (attempt < 4 && (e as { code?: string })?.code === "23505") continue;
+      throw e;
+    }
+  }
+  throw new Error("internal_error");
+}
+
 export async function createBooking(input: {
-  serviceSlug: string; mode: "home" | "centre" | "hospital"; date: string; time: string; sameDay?: boolean;
-  therapistPref?: "any" | "male" | "female"; name: string; phone: string; address: string; area: string;
-  notes?: string; painAreas?: string[]; coupon?: string; payOnline?: boolean;
+  serviceSlug: string;
+  mode: string;
+  date: string;
+  time: string;
+  name: string;
+  phone: string;
+  address?: string;
+  area?: string;
+  therapistPref?: string;
+  sameDay?: boolean;
+  notes?: string;
+  painAreas?: string[];
+  coupon?: string;
+  payOnline?: boolean;
 }) {
   const svc = (await db.select().from(servicesTable).where(eq(servicesTable.slug, input.serviceSlug)).limit(1))[0];
   if (!svc) throw new Error("service_not_found");
-  if (!svc.modes.includes(input.mode)) throw new Error("mode_not_supported");
+  if (!(svc.modes as string[]).includes(input.mode)) throw new Error("mode_not_supported");
 
-  const customer = await getOrCreateCustomer(input);
-  const bookingNo = await nextBookingNo();
-  const disc = input.coupon && COUPONS[input.coupon.toUpperCase()]
-    ? Math.round(svc.pricePaise * COUPONS[input.coupon.toUpperCase()])
-    : 0;
+  return runWithNewCode(async () => {
+    const customer = await getOrCreateCustomer({
+      name: input.name,
+      phone: input.phone,
+      area: input.area ?? "",
+      address: input.address ?? "",
+    });
+    const bookingNo = await nextBookingNo();
+    const disc = input.coupon && COUPONS[input.coupon.toUpperCase()]
+      ? Math.round(svc.pricePaise * COUPONS[input.coupon.toUpperCase()])
+      : 0;
 
-  const [booking] = await db.insert(bookingsTable).values({
-    bookingNo,
-    serviceId: svc.id,
-    customerId: customer.id,
-    customerName: input.name,
-    customerPhone: normPhone(input.phone),
-    address: input.address,
-    area: input.area,
-    mode: input.mode,
-    date: input.date,
-    time: input.time,
-    durationMin: svc.durationMin,
-    pricePaise: svc.pricePaise,
-    discountPaise: disc,
-    couponCode: disc ? input.coupon!.toUpperCase() : null,
-    therapistPref: input.therapistPref ?? "any",
-    sameDay: input.sameDay ?? false,
-    notes: input.notes ?? "",
-    painAreas: input.painAreas ?? [],
-    source: "website",
-    status: "new",
-    otpHash: hashOtp(String(1000 + Math.floor(Math.random() * 8999))),
-    otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
-    visitToken: randomUUID(),
-    planSteps: [],
-    paymentStatus: "pending",
-    paymentMethod: input.payOnline ? "online" : "none",
-  }).returning();
-
-  await db.insert(bookingTimelineTable).values({ bookingId: booking.id, label: "Booking request received", actorRole: "customer" });
-  await db.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
-
-  return booking;
+    const [row] = await db.insert(bookingsTable).values({
+      bookingNo,
+      serviceId: svc.id,
+      customerId: customer.id,
+      customerName: input.name,
+      customerPhone: normPhone(input.phone),
+      address: input.address ?? "",
+      area: input.area ?? "",
+      mode: input.mode as "home" | "centre" | "hospital",
+      date: input.date,
+      time: input.time,
+      durationMin: svc.durationMin,
+      pricePaise: svc.pricePaise,
+      discountPaise: disc,
+      couponCode: disc ? input.coupon!.toUpperCase() : null,
+      therapistPref: (input.therapistPref ?? "any") as "any" | "male" | "female",
+      sameDay: input.sameDay ?? false,
+      notes: input.notes ?? "",
+      painAreas: input.painAreas ?? [],
+      source: "website",
+      status: "new",
+      otpHash: hashOtp(String(1000 + Math.floor(Math.random() * 8999))),
+      otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+      visitToken: randomUUID(),
+      planSteps: [],
+      paymentStatus: "pending",
+      paymentMethod: input.payOnline ? "online" : "none",
+    }).returning();
+    await db.insert(bookingTimelineTable).values({ bookingId: row.id, label: "Booking request received", actorRole: "customer" });
+    await db.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
+    return row;
+  });
 }
 
 export async function getBookingByNoOrId(id: string) {
@@ -161,6 +192,12 @@ export async function getBookingByNoOrId(id: string) {
     .where(sql`${bookingsTable.bookingNo} = ${id} OR ${bookingsTable.id}::text = ${id}`)
     .limit(1);
   return rows[0];
+}
+
+export async function getBookingsByCustomerId(customerId: string) {
+  return db.select().from(bookingsTable)
+    .where(eq(bookingsTable.customerId, customerId))
+    .orderBy(desc(bookingsTable.createdAt));
 }
 
 /** Public/consumer booking DTO: nested timeline, payment, report, review + slug refs. */
@@ -647,6 +684,7 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
 export async function updateTrainerApplication(id: string, patch: {
   name?: string; role?: string; specialties?: string[]; services?: string[];
   exp?: number; languages?: string[]; areas?: string[]; bio?: string; photo?: string;
+  supabaseUserId?: string;
 }) {
   const [app] = await db.update(trainerApplicationsTable)
     .set({
@@ -659,6 +697,7 @@ export async function updateTrainerApplication(id: string, patch: {
       areas: patch.areas,
       bio: patch.bio,
       photo: patch.photo,
+      supabaseUserId: patch.supabaseUserId ?? undefined,
     })
     .where(eq(trainerApplicationsTable.code, id))
     .returning();
@@ -687,6 +726,17 @@ export async function findApprovedTrainerByEmail(email: string, password: string
   if (!app) return null;
   if (!verifyPassword(password, app.passwordHash)) return null;
   return app;
+}
+
+/** Find an approved trainer application linked to a Supabase Auth user. */
+export async function trainerAppBySupabaseUser(userId: string) {
+  const [app] = await db.select().from(trainerApplicationsTable)
+    .where(and(
+      eq(trainerApplicationsTable.supabaseUserId, userId),
+      eq(trainerApplicationsTable.status, "approved"),
+    ))
+    .limit(1);
+  return app ?? null;
 }
 
 
@@ -981,4 +1031,68 @@ export async function toggleCoupon(code: string, active: boolean) {
 
 export async function deleteCoupon(code: string) {
   await db.delete(couponsTable).where(eq(couponsTable.code, code));
+}
+
+
+/* ---------------------------------- likes ---------------------------------- */
+
+export type LikeRow = typeof likesTable.$inferSelect;
+
+export async function toggleLike(input: {
+  visitorId: string;
+  targetType: "service" | "trainer";
+  targetId: string;
+}): Promise<{ liked: boolean; count: number }> {
+  const existing = await db.select().from(likesTable)
+    .where(and(
+      eq(likesTable.visitorId, input.visitorId),
+      eq(likesTable.targetType, input.targetType),
+      eq(likesTable.targetId, input.targetId),
+    ))
+    .limit(1);
+  if (existing[0]) {
+    await db.delete(likesTable)
+      .where(and(
+        eq(likesTable.visitorId, input.visitorId),
+        eq(likesTable.targetType, input.targetType),
+        eq(likesTable.targetId, input.targetId),
+      ));
+    return { liked: false, count: await likeCount(input.targetType, input.targetId) };
+  }
+  await db.insert(likesTable).values({
+    visitorId: input.visitorId,
+    targetType: input.targetType,
+    targetId: input.targetId,
+  });
+  return { liked: true, count: await likeCount(input.targetType, input.targetId) };
+}
+
+export async function getLikesByVisitor(visitorId: string) {
+  return db.select().from(likesTable).where(eq(likesTable.visitorId, visitorId));
+}
+
+export async function likeCount(targetType: string, targetId: string): Promise<number> {
+  const [{ count: c }] = await db.select({ count: count() }).from(likesTable)
+    .where(and(eq(likesTable.targetType, targetType), eq(likesTable.targetId, targetId)));
+  return Number(c ?? 0);
+}
+
+export async function searchCustomers(q: string) {
+  return db.select().from(customersTable)
+    .where(or(
+      ilike(customersTable.name, `%${q}%`),
+      ilike(customersTable.phoneE164, `%${q}%`),
+      ilike(customersTable.area, `%${q}%`),
+    ))
+    .limit(20);
+}
+
+export async function searchTrainers(q: string) {
+  return db.select().from(trainersTable)
+    .where(or(
+      ilike(trainersTable.name, `%${q}%`),
+      ilike(trainersTable.role, `%${q}%`),
+      ilike(trainersTable.area, `%${q}%`),
+    ))
+    .limit(20);
 }

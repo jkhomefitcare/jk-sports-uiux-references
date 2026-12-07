@@ -3,14 +3,14 @@
  * Error shape follows docs/05-api-contracts.md §10:
  *   { error: { code, message } }
  *
- * Auth: stateless signed session cookies (HMAC-SHA256). The server signs a
- * short-lived token with a server secret; no DB session rows are needed, so
- * sessions survive restarts and work across instances sharing the secret.
+ * Auth: Supabase Auth (email/password + Google OAuth). Roles come from
+ * user_metadata.role ("owner" | "trainer" | "customer"). Server-side routes
+ * read the session via getServerSupabase() → getUser().
  */
 
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { getServerSupabase } from "@/lib/supabase-server";
 
 /* ------------------------------------------------------------------ */
 /* Responses                                                          */
@@ -102,109 +102,32 @@ export function verifyPassword(password: string, stored: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* Sessions: signed cookie token                                      */
+/* Auth: Supabase session helpers                                     */
 /* ------------------------------------------------------------------ */
 
-export interface SessionUser {
-  role: "owner" | "trainer";
-  name: string;
-  trainerId?: string;
-  photo?: string;
+export type ApiSession = {
+  userId: string;
+  email: string | null;
+  role: "owner" | "trainer" | "customer";
+};
+
+/** Get the current Supabase session for API routes. Returns null when signed out. */
+export async function apiSession(): Promise<ApiSession | null> {
+  const supabase = await getServerSupabase();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return null;
+  const role = (data.user.user_metadata?.role as "owner" | "trainer" | "customer" | undefined) ?? "customer";
+  return { userId: data.user.id, email: data.user.email ?? null, role };
 }
 
-const COOKIE_NAME = "jk_session";
-const SESSION_TTL = 7 * 24 * 3600 * 1000; // 7 days
-const SESSION_SECRET = process.env.SESSION_SECRET ?? "jk-dev-secret-change-me";
-
-const b64u = (buf: Buffer) => buf.toString("base64url");
-const unb64u = (s: string) => Buffer.from(s, "base64url");
-
-interface SessionPayload extends SessionUser {
-  exp: number;
+/** Require a specific role. Returns the session or null. */
+export async function requireApiRole(role: "owner" | "trainer"): Promise<ApiSession | null> {
+  const s = await apiSession();
+  return s?.role === role ? s : null;
 }
 
-export function signSession(user: SessionUser): string {
-  const payload: SessionPayload = { ...user, exp: Date.now() + SESSION_TTL };
-  const body = b64u(Buffer.from(JSON.stringify(payload)));
-  const sig = b64u(createHmac("sha256", SESSION_SECRET).update(body).digest());
-  return `${body}.${sig}`;
-}
-
-export function readSession(token: string | undefined): SessionUser | null {
-  if (!token) return null;
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return null;
-  const expected = b64u(createHmac("sha256", SESSION_SECRET).update(body).digest());
-  if (expected.length !== sig.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) {
-    return null;
-  }
-  try {
-    const payload = JSON.parse(unb64u(body).toString("utf8")) as SessionPayload;
-    if (!payload || typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
-    if (payload.role !== "owner" && payload.role !== "trainer") return null;
-    return { role: payload.role, name: payload.name, trainerId: payload.trainerId, photo: payload.photo };
-  } catch {
-    return null;
-  }
-}
-
-export async function currentUser(): Promise<SessionUser | null> {
-  const jar = await cookies();
-  return readSession(jar.get(COOKIE_NAME)?.value);
-}
-
-export async function requireOwner(): Promise<SessionUser | null> {
-  const user = await currentUser();
-  return user?.role === "owner" ? user : null;
-}
-
-/** Attach the session cookie to a response. */
-export function withSession(response: NextResponse, user: SessionUser) {
-  response.cookies.set(COOKIE_NAME, signSession(user), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_TTL / 1000,
-  });
-  return response;
-}
-
-/** Clear the session cookie on a response. */
-export function withoutSession(response: NextResponse) {
-  response.cookies.delete(COOKIE_NAME);
-  return response;
-}
-
-/* ------------------------------------------------------------------ */
-/* Demo auth (kept for owner + trainer-pattern fallback)              */
-/* ------------------------------------------------------------------ */
-
-const OWNER_EMAIL = process.env.OWNER_EMAIL ?? "owner@jksportswellness.in";
-const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? "owner1234";
-
-export function loginUser(email: string, password: string): SessionUser | null {
-  if (email.toLowerCase() === OWNER_EMAIL.toLowerCase() && password === OWNER_PASSWORD) {
-    return { role: "owner", name: "Jay" };
-  }
-  // No implicit trainer login. Trainers must authenticate through the DB
-  // (loginUserFromDb) — no password-less bypass.
-  return null;
-}
-
-/**
- * Supabase-backed trainer login: matches an approved application by
- * email + (hashed) password.
- */
-export async function loginUserFromDb(email: string, password: string): Promise<SessionUser | null> {
-  try {
-    const { findApprovedTrainerByEmail } = await import("@/db/repo");
-    const app = await findApprovedTrainerByEmail(email, password);
-    if (app) {
-      return { role: "trainer", name: app.name, trainerId: app.code ?? undefined, photo: app.photo ?? undefined };
-    }
-  } catch {
-    /* DB unavailable → fall through to demo rules */
-  }
-  return null;
+/** Require any staff session (owner or trainer). Returns the session or null. */
+export async function requireApiStaff(): Promise<ApiSession | null> {
+  const s = await apiSession();
+  return s && s.role !== "customer" ? s : null;
 }

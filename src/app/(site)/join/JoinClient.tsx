@@ -1,12 +1,19 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui";
 import { applyAsTrainer } from "@/lib/api";
 import { AREAS } from "@/lib/data";
 import { uploadToStorage } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
 const ROLES = [
   { key: "physiotherapy", label: "Physiotherapist", services: ["physiotherapy", "rehab-program", "hospital-care"] },
@@ -18,13 +25,14 @@ const ROLES = [
 const SPECIALTIES = ["Sports rehab", "Back pain", "Post-op care", "Mobility", "Deep tissue", "Elder care", "Yoga / breathwork", "Nutrition"];
 
 export function JoinClient() {
+  const router = useRouter();
+  const [session, setSession] = useState<{ user: any; loading: boolean }>({ user: null, loading: true });
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
   const [role, setRole] = useState(ROLES[0].key);
   const [specialties, setSpecialties] = useState<string[]>(["Sports rehab"]);
   const [exp, setExp] = useState(2);
@@ -35,6 +43,22 @@ export function JoinClient() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+
+  // Load Supabase session and pre-fill from user metadata
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      const user = data.session?.user ?? null;
+      setSession({ user, loading: false });
+      if (user) {
+        setName(user.user_metadata?.full_name ?? "");
+        setEmail(user.email ?? "");
+        if (user.user_metadata?.avatar_url) setPhoto(user.user_metadata.avatar_url);
+      }
+    });
+    return () => { mounted = false; };
+  }, [supabase]);
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -47,21 +71,37 @@ export function JoinClient() {
     setPhotoName(f.name);
   };
 
-  const valid = name.trim().length > 1 && /.+@.+\..+/.test(email) && /^\d{10}$/.test(phone.replace(/\D/g, "")) && password.length >= 6 && bio.trim().length > 10;
+  const valid = name.trim().length > 1 && /.+@.+\..+/.test(email) && /^\d{10}$/.test(phone.replace(/\D/g, "")) && bio.trim().length > 10;
 
   const submit = async () => {
     if (!valid || busy) return;
+    if (!session.user) {
+      // Prompt Supabase sign-in before applying
+      router.push("/sign-in");
+      return;
+    }
     setBusy(true);
     try {
       const r = ROLES.find((x) => x.key === role)!;
       let photoUrl: string | undefined;
       if (photoFile) {
         photoUrl = await uploadToStorage(photoFile, "trainers");
+      } else if (photo && !photo.startsWith("blob:")) {
+        photoUrl = photo;
       }
       await applyAsTrainer({
-        name: name.trim(), email: email.trim(), phone: "+91 " + phone.replace(/\D/g, "").slice(-10), password,
-        role: r.label, services: r.services, specialties, exp: Number(exp), languages, areas,
-        bio: bio.trim(), gender, photo: photoUrl ?? undefined,
+        name: name.trim(),
+        email: email.trim() || session.user.email,
+        phone: "+91 " + phone.replace(/\D/g, "").slice(-10),
+        role: r.label,
+        services: r.services,
+        specialties,
+        exp: Number(exp),
+        languages,
+        areas,
+        bio: bio.trim(),
+        gender,
+        photo: photoUrl ?? undefined,
       });
       setDone(true);
     } catch {
@@ -71,6 +111,41 @@ export function JoinClient() {
     }
   };
 
+  // Session still loading
+  if (session.loading) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
+        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
+          <span className="material-symbols-outlined mx-auto text-[48px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>hourglass_empty</span>
+          <h1 className="mt-3 font-headline-md text-headline-md text-on-surface">Loading…</h1>
+        </div>
+      </div>
+    );
+  }
+
+  // Not signed in — show Supabase sign-in prompt
+  if (!session.user) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
+        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
+          <span className="material-symbols-outlined mx-auto text-[48px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>login</span>
+          <h1 className="mt-3 font-headline-md text-headline-md text-on-surface">Sign in to apply</h1>
+          <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
+            You need a JK Sports & Wellness account to submit a trainer application. Sign in, then continue here.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button className="rounded-lg bg-primary-container px-6 py-3 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary" onClick={() => router.push("/sign-in")}>
+              Sign in
+            </button>
+            <Link href="/" className="rounded-lg border border-outline-variant bg-surface-container-lowest px-6 py-3 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low">
+              ← Back to website
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (done) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
@@ -78,11 +153,13 @@ export function JoinClient() {
           <span className="material-symbols-outlined mx-auto text-[48px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>assignment_turned_in</span>
           <h1 className="mt-3 font-headline-md text-headline-md text-on-surface">Application submitted 🎉</h1>
           <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
-            Thanks, {name.split(" ")[0]}! Our owner reviews every application. Once approved, you can sign in with your email &amp; password and start taking bookings.
+            Thanks, {name.split(" ")[0]}! Our owner reviews every application. Once approved, you can sign in and start taking bookings.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link href="/" className="rounded-lg bg-primary-container px-6 py-3 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">Back to website</Link>
-            <Link href="/login" className="rounded-lg border border-outline-variant bg-surface-container-lowest px-6 py-3 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low">Sign in when approved</Link>
+            <Link href="/sign-in" className="rounded-lg border border-outline-variant bg-surface-container-lowest px-6 py-3 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low">
+              Sign in when approved
+            </Link>
           </div>
         </div>
       </div>
@@ -109,7 +186,6 @@ export function JoinClient() {
         <div className="flex flex-col items-center gap-4 sm:flex-row">
           <div className="relative shrink-0">
             {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img src={photo} alt="Profile preview" className="h-24 w-24 rounded-full border-2 border-primary-fixed object-cover" />
             ) : (
               <div className="flex h-24 w-24 items-center justify-center rounded-full bg-surface-container text-primary">
@@ -128,7 +204,7 @@ export function JoinClient() {
           </div>
         </div>
 
-        {/* name / email / phone / password */}
+        {/* name / email / phone */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <label className={label} htmlFor="j-name">Full name</label>
@@ -142,9 +218,10 @@ export function JoinClient() {
             <label className={label} htmlFor="j-email">Email</label>
             <input id="j-email" type="email" className={input} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
-          <div>
-            <label className={label} htmlFor="j-password">Password</label>
-            <input id="j-password" type="password" className={input} placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <div className="flex items-end">
+            <label className={label} htmlFor="j-supabase-email">Supabase email</label>
+            <input id="j-supabase-email" type="email" className={input} readOnly value={session.user.email ?? ""} />
+            <p className="text-[10px] text-on-surface-variant/60 mt-1">Linked to your Supabase account</p>
           </div>
         </div>
 
@@ -224,7 +301,7 @@ export function JoinClient() {
           <span className="material-symbols-outlined text-[20px]">send</span>
           {busy ? "Submitting…" : "Submit application"}
         </button>
-        {!valid && <p className="text-center font-body-sm text-body-sm text-on-surface-variant">Complete all fields (phone 10 digits, strong password, a short bio) to submit.</p>}
+        {!valid && <p className="text-center font-body-sm text-body-sm text-on-surface-variant">Complete all fields (phone 10 digits, a short bio) to submit.</p>}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { updateBookingPlan } from "@/db/repo";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError } from "@/lib/api-server";
 import { z } from "zod";
 
 const planSchema = z.object({
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /* POST /api/admin/bookings/[id]/plan — owner sets per-customer session command lines */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   const { id } = await params;
   const parsed = planSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid plan");

@@ -1,11 +1,11 @@
 import { buildAdminState } from "@/db/repo";
-import { err, ok, requireOwner } from "@/lib/api-server";
+import { err, ok, requireApiRole } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
 /* GET /api/admin/overview — dashboard metrics bundle (owner) */
 export async function GET() {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   try {
     const s = await buildAdminState();
     const now = Date.now();

@@ -1,8 +1,11 @@
-import { ok, withoutSession } from "@/lib/api-server";
+import { ok } from "@/lib/api-server";
+import { getServerSupabase } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
-/* POST /api/auth/logout — clears the session cookie */
+/* POST /api/auth/logout — sign out of Supabase Auth */
 export async function POST() {
-  return withoutSession(ok({ ok: true }));
+  const supabase = await getServerSupabase();
+  await supabase.auth.signOut();
+  return ok({ ok: true });
 }

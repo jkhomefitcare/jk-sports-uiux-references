@@ -1,5 +1,5 @@
 import { bulkCreateCoupons, createCoupon, listCoupons } from "@/db/repo";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError } from "@/lib/api-server";
 import { z } from "zod";
 
 const couponSchema = z.object({
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 /* GET /api/admin/coupons — all coupons */
 export async function GET() {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   try {
     return ok(await listCoupons());
   } catch (e) {
@@ -29,7 +29,7 @@ export async function GET() {
 
 /* POST /api/admin/coupons — create one coupon, or bulk-generate with {prefix,count} */
 export async function POST(request: Request) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
   const body = await readJson(request);
   if (body && typeof body === "object" && "prefix" in body) {
     const parsed = bulkSchema.safeParse(body);

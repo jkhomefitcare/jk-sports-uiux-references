@@ -1,5 +1,5 @@
 import { markArrived } from "@/db/repo";
-import { err, ok, readJson, currentUser, rateLimit, clientIp, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiStaff, rateLimit, clientIp, unpackError } from "@/lib/api-server";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ const arrivedBodySchema = z.object({ otp: z.string().regex(/^\d{4}$/, "OTP must 
 
 /* POST /api/bookings/:id/arrived — trainer OTP check-in */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await currentUser())) return err("unauthorized", "Login required", 401);
+  if (!(await requireApiStaff())) return err("unauthorized", "Login required", 401);
   if (!rateLimit(`arrived:${clientIp(request)}`, 10)) return err("rate_limited", "Too many attempts — try again in a minute", 429);
   const parsed = arrivedBodySchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", "OTP must be 4 digits");

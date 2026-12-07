@@ -1,28 +1,34 @@
-import { createTrainerApplication } from "@/db/repo";
+import { createTrainerApplication, updateTrainerApplication } from "@/db/repo";
 import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
+import { getCurrentUserRole, getServerSupabase } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
-/* POST /api/trainers/apply — public self-service onboarding */
+/* POST /api/trainers/apply — public self-service onboarding.
+ * Requires a Supabase Auth session (user signs up/signs in with Supabase first).
+ * Links the application to the Supabase user ID so the owner can later
+ * approve and set the Supabase role to "trainer".
+ */
 export async function POST(request: Request) {
   if (!rateLimit(`trainer-apply:${clientIp(request)}`, 10)) return err("rate_limited", "Too many requests — try again in a minute", 429);
+
+  const role = await getCurrentUserRole();
+  if (!role) return err("unauthorized", "Sign in with Supabase to apply", 401);
+
   const body = await readJson(request);
   const b = (body ?? {}) as Record<string, unknown>;
-  const required = ["name", "email", "phone", "password", "role", "specialties", "services", "exp", "languages", "areas", "bio", "gender"];
+  const required = ["name", "email", "phone", "role", "specialties", "services", "exp", "languages", "areas", "bio", "gender"];
   for (const k of required) {
     if (b[k] === undefined || b[k] === null || b[k] === "") {
       return err("validation_error", `Missing field: ${k}`);
     }
-  }
-  if (typeof b.password !== "string" || b.password.length < 6) {
-    return err("validation_error", "Password must be at least 6 characters");
   }
   try {
     const app = await createTrainerApplication({
       name: String(b.name),
       email: String(b.email),
       phone: String(b.phone),
-      password: String(b.password),
+      password: "", // Supabase handles authentication; no password stored
       role: String(b.role),
       specialties: (b.specialties as string[]) ?? [],
       services: (b.services as string[]) ?? [],
@@ -33,6 +39,13 @@ export async function POST(request: Request) {
       gender: b.gender === "f" ? "f" : "m",
       photo: typeof b.photo === "string" ? b.photo : undefined,
     });
+    // Link the Supabase user ID to the application
+    const supabase = await getServerSupabase();
+    if (!app.code) return err("internal_error", "Failed to create application", 500);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await updateTrainerApplication(app.code, { supabaseUserId: String(user.id) });
+    }
     return ok({ id: app.code, status: app.status }, 201);
   } catch (e) {
     return unpackError(e);
