@@ -56,7 +56,9 @@ export default function AuthCallback() {
             toast("Email confirmed! Welcome to JK Sports & Wellness.");
           }
 
-          router.push("/");
+          const role = (await supabase.auth.getSession()).data.session?.user?.user_metadata?.role;
+          const dest = role === "owner" ? "/admin" : role === "trainer" ? "/trainer" : "/dashboard";
+          router.push(dest);
         } catch (err: any) {
           toast("Auth error: " + err.message);
           router.push("/sign-in");

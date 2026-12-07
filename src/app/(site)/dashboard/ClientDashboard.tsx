@@ -1,0 +1,454 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { AuthGate } from "@/components/AuthGate";
+import { dataMode, getBookingsByPhone, type Booking } from "@/lib/api";
+import { EVENTS, PRODUCTS, SERVICES, TRAINERS } from "@/lib/data";
+import { cn } from "@/lib/utils";
+
+/**
+ * Demo fallback phone — used only in demo mode (NEXT_PUBLIC_DATA_MODE=demo)
+ * when the signed-in user has no phone in their Supabase metadata, so the
+ * prototype has data to render. In http mode the dashboard shows empty states
+ * until the customer links a phone.
+ */
+const DEMO_DEFAULT_PHONE = "+91 98240 11007";
+
+const inr = (paise: number) =>
+  "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+
+const fmtDate = (iso: string) => {
+  const d = new Date(iso + "T00:00:00+05:30");
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
+
+const fmtTime = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h, m);
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+};
+
+const initialsOf = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+const todayStr = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+const svcName = (id: string) => SERVICES.find((s) => s.id === id)?.name ?? id;
+
+const UPCOMING_STATUSES = ["confirmed", "assigned", "arrived", "in_service"];
+const DONE_STATUSES = ["completed", "departed"];
+
+export default function ClientDashboard({ user }: { user: { id: string; email: string | null; name: string; phone: string | null } }) {
+  const [bookings, setBookings] = useState<Booking[] | null>(null);
+  const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
+
+  const phone = user.phone || (dataMode() === "demo" ? DEMO_DEFAULT_PHONE : null);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      if (!phone) {
+        if (mounted) setBookings([]);
+        return;
+      }
+      try {
+        const rows = await getBookingsByPhone(phone);
+        if (mounted) setBookings(rows);
+      } catch {
+        if (mounted) setBookings([]);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [phone]);
+
+  const d = useMemo(() => {
+    const list = bookings ?? [];
+    const today = todayStr();
+
+    const upcoming = list
+      .filter((b) => UPCOMING_STATUSES.includes(b.status) && b.date >= today)
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+
+    const recent = list
+      .filter((b) => DONE_STATUSES.includes(b.status))
+      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
+      .slice(0, 3);
+
+    const done = list.filter((b) => DONE_STATUSES.includes(b.status)).length;
+    const total = list.filter((b) => b.status !== "cancelled").length;
+    const progressPct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    const pendingPaise = list
+      .filter((b) => b.paymentStatus === "pending")
+      .reduce((sum, b) => sum + (b.pricePaise - (b.discountPaise ?? 0)), 0);
+
+    // Care team = trainers from this customer's bookings; fall back to top-rated roster.
+    const team = (() => {
+      const ids = [...new Set(list.map((b) => b.trainerId).filter(Boolean))] as string[];
+      const fromBookings = ids
+        .map((id) => TRAINERS.find((t) => t.id === id))
+        .filter((t): t is (typeof TRAINERS)[number] => !!t);
+      if (fromBookings.length > 0) return fromBookings.slice(0, 3);
+      return [...TRAINERS]
+        .filter((t) => !t.offDuty)
+        .sort((a, b) => b.rating - a.rating)
+        .slice(0, 2);
+    })();
+
+    const gear = (() => {
+      const rec = PRODUCTS.filter((p) => p.category === "Recovery" || p.category === "Rehab").slice(0, 2);
+      return rec.length > 0 ? rec : PRODUCTS.slice(0, 2);
+    })();
+
+    const event = [...EVENTS].sort((a, b) => a.date.localeCompare(b.date)).find((e) => e.date >= today) ?? EVENTS[0];
+
+    const customerName = upcoming?.customerName ?? recent[0]?.customerName ?? user.name;
+
+    return { upcoming, recent, done, total, progressPct, pendingPaise, team, gear, event, customerName, today };
+  }, [bookings, user.name]);
+
+  if (bookings === null) {
+    return (
+      <AuthGate requiredRole="customer">
+        <div className="flex min-h-[60vh] items-center justify-center font-body-md text-body-md text-on-surface-variant">
+          <span className="material-symbols-outlined mr-2 animate-pulse">hourglass_empty</span> Loading your dashboard…
+        </div>
+      </AuthGate>
+    );
+  }
+
+  const { upcoming, recent, done, total, progressPct, pendingPaise, team, gear, event, customerName } = d;
+  const historyHref = `/my-bookings?phone=${encodeURIComponent(phone ?? "")}`;
+  const isDemo = dataMode() === "demo";
+
+  return (
+    <AuthGate requiredRole="customer">
+      <div className="mx-auto w-full max-w-7xl px-6 py-10">
+        {/* demo note (demo mode only) */}
+        {isDemo && (
+          <p className="mb-6 rounded-lg bg-surface-container-low px-4 py-2 font-body-sm text-body-sm text-on-surface-variant">
+            Demo preview · showing bookings for <span className="font-semibold text-on-surface">{phone}</span>
+          </p>
+        )}
+
+        <div className="space-y-8">
+          {/* 1. Welcome header */}
+          <section className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+                <span className="material-symbols-outlined text-base text-primary">location_on</span>
+                <span>Rourkela · {upcoming?.area ?? "Your neighbourhood"}</span>
+              </div>
+              <h1 className="font-headline-lg text-headline-lg text-on-surface">Welcome back, {customerName.split(" ")[0]}</h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/book"
+                className="inline-flex items-center gap-2 rounded-full bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary"
+              >
+                <span className="material-symbols-outlined text-lg">add_circle</span>
+                <span>Book New Session</span>
+              </Link>
+              <Link
+                href={historyHref}
+                className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors duration-200 hover:bg-surface-container-low"
+              >
+                <span className="material-symbols-outlined text-lg text-primary">my_location</span>
+                <span>Track Active Visit</span>
+              </Link>
+            </div>
+          </section>
+
+          {/* 2. Next upcoming session (hero card) */}
+          <section aria-labelledby="upcoming-session-heading">
+            {upcoming ? (
+              <div className="grid grid-cols-1 items-center gap-8 rounded-xl border border-outline-variant bg-surface-container-lowest p-6 md:p-8 lg:grid-cols-12">
+                <div className="space-y-5 lg:col-span-7">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-fixed px-3 py-1 font-label-sm text-label-sm text-on-primary-fixed-variant">
+                      <span className="h-2 w-2 rounded-full bg-primary" />
+                      {upcoming.status === "confirmed" || upcoming.status === "assigned" ? "Confirmed" : "In progress"} · {upcoming.mode === "home" ? "Home Visit" : upcoming.mode === "centre" ? "At JK Centre" : "Hospital Visit"}
+                    </span>
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">Next Upcoming Session</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h2 className="font-headline-md text-headline-md text-on-surface" id="upcoming-session-heading">
+                      {svcName(upcoming.serviceId)}
+                    </h2>
+                    {upcoming.trainerId && (
+                      <p className="font-body-md text-body-md text-on-surface-variant">
+                        with <span className="font-semibold text-on-surface">{TRAINERS.find((t) => t.id === upcoming.trainerId)?.name ?? "Your therapist"}</span>
+                        <span className="ml-1 inline-flex items-center gap-1 font-label-sm text-label-sm text-primary">
+                          <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
+                          ID-Verified
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-6 pt-1 text-on-surface">
+                    <div className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-primary">schedule</span>
+                      <span className="font-body-md text-body-md tabular-nums">
+                        {upcoming.date === d.today ? "Today" : fmtDate(upcoming.date)}, {fmtTime(upcoming.time)} –{" "}
+                        {fmtTime(
+                          (() => {
+                            const [h, m] = upcoming.time.split(":").map(Number);
+                            const end = new Date();
+                            end.setHours(h, m + upcoming.durationMin);
+                            return `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`;
+                          })()
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-primary">home_pin</span>
+                      <span className="font-body-md text-body-md">{upcoming.area}, Rourkela</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <Link
+                      href={historyHref}
+                      className="inline-flex items-center justify-center rounded-lg bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary"
+                    >
+                      View Booking Details
+                    </Link>
+                    <Link
+                      href="/book"
+                      className="inline-flex items-center justify-center rounded-lg border border-outline-variant bg-transparent px-5 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors duration-200 hover:bg-surface-container-low"
+                    >
+                      Reschedule
+                    </Link>
+                  </div>
+                </div>
+
+                {upcoming.otp && (
+                  <div className="lg:col-span-5">
+                    <div className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-6">
+                      <div className="flex items-center justify-between">
+                        <span className="font-label-sm text-label-sm text-on-surface-variant">Arrival Verification</span>
+                        <span className="material-symbols-outlined text-primary">shield_person</span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-4">
+                        <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
+                        <span className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums">{upcoming.otp}</span>
+                      </div>
+                      <p className="font-body-sm text-body-sm text-on-surface-variant">
+                        Share this code with your therapist at your door to begin the session.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
+                <p className="text-4xl">📅</p>
+                <h2 className="mt-3 font-headline-md text-headline-md text-on-surface">No upcoming session</h2>
+                <p className="mx-auto mt-2 max-w-sm font-body-md text-body-md text-on-surface-variant">
+                  You don&apos;t have any confirmed sessions. Book one and it will appear here.
+                </p>
+                <Link href="/book" className="mt-6 inline-flex items-center justify-center rounded-full bg-primary-container px-6 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
+                  Book a session
+                </Link>
+              </div>
+            )}
+          </section>
+
+          {/* 3. Quick stats row */}
+          <section aria-label="Recovery Summary" className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="space-y-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div className="flex items-center justify-between text-on-surface-variant">
+                <span className="font-label-lg text-label-lg">Completed Sessions</span>
+                <span className="material-symbols-outlined text-primary">check_circle</span>
+              </div>
+              <p className="font-headline-lg text-headline-lg tabular-nums text-on-surface">{done}</p>
+              <p className="font-body-sm text-body-sm text-primary">{done >= 3 ? "Steady recovery streak" : done > 0 ? "Great start — keep going" : "No completed sessions yet"}</p>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div className="flex items-center justify-between text-on-surface-variant">
+                <span className="font-label-lg text-label-lg">Recovery Progress</span>
+                <span className="material-symbols-outlined text-primary">physical_therapy</span>
+              </div>
+              <p className="pt-1 font-headline-sm text-headline-sm text-on-surface">
+                {done} of {total} sessions completed
+              </p>
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-container">
+                <div className="h-full rounded-full bg-primary-container" style={{ width: `${progressPct}%` }} />
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div className="flex items-center justify-between text-on-surface-variant">
+                <span className="font-label-lg text-label-lg">Pending Payments</span>
+                <span className="material-symbols-outlined text-primary">account_balance_wallet</span>
+              </div>
+              <p className="font-headline-lg text-headline-lg tabular-nums text-on-surface">{inr(pendingPaise)}</p>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">{pendingPaise === 0 ? "All settled via UPI" : "Due after your next session"}</p>
+            </div>
+          </section>
+
+          {/* 4. Two-column main content */}
+          <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+            {/* Left: recent sessions & recovery notes */}
+            <div className="space-y-5 lg:col-span-8">
+              <div className="flex items-center justify-between">
+                <h2 className="font-headline-md text-headline-md text-on-surface">Recent Sessions &amp; Recovery Notes</h2>
+                <Link href={historyHref} className="font-label-lg text-label-lg text-primary hover:underline">View all history</Link>
+              </div>
+
+              {recent.length === 0 ? (
+                <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
+                  <p className="text-3xl">🧘</p>
+                  <p className="mt-2 font-body-md text-body-md text-on-surface-variant">Completed sessions and physio notes will appear here.</p>
+                  <Link href="/book" className="mt-4 inline-flex items-center justify-center rounded-lg bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
+                    Book first session
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {recent.map((b, i) => {
+                    const noteId = `notes-${b.id}`;
+                    const open = openNotes[noteId] ?? i === 0;
+                    const trainer = b.trainerId ? TRAINERS.find((t) => t.id === b.trainerId) : undefined;
+                    return (
+                      <article key={b.id} className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                          <div>
+                            <h3 className="font-headline-sm text-headline-sm text-on-surface">{svcName(b.serviceId)}</h3>
+                            <p className="font-body-sm text-body-sm text-on-surface-variant">
+                              {trainer?.name ?? b.customerName} · <span className="tabular-nums">{fmtDate(b.date)}, {fmtTime(b.time)}</span>
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center self-start rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 font-label-sm text-label-sm tabular-nums text-on-surface sm:self-auto">
+                            {b.status === "completed" || b.status === "departed" ? "Completed" : b.status} · {" "}
+                            {b.paymentStatus === "paid" ? `Paid ${inr(b.pricePaise - (b.discountPaise ?? 0))}` : "Payment due"}
+                          </span>
+                        </div>
+
+                        {b.report?.notes && (
+                          <div className="space-y-1.5 rounded-lg bg-surface-container-low p-4">
+                            <div className="flex items-center justify-between">
+                              <span className="font-label-sm text-label-sm text-primary">Physio Notes</span>
+                              <button
+                                className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary"
+                                type="button"
+                                onClick={() => setOpenNotes((prev) => ({ ...prev, [noteId]: !open }))}
+                              >
+                                {open ? "Hide notes" : "Show notes"}
+                              </button>
+                            </div>
+                            <p className={cn("font-body-sm text-body-sm text-on-surface", !open && "hidden")}>{b.report.notes}</p>
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          <Link href={historyHref} className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors duration-200 hover:bg-surface-container-low">
+                            <span className="material-symbols-outlined text-base">description</span>
+                            <span>View Report</span>
+                          </Link>
+                          <Link href="/book" className="inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
+                            <span>Book Again</span>
+                          </Link>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right sidebar */}
+            <aside className="space-y-6 lg:col-span-4">
+              {/* Your care team */}
+              <div className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface">Your Care Team</h3>
+                <div className="divide-y divide-outline-variant">
+                  {team.map((t) => (
+                    <div key={t.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="flex h-11 w-11 items-center justify-center rounded-full border border-outline-variant font-label-sm text-label-sm text-on-primary"
+                          style={{ backgroundColor: t.color }}
+                        >
+                          {initialsOf(t.name)}
+                        </span>
+                        <div>
+                          <p className="font-label-lg text-label-lg text-on-surface">{t.name}</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">{t.role}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <a aria-label={`Message ${t.name}`} href="/contact" className="rounded-lg border border-outline-variant p-2 text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary">
+                          <span className="material-symbols-outlined text-lg">chat</span>
+                        </a>
+                        <Link href="/book" className="rounded-lg bg-surface-container-low px-3 py-1.5 font-label-sm text-label-sm text-primary transition-colors hover:bg-primary-fixed">
+                          Rebook
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Recommended recovery gear */}
+              <div className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface">Recommended Recovery Gear</h3>
+                <div className="space-y-3">
+                  {gear.map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface-container-low p-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-lg border border-outline-variant text-2xl" style={{ backgroundColor: p.tint }}>
+                          {p.emoji}
+                        </span>
+                        <div>
+                          <p className="font-label-lg text-label-lg text-on-surface">{p.name}</p>
+                          <p className="font-body-sm text-body-sm tabular-nums text-on-surface-variant">{inr(p.price * 100)}</p>
+                        </div>
+                      </div>
+                      <Link href="/store" className="font-label-sm text-label-sm text-primary hover:underline">View in Store</Link>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Upcoming community event */}
+              {event && (
+                <div className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center rounded-full bg-tertiary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-tertiary-fixed-variant">
+                      Community Event
+                    </span>
+                    <span className="font-label-sm text-label-sm tabular-nums text-on-surface-variant">{fmtDate(event.date)}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface">{event.name}</h3>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">
+                      {event.description}
+                    </p>
+                  </div>
+                  <Link href="/events" className="inline-flex w-full items-center justify-center rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
+                    Reserve Spot
+                  </Link>
+                </div>
+              )}
+            </aside>
+          </section>
+        </div>
+      </div>
+    </AuthGate>
+  );
+}

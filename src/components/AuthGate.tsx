@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { toast } from "./ui";
 
-type Role = "owner" | "trainer";
+type Role = "owner" | "trainer" | "customer";
 
 /**
  * Role-based access gate using Supabase Auth.
  *
  * - Unauthenticated → shows "Sign in required" with a link to /sign-in
  * - Wrong role → shows "Wrong role" with a "Switch account" button
+ * - requiredRole === "customer" → any signed-in user passes (this is the
+ *   default role when user_metadata.role is absent)
  * - Correct role → renders children
  *
  * Role is read from Supabase user_metadata.role.
@@ -72,7 +74,12 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
           <p className="text-4xl">🔒</p>
           <h1 className="font-display mt-3 text-2xl font-semibold text-ink">Sign in required</h1>
           <p className="mt-2 text-sm text-ink-secondary/80">
-            {requiredRole === "owner" ? "The Owner CRM" : "The Trainer App"} is protected.
+            {requiredRole === "owner"
+              ? "The Owner CRM"
+              : requiredRole === "trainer"
+                ? "The Trainer App"
+                : "Your client dashboard"}{" "}
+            is protected.
           </p>
           <Link href="/sign-in" className="btn btn-primary mt-6 w-full">
             Go to sign in
@@ -80,6 +87,11 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
         </div>
       </div>
     );
+  }
+
+  // Customer gate: any signed-in user is allowed.
+  if (requiredRole === "customer") {
+    return <>{children}</>;
   }
 
   if (session.role !== requiredRole) {
@@ -132,7 +144,7 @@ export function LogoutButton({ className = "", children }: { className?: string;
 /**
  * Hook to get the current Supabase user's role.
  */
-export function useSupabaseRole(): Role | "customer" | null {
+export function useSupabaseRole(): Role | null {
   const [role, setRole] = useState<Role | "customer" | null>(null);
   const [loaded, setLoaded] = useState(false);
   const supabase = createClient(

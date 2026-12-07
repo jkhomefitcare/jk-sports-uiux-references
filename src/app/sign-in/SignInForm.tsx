@@ -25,7 +25,9 @@ export default function SignInForm() {
       return;
     }
     toast("Signed in");
-    window.location.href = "/";
+    const role = (await supabase.auth.getSession()).data.session?.user?.user_metadata?.role;
+    const dest = role === "owner" ? "/admin" : role === "trainer" ? "/trainer" : "/dashboard";
+    window.location.href = dest;
   };
 
   const signInWithGoogle = async () => {

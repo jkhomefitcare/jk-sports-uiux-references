@@ -59,6 +59,13 @@ export default async function proxy(request: NextRequest) {
     if (denied) return denied;
   }
 
+  // Customer dashboard: any signed-in user (owner/trainer/customer)
+  if (path.startsWith("/dashboard")) {
+    if (!user) {
+      return NextResponse.redirect(new URL("/sign-in", request.url));
+    }
+  }
+
   return response;
 }
 

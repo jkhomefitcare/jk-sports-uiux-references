@@ -1,6 +1,4 @@
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/supabase-server";
 import { db } from "@/db/index";
 import { customers as customersTable, bookings as bookingsTable, services as servicesTable } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
@@ -8,14 +6,10 @@ import MyBookings from "./MyBookings";
 
 export const metadata: Metadata = { title: "My Bookings — JK Sports & Wellness" };
 
-export default async function MyBookingsPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/sign-in");
-
-  const rawPhone = user.phone ?? "";
-
-  // Normalize phone to E164 if present
-  const e164 = rawPhone ? "+91" + rawPhone.replace(/\D/g, "").slice(-10) : "";
+export default async function MyBookingsPage({ searchParams }: { searchParams: { phone?: string } }) {
+  const rawPhone = searchParams?.phone ?? "";
+  const digits = rawPhone.replace(/\D/g, "").slice(-10);
+  const e164 = digits.length === 10 ? `+91${digits}` : "";
 
   // The customers table is keyed by phone (E164) — no email column, so match on phone only.
   let customerRecord = null;
@@ -89,10 +83,10 @@ export default async function MyBookingsPage() {
     <MyBookings
       bookings={bookings}
       user={{
-        id: user.id,
-        email: user.email ?? null,
-        phone: user.phone ?? null,
-        user_metadata: user.user_metadata ?? {},
+        id: customerRecord?.id ?? "",
+        email: null,
+        phone: e164 || null,
+        user_metadata: {},
       }}
       customer={
         customerRecord

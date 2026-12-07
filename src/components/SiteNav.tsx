@@ -65,10 +65,10 @@ export default function SiteNav() {
 
   // Role-based dashboard link
   const dashboardLink =
-    session?.role === "owner" ? "/admin" : session?.role === "trainer" ? "/trainer" : "/my-bookings";
+    session?.role === "owner" ? "/admin" : session?.role === "trainer" ? "/trainer" : "/dashboard";
 
   const dashboardLabel =
-    session?.role === "owner" ? "Owner CRM" : session?.role === "trainer" ? "Trainer App" : "My Bookings";
+    session?.role === "owner" ? "Owner CRM" : session?.role === "trainer" ? "Trainer App" : "Dashboard";
 
   return (
     <header className="sticky top-0 z-50 w-full bg-surface">
