@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { LikeButton } from "@/components/LikeButton";
 import { useMemo, useState } from "react";
 
 type Specialist = {
@@ -250,9 +251,9 @@ export default function CareTeamClient() {
                       <span>{person.rating}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="w-2 h-2 rounded-full bg-secondary"></span>
-                    <span className="font-label-sm text-label-sm text-secondary">{person.role}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 mb-2"><span className="w-2 h-2 rounded-full bg-secondary"></span><span className="font-label-sm text-label-sm text-secondary">{person.role}</span></div>
+                    <LikeButton targetType="trainer" targetId={person.name} compact />
                   </div>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1">{person.name}</h3>
                   <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">{person.credentials}</p>

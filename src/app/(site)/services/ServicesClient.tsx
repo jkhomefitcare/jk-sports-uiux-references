@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LikeButton } from "@/components/LikeButton";
 import { useMemo, useState } from "react";
 
 type ServiceCard = {
@@ -248,12 +249,9 @@ export default function ServicesClient() {
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
-                    <div className="flex flex-wrap gap-1.5 mb-3">
-                      {s.modes.map((mode) => (
-                        <span key={mode} className="bg-surface-container-low text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-full">
-                          {mode}
-                        </span>
-                      ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1.5 mb-3">{s.modes.map((mode) => (<span key={mode} className="bg-surface-container-low text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-full">{mode}</span>))}</div>
+                      <LikeButton targetType="service" targetId={s.name} compact />
                     </div>
                     <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1.5">{s.name}</h3>
                     <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5 mb-4">

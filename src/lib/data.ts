@@ -158,6 +158,10 @@ export const SERVICES: Service[] = [
   },
 ];
 
+export function serviceOf(id: string): Service {
+  return SERVICES.find((s) => s.id === id) ?? SERVICES[0];
+}
+
 export interface Trainer {
   id: string;
   name: string;
