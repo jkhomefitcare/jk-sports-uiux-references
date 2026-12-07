@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import { resolveRole } from "@/lib/roles";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui";
 
@@ -30,14 +31,14 @@ export default function AuthCallback() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) {
-        go(session.user.user_metadata?.role as string | undefined);
+        go(resolveRole({ email: session.user.email, role: session.user.user_metadata?.role }));
       }
     });
 
     // Session may already exist (or be set right after code exchange).
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) {
-        go(data.session.user.user_metadata?.role as string | undefined);
+        go(resolveRole({ email: data.session.user.email, role: data.session.user.user_metadata?.role }));
       }
     });
 

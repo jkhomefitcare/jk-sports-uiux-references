@@ -5,6 +5,7 @@
 
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { resolveRole } from "@/lib/roles";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -34,9 +35,9 @@ export async function getCurrentUser() {
   return data.user;
 }
 
-/** Get the current user's role from user_metadata, defaulting to "customer". */
+/** Get the current user's role (metadata-based, with admin-email fallback). */
 export async function getCurrentUserRole(): Promise<"owner" | "trainer" | "customer" | null> {
   const user = await getCurrentUser();
   if (!user) return null;
-  return (user.user_metadata?.role as "owner" | "trainer" | "customer" | undefined) ?? "customer";
+  return resolveRole({ email: user.email, role: user.user_metadata?.role });
 }

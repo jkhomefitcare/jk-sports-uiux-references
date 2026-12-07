@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createBrowserClient } from "@supabase/ssr";
+import { resolveRole } from "@/lib/roles";
 import { toast } from "@/components/ui";
 
 const supabase = createBrowserClient(
@@ -25,7 +26,8 @@ export default function SignInForm() {
       return;
     }
     toast("Signed in");
-    const role = (await supabase.auth.getSession()).data.session?.user?.user_metadata?.role;
+    const s = (await supabase.auth.getSession()).data.session;
+    const role = resolveRole({ email: s?.user?.email, role: s?.user?.user_metadata?.role });
     const dest = role === "owner" ? "/admin" : role === "trainer" ? "/trainer" : "/dashboard";
     window.location.href = dest;
   };

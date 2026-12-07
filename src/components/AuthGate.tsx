@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import { resolveRole } from "@/lib/roles";
 import { toast } from "./ui";
 
 type Role = "owner" | "trainer" | "customer";
@@ -34,14 +35,14 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
       const user = data.session?.user ?? null;
-      const role = (user?.user_metadata?.role as Role | "customer" | undefined) ?? "customer";
+      const role = resolveRole({ email: user?.email, role: user?.user_metadata?.role });
       setSession({ user, role });
       setLoaded(true);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user ?? null;
-      const role = (user?.user_metadata?.role as Role | "customer" | undefined) ?? "customer";
+      const role = resolveRole({ email: user?.email, role: user?.user_metadata?.role });
       setSession({ user, role });
       setLoaded(true);
 
@@ -155,14 +156,14 @@ export function useSupabaseRole(): Role | null {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       const user = data.session?.user ?? null;
-      const r = (user?.user_metadata?.role as Role | "customer" | undefined) ?? "customer";
+      const r = resolveRole({ email: user?.email, role: user?.user_metadata?.role });
       setRole(r);
       setLoaded(true);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user ?? null;
-      const r = (user?.user_metadata?.role as Role | "customer" | undefined) ?? "customer";
+      const r = resolveRole({ email: user?.email, role: user?.user_metadata?.role });
       setRole(r);
     });
 

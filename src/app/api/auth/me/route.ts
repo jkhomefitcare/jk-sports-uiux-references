@@ -1,4 +1,5 @@
 import { err, ok } from "@/lib/api-server";
+import { resolveRole } from "@/lib/roles";
 import { getServerSupabase } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ export async function GET() {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return err("unauthorized", "Not logged in", 401);
 
-  const role = (data.user.user_metadata?.role as "owner" | "trainer" | "customer" | undefined) ?? "customer";
+  const role = resolveRole({ email: data.user.email, role: data.user.user_metadata?.role });
   return ok({
     role,
     name: data.user.user_metadata?.full_name ?? null,

@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveRole } from "@/lib/roles";
 
 export default async function proxy(request: NextRequest) {
   let response = NextResponse.next({
@@ -37,7 +38,7 @@ export default async function proxy(request: NextRequest) {
       }
       return NextResponse.redirect(new URL("/sign-in", request.url));
     }
-    const actualRole = (user.user_metadata?.role as string) ?? "customer";
+    const actualRole = resolveRole({ email: user.email, role: user.user_metadata?.role });
     if (actualRole !== role) {
       if (isApi) {
         return NextResponse.json({ error: { code: "forbidden", message: "Forbidden" } }, { status: 403 });

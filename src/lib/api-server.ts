@@ -11,6 +11,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { getServerSupabase } from "@/lib/supabase-server";
+import { resolveRole } from "@/lib/roles";
 
 /* ------------------------------------------------------------------ */
 /* Responses                                                          */
@@ -116,7 +117,7 @@ export async function apiSession(): Promise<ApiSession | null> {
   const supabase = await getServerSupabase();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
-  const role = (data.user.user_metadata?.role as "owner" | "trainer" | "customer" | undefined) ?? "customer";
+  const role = resolveRole({ email: data.user.email, role: data.user.user_metadata?.role });
   return { userId: data.user.id, email: data.user.email ?? null, role };
 }
 

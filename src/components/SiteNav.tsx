@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import { resolveRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -31,14 +32,14 @@ export default function SiteNav() {
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
       const user = data.session?.user ?? null;
-      const role = user?.user_metadata?.role ?? null;
+      const role = user ? resolveRole({ email: user.email, role: user.user_metadata?.role }) : null;
       setSession({ user, role });
       setLoaded(true);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, sess) => {
       const user = sess?.user ?? null;
-      const role = user?.user_metadata?.role ?? null;
+      const role = user ? resolveRole({ email: user.email, role: user.user_metadata?.role }) : null;
       setSession({ user, role });
       setLoaded(true);
 
