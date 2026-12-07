@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import HeroOffer from "@/components/HeroOffer";
+import Reveal from "@/components/Reveal";
 import TestimonialCarousel from "./TestimonialCarousel";
 import { getCurrentUser, getCurrentUserRole } from "@/lib/supabase-server";
 
@@ -63,7 +64,8 @@ export default async function HomePage() {
   return (
     <>
       {/* 1. Cinematic Editorial Hero */}
-      <section className="relative w-full overflow-hidden bg-inverse-surface">        <div className="relative flex min-h-[680px] items-center lg:min-h-[760px]">
+      <section className="relative w-full overflow-hidden bg-inverse-surface">
+        <div className="relative flex min-h-[calc(100svh-140px)] items-center lg:min-h-[760px]">
           <Image
             fill
             priority
@@ -73,8 +75,8 @@ export default async function HomePage() {
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-inverse-surface/85 lg:w-[50%] lg:bg-inverse-surface/90" />
-          <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-16 lg:grid-cols-12 lg:py-24">
-            <div className="space-y-6 text-inverse-on-surface lg:col-span-6">
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:py-24">
+            <Reveal className="space-y-6 text-inverse-on-surface lg:col-span-6">
               <p className="font-label-sm text-label-sm uppercase tracking-widest text-primary-fixed">Home · Hospital · JK Centre — Rourkela</p>
               <h1 className="font-display-xl-mobile text-display-xl-mobile text-on-primary md:font-display-xl md:text-display-xl">
                 Care that <span className="italic text-secondary-fixed-dim">comes to you.</span>
@@ -112,7 +114,7 @@ export default async function HomePage() {
                   </span>
                 ))}
               </div>
-            </div>
+            </Reveal>
             <div className="flex flex-col gap-4 lg:col-span-6 lg:items-end">
               <div className="flex w-full max-w-sm items-center justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface">
                 <div>
@@ -133,7 +135,7 @@ export default async function HomePage() {
                       ))}
                     </div>
                   </div>
-                  <p className="font-body-sm text-body-sm italic text-on-surface">"Punctual, gentle, and genuinely attentive."</p>
+                  <p className="font-body-sm text-body-sm italic text-on-surface">“Punctual, gentle, and genuinely attentive.”</p>
                   <div className="flex items-center justify-between border-t border-outline-variant/60 pt-2 font-label-sm text-label-sm text-on-surface-variant">
                     <span>Verified Review</span>
                     <span className="font-bold tabular-nums text-primary">4.8 / 5</span>
@@ -163,16 +165,16 @@ export default async function HomePage() {
       <HeroOffer />
 
       {/* 2. Services */}
-      <section className="bg-surface py-20" id="services">
+      <section className="bg-surface py-12 lg:py-20" id="services">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end lg:mb-12">
             <div>
               <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Our Services</p>
               <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">What we bring to your door</h2>
             </div>
             <p className="max-w-md font-body-md text-body-md text-on-surface-variant">Every session is delivered by an ID-verified specialist with transparent pricing and zero hidden charges.</p>
           </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {SERVICES.map((s, i) => (
               <article key={s.name} className="flex flex-col justify-between overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest transition-shadow hover:shadow-md">
                 <div>
@@ -213,7 +215,7 @@ export default async function HomePage() {
                 </div>
               </article>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
@@ -225,7 +227,7 @@ export default async function HomePage() {
             <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-primary">How it works</p>
             <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">How a verified visit works</h2>
           </div>
-          <div className="relative grid grid-cols-1 gap-8 md:grid-cols-4">
+          <Reveal className="relative grid grid-cols-1 gap-8 md:grid-cols-4">
             <div className="absolute left-12 right-12 top-7 hidden h-px bg-outline-variant md:block" />
             {STEPS.map((st, i) => (
               <div key={st.title} className="relative flex flex-col items-start">
@@ -237,28 +239,28 @@ export default async function HomePage() {
                 <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">{st.desc}</p>
               </div>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 4. Bold Stat Band */}
       <section className="diagonal-edge bg-primary-container py-16 text-on-primary lg:py-20">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="grid grid-cols-2 gap-8 text-center lg:grid-cols-4 lg:text-left">
+          <Reveal className="grid grid-cols-2 gap-8 text-center lg:grid-cols-4 lg:text-left">
             {[["500+", "sessions delivered"], ["25+", "verified professionals"], ["4.8★", "average rating"], ["60-min", "average response"]].map(([n, l]) => (
               <div key={l}>
                 <p className="font-display-xl-mobile text-display-xl-mobile tabular-nums text-on-primary md:font-display-xl md:text-display-xl">{n}</p>
                 <p className="mt-1 font-body-md text-body-md text-on-primary-container">{l}</p>
               </div>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 5. Meet your care team */}
-      <section className="bg-surface py-20" id="care-team">
+      <section className="bg-surface py-12 lg:py-20" id="care-team">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-8 lg:mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Care Team</p>
               <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Meet your care team</h2>
@@ -268,7 +270,7 @@ export default async function HomePage() {
               <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
             </Link>
           </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {COACHES.map((c) => (
               <article key={c.name} className="flex flex-col justify-between gap-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
                 <div>
@@ -295,18 +297,18 @@ export default async function HomePage() {
                 </Link>
               </article>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 6. Events & Workshops */}
-      <section className="bg-surface-container-low py-20" id="events">
+      <section className="bg-surface-container-low py-12 lg:py-20" id="events">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-12">
+          <div className="mb-8 lg:mb-12">
             <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-tertiary">Community</p>
             <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Events &amp; workshops</h2>
           </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {EVENTS.map((e) => (
               <article key={e.name} className="flex flex-col justify-between gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
                 <div>
@@ -323,14 +325,14 @@ export default async function HomePage() {
                 </div>
               </article>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 7. Equipment Store Preview */}
-      <section className="bg-surface py-20" id="store">
+      <section className="bg-surface py-12 lg:py-20" id="store">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-8 lg:mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Recovery Gear</p>
               <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Equipment store preview</h2>
@@ -340,7 +342,7 @@ export default async function HomePage() {
               <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
             </Link>
           </div>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {PRODUCTS.map((p) => (
               <article key={p.name} className="flex flex-col justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
                 <div>
@@ -357,18 +359,18 @@ export default async function HomePage() {
                 </div>
               </article>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 8. Testimonial Warmth Block */}
-      <section className="relative overflow-hidden bg-secondary-fixed/50 py-20">
+      <section className="relative overflow-hidden bg-secondary-fixed/50 py-12 lg:py-20">
         <div aria-hidden="true" className="pointer-events-none absolute -top-10 right-8 select-none font-display-xl text-[220px] leading-none text-secondary/10">”</div>
         <TestimonialCarousel />
       </section>
 
       {/* 9. Service Area + Contact */}
-      <section className="bg-surface py-20" id="contact">
+      <section className="bg-surface py-12 lg:py-20" id="contact">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-6">
             <div>
@@ -407,9 +409,11 @@ export default async function HomePage() {
       </section>
 
       {/* 10. Final CTA Band */}
-      <section className="bg-inverse-surface py-20 text-inverse-on-surface" id="book">
+      <section className="bg-inverse-surface py-12 text-inverse-on-surface lg:py-20" id="book">
         <div className="mx-auto max-w-4xl space-y-6 px-6 text-center">
-          <h2 className="font-display-xl-mobile text-display-xl-mobile text-on-primary md:font-display-xl md:text-display-xl">Ready when you are.</h2>
+          <Reveal>
+            <h2 className="font-display-xl-mobile text-display-xl-mobile text-on-primary md:font-display-xl md:text-display-xl">Ready when you are.</h2>
+          </Reveal>
           <div>
             {userRole ? (
               <Link

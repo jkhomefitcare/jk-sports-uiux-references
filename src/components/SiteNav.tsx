@@ -23,7 +23,6 @@ const supabase = createBrowserClient(
 export default function SiteNav() {
   const path = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [session, setSession] = useState<{ user: any; role: string | null } | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -73,7 +72,7 @@ export default function SiteNav() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-surface">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-4">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3 md:py-4">
         <Link href="/" className="flex items-center gap-2 font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary" />
           <span>JK Sports &amp; Wellness</span>
@@ -123,37 +122,11 @@ export default function SiteNav() {
               Sign in
             </Link>
           )}
-          <Link href="/book" className="inline-flex items-center justify-center rounded-full bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-all duration-200 hover:bg-primary active:scale-[0.98]">
+          <Link href="/book" className="inline-flex items-center justify-center rounded-full bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all duration-200 hover:bg-primary active:scale-[0.98] sm:px-5 sm:py-2.5">
             Book a session
           </Link>
-          <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
-            <span className="material-symbols-outlined text-[22px]">{open ? "close" : "menu"}</span>
-          </button>
         </div>
       </div>
-      {open && (
-        <nav className="border-t border-outline-variant bg-surface px-4 py-3 lg:hidden">
-          {[...LINKS, { href: "/contact", label: "Contact" }].map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 font-body-md text-body-md text-on-surface hover:bg-surface-container-low">
-              {l.label}
-            </Link>
-          ))}
-          {session?.user ? (
-            <>
-              <Link href={dashboardLink} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 font-body-md text-body-md text-on-surface hover:bg-surface-container-low">
-                {dashboardLabel}
-              </Link>
-              <button onClick={signOut} className="block rounded-xl px-3 py-2.5 font-body-md text-body-md text-on-surface hover:bg-surface-container-low">
-                Sign out
-              </button>
-            </>
-          ) : (
-            <Link href="/sign-in" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 font-body-md text-body-md text-on-surface hover:bg-surface-container-low">
-              Sign in
-            </Link>
-          )}
-        </nav>
-      )}
     </header>
   );
 }

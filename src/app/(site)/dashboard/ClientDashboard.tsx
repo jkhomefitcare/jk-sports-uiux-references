@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { AuthGate } from "@/components/AuthGate";
 import { dataMode, getBookingsByPhone, type Booking } from "@/lib/api";
 import { EVENTS, PRODUCTS, SERVICES, TRAINERS } from "@/lib/data";
@@ -50,9 +51,29 @@ const svcName = (id: string) => SERVICES.find((s) => s.id === id)?.name ?? id;
 const UPCOMING_STATUSES = ["confirmed", "assigned", "arrived", "in_service"];
 const DONE_STATUSES = ["completed", "departed"];
 
+/** Eased count-up for numbers (compositor-free, rAF-based). */
+function CountUp({ value, className }: { value: number; className?: string }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const dur = 700;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(Math.round(value * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <span className={className}>{display}</span>;
+}
+
 export default function ClientDashboard({ user }: { user: { id: string; email: string | null; name: string; phone: string | null } }) {
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
+  const reduce = useReducedMotion();
 
   const phone = user.phone || (dataMode() === "demo" ? DEMO_DEFAULT_PHONE : null);
 
@@ -124,8 +145,17 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
   if (bookings === null) {
     return (
       <AuthGate requiredRole="customer">
-        <div className="flex min-h-[60vh] items-center justify-center font-body-md text-body-md text-on-surface-variant">
-          <span className="material-symbols-outlined mr-2 animate-pulse">hourglass_empty</span> Loading your dashboard…
+        <div className="mx-auto w-full max-w-7xl space-y-6 px-6 py-10">
+          <div className="space-y-3">
+            <div className="shimmer h-4 w-40 rounded-full" />
+            <div className="shimmer h-9 w-64 max-w-full rounded-lg" />
+          </div>
+          <div className="shimmer h-56 rounded-xl" />
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <div className="shimmer h-32 rounded-xl" />
+            <div className="shimmer h-32 rounded-xl" />
+            <div className="shimmer h-32 rounded-xl" />
+          </div>
         </div>
       </AuthGate>
     );
@@ -244,7 +274,14 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                       </div>
                       <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-4">
                         <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
-                        <span className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums">{upcoming.otp}</span>
+                        <motion.span
+                          className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums"
+                          initial={{ opacity: 0, scale: reduce ? 1 : 0.85 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.25, duration: 0.55, delay: 0.15 }}
+                        >
+                          {upcoming.otp}
+                        </motion.span>
                       </div>
                       <p className="font-body-sm text-body-sm text-on-surface-variant">
                         Share this code with your therapist at your door to begin the session.
@@ -274,7 +311,7 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                 <span className="font-label-lg text-label-lg">Completed Sessions</span>
                 <span className="material-symbols-outlined text-primary">check_circle</span>
               </div>
-              <p className="font-headline-lg text-headline-lg tabular-nums text-on-surface">{done}</p>
+              <CountUp value={done} className="font-headline-lg text-headline-lg tabular-nums text-on-surface" />
               <p className="font-body-sm text-body-sm text-primary">{done >= 3 ? "Steady recovery streak" : done > 0 ? "Great start — keep going" : "No completed sessions yet"}</p>
             </div>
 

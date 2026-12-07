@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import MobileTabBar from "@/components/MobileTabBar";
 import OfferBar from "@/components/OfferBar";
 import SiteNav from "@/components/SiteNav";
+import SiteTransition from "@/components/SiteTransition";
 import { BUSINESS } from "@/lib/data";
 
 const LOCALITIES = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
@@ -21,7 +23,9 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     <>
       <OfferBar />
       <SiteNav />
-      <main id="main">{children}</main>
+      <main id="main" className="pb-20 lg:pb-0">
+        <SiteTransition>{children}</SiteTransition>
+      </main>
       <footer className="w-full bg-surface-container-low">
         <div className="mx-auto w-full max-w-7xl px-6 py-12">
           <div className="grid grid-cols-1 gap-8 border-b border-outline-variant pb-10 md:grid-cols-4">
@@ -60,6 +64,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </footer>
+      <MobileTabBar />
     </>
   );
 }
