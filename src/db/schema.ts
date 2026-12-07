@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, uuid, text, integer, timestamp, date, time, boolean, jsonb, numeric, index, check } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, uuid, text, integer, timestamp, date, time, boolean, jsonb, numeric, index, check, unique } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 /* ---------------------------------- enums ---------------------------------- */
@@ -259,6 +259,18 @@ export const galleryItems = pgTable("gallery_items", {
   addedAt: timestamp("added_at", { withTimezone: true }).defaultNow(),
 });
 
+export const likes = pgTable("likes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  visitorId: text("visitor_id").notNull(),
+  targetType: text("target_type").notNull(),
+  targetId: text("target_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  check("likes_target_type_check", sql`${t.targetType} in ('service','trainer')`),
+  unique("likes_visitor_target_unique").on(t.visitorId, t.targetType, t.targetId),
+  index("likes_target_idx").on(t.targetType, t.targetId),
+]);
+
 export const trainerApplications = pgTable("trainer_applications", {
   id: uuid("id").primaryKey().defaultRandom(),
   code: text("code").unique(),
@@ -275,6 +287,7 @@ export const trainerApplications = pgTable("trainer_applications", {
   bio: text("bio").notNull(),
   gender: text("gender"),
   photo: text("photo"),
+  supabaseUserId: text("supabase_user_id"),
   status: trainerApplicationStatus("status").default("applied"),
   notice: text("notice"),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow(),

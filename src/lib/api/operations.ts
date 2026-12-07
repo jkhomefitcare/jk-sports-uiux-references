@@ -1,611 +1,1283 @@
-/**
+﻿/**
+
  * Frontend API operations — the ONLY layer the UI imports for data.
+
  * Mirrors docs/05-api-contracts.md exactly. Each operation dispatches to:
+
  *   - "demo": the prototype localStorage store (src/lib/store.ts)
+
  *   - "http": the live API (/api/* routes, to be implemented server-side)
+
  *
+
  * When the backend lands, set NEXT_PUBLIC_DATA_MODE=http and these calls go
+
  * to the real server unchanged.
+
  */
 
+
+
 import { dataMode } from "./mode";
+
 import { httpGet, httpPost, httpPatch, httpDelete } from "./http";
+
 import type {
+
   Booking, Customer, Complaint, EventRegistration, Order, Campaign, ActivityItem,
-  RazorpayOrder, SessionUser, AdminOverview, Trainer,
+
+  RazorpayOrder, AdminOverview, Trainer, ToggleLikeResult, SearchCustomerResult, SearchTrainerResult,
+
+
 } from "./types";
 
+
+
 /* ============================================================================
+
  * Demo implementation (prototype store)
+
  * ========================================================================== */
+
+
 
 import {
+
   createBooking as demoCreateBooking,
+
   confirmBooking as demoConfirmBooking,
+
   cancelBooking as demoCancelBooking,
+
   assignTrainer as demoAssignTrainer,
+
   markArrived as demoMarkArrived,
+
   startService as demoStartService,
+
   completeService as demoCompleteService,
+
   markDeparted as demoMarkDeparted,
+
   submitReview as demoSubmitReview,
+
   fileComplaint as demoFileComplaint,
+
   placeOrder as demoPlaceOrder,
+
   registerEvent as demoRegisterEvent,
+
   checkInRegistration as demoCheckInRegistration,
+
   setOrderStatus as demoSetOrderStatus,
+
   sendCampaign as demoSendCampaign,
+  getVisitorId as demoGetVisitorId,
+
 } from "@/lib/store";
+
 import { TRAINERS, PRODUCTS, EVENTS } from "@/lib/data";
+
 import type { NewBooking } from "@/lib/store";
+
 import type { BStatus } from "@/lib/data";
 
+
+
 function bookingToDto(b: import("@/lib/store").Booking): Booking {
+
   return {
+
     id: b.id,
+
     bookingNo: b.id,
+
     serviceId: b.service,
+
     customerId: b.customerId,
+
     customerName: b.name,
+
     customerPhone: b.phone,
+
     address: b.address,
+
     area: b.area,
+
     mode: b.mode,
+
     date: b.date,
+
     time: b.time,
+
     durationMin: b.duration,
+
     pricePaise: Math.round((b.price - b.discount) * 100),
+
     discountPaise: Math.round(b.discount * 100),
+
     couponCode: b.coupon,
+
     therapistPref: b.therapistPref,
+
     sameDay: b.sameDay,
+
     notes: b.notes,
+
     painAreas: b.painAreas,
+
     source: b.source,
+
     status: b.status as Booking["status"],
+
     trainerId: b.trainerId,
+
     createdAt: new Date(b.createdAt).toISOString(),
+
     arrivedAt: b.arrivedAt ? new Date(b.arrivedAt).toISOString() : undefined,
+
     startedAt: b.startedAt ? new Date(b.startedAt).toISOString() : undefined,
+
     completedAt: b.completedAt ? new Date(b.completedAt).toISOString() : undefined,
+
     departedAt: b.departedAt ? new Date(b.departedAt).toISOString() : undefined,
+
     report: b.report,
+
     review: b.review ? { ...b.review, at: new Date(b.review.at).toISOString() } : undefined,
+
     paymentStatus: b.payment.status,
+
     paymentMethod: b.payment.mode,
+
     timeline: b.timeline.map((t) => ({ at: new Date(t.at).toISOString(), label: t.label })),
+
     otp: b.otp, // demo-only
+
   };
+
 }
+
+
 
 /* ============================================================================
+
  * Operations (dispatched)
+
  * ========================================================================== */
 
+
+
 export interface CreateBookingInput {
+
   serviceSlug: string;
+
   mode: "home" | "centre" | "hospital";
+
   date: string;
+
   time: string;
+
   sameDay: boolean;
+
   therapistPref: "any" | "male" | "female";
+
   name: string;
+
   phone: string;
+
   address: string;
+
   area: string;
+
   notes?: string;
+
   painAreas?: string[];
+
   coupon?: string;
+
   payOnline: boolean;
+
 }
+
+
 
 export async function createBooking(input: CreateBookingInput): Promise<{ booking: Booking; razorpayOrderId?: string }> {
+
   if (dataMode() === "demo") {
+
     const b = demoCreateBooking(input as unknown as NewBooking);
+
     return { booking: bookingToDto(b), razorpayOrderId: undefined };
+
   }
+
   return httpPost<{ booking: Booking; razorpayOrderId?: string }>("/api/bookings", input);
+
 }
+
+
 
 export async function confirmBooking(bookingId: string): Promise<void> {
+
   if (dataMode() === "demo") return demoConfirmBooking(bookingId);
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/confirm");
+
 }
+
+
 
 export async function cancelBooking(bookingId: string, reason?: string): Promise<void> {
+
   if (dataMode() === "demo") return demoCancelBooking(bookingId);
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/cancel", { reason });
+
 }
+
+
 
 export async function assignTrainer(bookingId: string, trainerId: string): Promise<void> {
+
   if (dataMode() === "demo") return demoAssignTrainer(bookingId, trainerId);
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/assign", { trainerId });
+
 }
+
+
 
 export async function markArrived(bookingId: string, otp: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const ok = demoMarkArrived(bookingId, otp);
+
     if (!ok) throw new Error("wrong_otp");
+
     return;
+
   }
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/arrived", { otp });
+
 }
+
+
 
 export async function startService(bookingId: string): Promise<void> {
+
   if (dataMode() === "demo") return demoStartService(bookingId);
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/start");
+
 }
+
+
 
 export async function completeService(
+
   bookingId: string,
+
   input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi" },
+
 ): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const ok = demoCompleteService(bookingId, { checklist: input.checklist, notes: input.notes ?? "" }, input.otp, input.collected);
+
     if (!ok) throw new Error("wrong_otp");
+
     return;
+
   }
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/complete", input);
+
 }
+
+
 
 export async function markDeparted(bookingId: string): Promise<void> {
+
   if (dataMode() === "demo") return demoMarkDeparted(bookingId);
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/depart");
+
 }
+
+
 
 export async function getBookingsByPhone(phone: string): Promise<Booking[]> {
+
   if (dataMode() === "demo") {
+
     const { getBookingsForPhone } = await import("@/lib/store");
+
     return getBookingsForPhone(phone).map(bookingToDto);
+
   }
+
   return httpGet<Booking[]>("/api/bookings?phone=" + encodeURIComponent(phone));
+
 }
+
+
 
 export async function submitReview(
+
   bookingId: string,
+
   input: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string },
+
 ): Promise<void> {
+
   if (dataMode() === "demo") return demoSubmitReview(bookingId, { text: input.text ?? "", ...input });
+
   return httpPost("/api/reviews", { bookingId, ...input });
+
 }
+
+
 
 export async function fileComplaint(
+
   input: { bookingId?: string; name: string; phone: string; category: string; text: string },
+
 ): Promise<Complaint> {
+
   if (dataMode() === "demo") return demoFileComplaint(input) as unknown as Complaint;
+
   return httpPost<Complaint>("/api/complaints", input);
+
 }
+
+
 
 export async function placeOrder(
+
   input: { name: string; phone: string; items: { id: string; qty: number }[]; paymentMethod: string },
+
 ): Promise<Order> {
+
   if (dataMode() === "demo") return demoPlaceOrder({ name: input.name, phone: input.phone, items: input.items, payment: input.paymentMethod }) as unknown as Order;
+
   return httpPost<Order>("/api/orders", input);
+
 }
+
+
 
 export async function registerEvent(
+
   input: { eventId: string; name: string; phone: string; category: string; payOnline?: boolean },
+
 ): Promise<{ registration: EventRegistration; razorpayOrderId?: string }> {
+
   if (dataMode() === "demo") {
+
     const ev = EVENTS.find((e) => e.id === input.eventId);
+
     const r = demoRegisterEvent({
+
       eventId: input.eventId, name: input.name, phone: input.phone,
+
       category: input.category, amount: ev?.fee ?? 0, method: "UPI",
+
     }) as unknown as EventRegistration;
+
     return { registration: r, razorpayOrderId: undefined };
+
   }
+
   return httpPost<{ registration: EventRegistration; razorpayOrderId?: string }>("/api/events/register", input);
+
 }
+
+
 
 export async function checkInRegistration(regId: string): Promise<void> {
+
   if (dataMode() === "demo") return demoCheckInRegistration(regId);
+
   return httpPost("/api/events/registrations/" + encodeURIComponent(regId) + "/checkin");
+
 }
+
+
 
 export async function setOrderStatus(orderId: string, status: "new" | "confirmed" | "delivered"): Promise<void> {
+
   if (dataMode() === "demo") return demoSetOrderStatus(orderId, status);
+
   return httpPatch("/api/orders/" + encodeURIComponent(orderId), { status });
+
 }
 
+
+
 export async function sendCampaign(
+
   input: { name: string; audience: string; message: string; count: number; channel: string },
+
 ): Promise<Campaign> {
+
   if (dataMode() === "demo") return demoSendCampaign(input) as unknown as Campaign;
+
   return httpPost<Campaign>("/api/campaigns", input);
+
 }
+
+
 
 /* ---------- Payments ---------- */
 
+
+
 export async function createPaymentOrder(bookingNo: string, amountPaise: number): Promise<RazorpayOrder> {
+
   if (dataMode() === "demo") {
+
     return { razorpayOrderId: "demo_order_" + bookingNo, keyId: "rzp_test_demo", amountPaise, currency: "INR", prefill: { name: "", contact: "" } };
+
   }
+
   return httpPost<RazorpayOrder>("/api/payments/order", { bookingNo, amountPaise });
+
 }
 
+
+
 export async function verifyPayment(input: { orderId: string; paymentId: string; signature: string }): Promise<void> {
+
   if (dataMode() === "demo") return;
+
   return httpPost("/api/payments/verify", input);
+
 }
+
+
 
 /* ---------- Auth ---------- */
 
-export async function login(email: string, password: string): Promise<SessionUser> {
-  if (dataMode() === "demo") return { role: "owner", name: "Jay" };
-  return httpPost<SessionUser>("/api/auth/login", { email, password });
-}
 
-export async function logout(): Promise<void> {
-  if (dataMode() === "demo") return;
-  return httpPost("/api/auth/logout");
-}
-
-export async function getMe(): Promise<SessionUser | null> {
-  if (dataMode() === "demo") return { role: "owner", name: "Jay" };
-  try {
-    return await httpGet<SessionUser>("/api/auth/me");
-  } catch {
-    return null;
-  }
-}
 
 /* ---------- Admin reads ---------- */
 
+
+
 export async function getAdminOverview(): Promise<AdminOverview> {
+
   if (dataMode() === "demo") {
+
     const { useDemo } = await import("@/lib/store");
+
     return {
+
       metrics: { newEnquiries: 0, todaysBookings: 0, activeServices: 0, trainersAvailable: 0, trainersTotal: TRAINERS.length, totalCustomers: 0, completedServices: 0, pendingPaymentsPaise: 0, openComplaints: 0 },
+
       revenueLast7Days: [],
+
       todaysSchedule: [],
+
       activity: [],
+
     };
+
   }
+
   return httpGet<AdminOverview>("/api/admin/overview");
+
 }
 
+
+
 export async function getTrainers(): Promise<Trainer[]> {
+
   if (dataMode() === "demo") return TRAINERS as unknown as Trainer[];
+
   return httpGet<Trainer[]>("/api/admin/trainers");
+
 }
+
+
 
 /* ---------- Admin state bundle (dashboard + list pages) ---------- */
 
+
+
 /**
+
  * Admin/trainer surfaces consume the full operational state. In demo mode
+
  * this is exactly the prototype store's State (same shape — pages keep
+
  * working unchanged). When the backend ships, the /api/admin/state route must
+
  * return this same shape (documented in 05-api-contracts.md).
+
  */
+
 import type { State as AdminState } from "@/lib/store";
+
 export type { AdminState };
 
+
+
 export async function getAdminState(): Promise<AdminState> {
+
   if (dataMode() === "demo") {
+
     const { getSnapshotState } = await import("@/lib/store");
+
     return getSnapshotState();
+
   }
+
   return httpGet<AdminState>("/api/admin/state");
+
+}
+
+
+
+
+
+export function getVisitorId(): string {
+
+  if (dataMode() === "demo") {
+
+    return demoGetVisitorId();
+
+  }
+
+  if (typeof window !== "undefined") {
+
+    return window.localStorage.getItem("jk-visitor-id") ?? "anon";
+
+  }
+
+  return "anon";
+
+}
+
+
+
+export async function toggleLike(input: { visitorId: string; targetType: "service" | "trainer"; targetId: string }): Promise<ToggleLikeResult> {
+
+  if (dataMode() === "demo") {
+
+    const { toggleLike: demoToggleLike } = await import("@/lib/store");
+
+    return demoToggleLike(input);
+
+  }
+
+  return httpPost<ToggleLikeResult>("/api/likes", input);
+
+}
+
+export async function isLiked(input: { visitorId: string; targetType: "service" | "trainer"; targetId: string }): Promise<boolean> {
+
+  if (dataMode() === "demo") {
+
+    const { isLiked: demoIsLiked } = await import("@/lib/store");
+
+    return demoIsLiked(input);
+
+  }
+
+  const res = await httpGet<{ liked: boolean }>("/api/likes?visitorId=" + encodeURIComponent(input.visitorId) + "&targetType=" + input.targetType + "&targetId=" + encodeURIComponent(input.targetId));
+
+  return res.liked;
+
+}
+
+export async function likeCount(input: { targetType: "service" | "trainer"; targetId: string }): Promise<number> {
+
+  if (dataMode() === "demo") {
+
+    const { likeCount: demoLikeCount } = await import("@/lib/store");
+
+    return demoLikeCount(input);
+
+  }
+
+  const res = await httpGet<{ count: number }>("/api/likes?targetType=" + input.targetType + "&targetId=" + encodeURIComponent(input.targetId));
+
+  return res.count;
+
+}
+
+export async function searchCustomers(q: string): Promise<SearchCustomerResult[]> {
+
+  if (dataMode() === "demo") {
+
+    const { searchCustomers: demoSearchCustomers } = await import("@/lib/store");
+
+    return demoSearchCustomers(q).map((c) => ({ id: c.id, name: c.name, phone: c.phone, area: c.area ?? "" }));
+
+  }
+
+  return httpGet<SearchCustomerResult[]>("/api/search?type=customer&q=" + encodeURIComponent(q));
+
+}
+
+
+
+export async function searchTrainers(q: string): Promise<SearchTrainerResult[]> {
+
+  if (dataMode() === "demo") {
+
+    const { searchTrainers: demoSearchTrainers } = await import("@/lib/store");
+
+    return demoSearchTrainers(q).map((t) => ({ id: t.id, name: t.name, role: t.role, area: t.area, specialties: t.specialties }));
+
+  }
+
+  return httpGet<SearchTrainerResult[]>("/api/search?type=trainer&q=" + encodeURIComponent(q));
+
 }
 
 export async function markPaid(bookingId: string, method: "cash" | "upi"): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { markPaid: demoMarkPaid } = await import("@/lib/store");
+
     return demoMarkPaid(bookingId, method);
+
   }
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/pay", { method });
+
 }
+
+
 
 export async function updateComplaint(
+
   id: string,
+
   patch: { status?: Complaint["status"]; assignee?: string; resolution?: string },
+
 ): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { updateComplaint: demoUpdateComplaint } = await import("@/lib/store");
+
     return demoUpdateComplaint(id, patch);
+
   }
+
   return httpPatch("/api/complaints/" + encodeURIComponent(id), patch);
+
 }
+
+
 
 export async function toggleTrainerOff(trainerId: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { toggleTrainerOff: demoToggleTrainerOff } = await import("@/lib/store");
+
     return demoToggleTrainerOff(trainerId);
+
   }
+
   return httpPost("/api/admin/trainers/" + encodeURIComponent(trainerId) + "/toggle-off");
+
 }
+
+
 
 export async function setActiveTrainer(trainerId: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { setActiveTrainer: demoSetActiveTrainer } = await import("@/lib/store");
+
     return demoSetActiveTrainer(trainerId);
+
   }
+
   return httpPost("/api/admin/trainers/" + encodeURIComponent(trainerId) + "/active");
+
 }
+
+
 
 export async function addGalleryItem(item: { src: string; caption?: string }): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { addGalleryItem: demoAddGalleryItem } = await import("@/lib/store");
+
     demoAddGalleryItem(item);
+
     return;
+
   }
+
   return httpPost("/api/gallery", item);
+
 }
+
+
 
 export async function removeGalleryItem(id: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { removeGalleryItem: demoRemoveGalleryItem } = await import("@/lib/store");
+
     demoRemoveGalleryItem(id);
+
     return;
+
   }
+
   return httpDelete("/api/gallery/" + encodeURIComponent(id));
+
 }
+
+
 
 export async function applyAsTrainer(input: {
-  name: string; email: string; phone: string; password: string; role: string;
+
+  name: string; email: string; phone: string; password?: string; role: string;
+
   specialties: string[]; services: string[]; exp: number; languages: string[];
+
   areas: string[]; bio: string; gender: "m" | "f"; photo?: string;
+
 }): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { applyAsTrainer: demoApplyAsTrainer } = await import("@/lib/store");
-    demoApplyAsTrainer(input);
+
+    demoApplyAsTrainer({ ...input, password: input.password ?? "" });
+
     return;
+
   }
+
   return httpPost("/api/trainers/apply", input);
+
 }
+
+
 
 export async function decideTrainer(id: string, status: "approved" | "rejected", notice?: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { decideTrainer: demoDecideTrainer } = await import("@/lib/store");
+
     demoDecideTrainer(id, status, notice);
+
     return;
+
   }
+
   return httpPost("/api/admin/trainers/" + encodeURIComponent(id) + "/decide", { status, notice });
+
 }
+
+
 
 export async function updateTrainerProfile(id: string, patch: {
+
   name?: string; role?: string; specialties?: string[]; services?: string[];
+
   exp?: number; languages?: string[]; areas?: string[]; bio?: string; photo?: string;
+
 }): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { updateTrainerProfile: demoUpdateTrainerProfile } = await import("@/lib/store");
+
     demoUpdateTrainerProfile(id, patch);
+
     return;
+
   }
+
   return httpPatch("/api/admin/trainers/" + encodeURIComponent(id), patch);
+
 }
+
+
 
 export async function removeCustomer(customerId: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { removeCustomer: demoRemoveCustomer } = await import("@/lib/store");
+
     return demoRemoveCustomer(customerId);
+
   }
+
   return httpDelete("/api/admin/customers/" + encodeURIComponent(customerId));
+
 }
 
+
+
 export async function updateCustomer(customerId: string, patch: { notes?: string; address?: string; area?: string }): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { updateCustomer: demoUpdateCustomer } = await import("@/lib/store");
+
     return demoUpdateCustomer(customerId, patch);
+
   }
+
   return httpPatch("/api/admin/customers/" + encodeURIComponent(customerId), patch);
+
 }
+
+
 
 /* ---------- Marketing: offers, posts, coupons ---------- */
 
+
+
 export interface OfferInput {
+
   title: string; subtitle?: string; style?: "bar" | "hero" | "card";
+
   imageUrl?: string; couponCode?: string; discountPct?: number; discountFlatPaise?: number;
+
   linkHref?: string; startsAt?: string; endsAt?: string; active?: boolean; sortOrder?: number;
+
 }
+
 export interface PostInput {
+
   title: string; tag?: string; excerpt?: string; body?: string; imageUrl?: string; published?: boolean;
+
 }
+
 export interface CouponInput { code: string; discountPct: number; maxUses?: number; }
+
 export interface BulkCouponInput { prefix: string; count: number; discountPct: number; maxUses?: number; }
+
+
 
 const DEMO_MKT_KEY = "jk-demo-marketing-v1";
 
+
+
 interface DemoOffer { id: string; title: string; style?: string; active?: boolean; [k: string]: unknown; }
+
 interface DemoPost { id: string; title: string; published?: boolean; publishedAt?: string | null; [k: string]: unknown; }
+
 interface DemoCoupon { code: string; discountPct: number; active?: boolean; usedCount?: number; [k: string]: unknown; }
+
 interface DemoMktStore { offers: DemoOffer[]; posts: DemoPost[]; coupons: DemoCoupon[]; }
 
+
+
 function demoMktStore(): DemoMktStore {
+
   if (typeof window === "undefined") return { offers: [], posts: [], coupons: [] };
+
   try {
+
     const raw = window.localStorage.getItem(DEMO_MKT_KEY);
+
     if (raw) return JSON.parse(raw);
+
   } catch { /* ignore */ }
+
   const seed = {
+
     offers: [
+
       { id: "O-1", title: "10% off your first booking", subtitle: "Use code JK10 at checkout", style: "bar", couponCode: "JK10", discountPct: 10, discountFlatPaise: 0, linkHref: "/book", active: true, sortOrder: 1, createdAt: Date.now() },
+
     ],
+
     posts: [],
+
     coupons: [{ code: "JK10", discountPct: 10, active: true, usedCount: 0 }],
+
   };
+
   try { window.localStorage.setItem(DEMO_MKT_KEY, JSON.stringify(seed)); } catch { /* ignore */ }
+
   return seed;
+
 }
+
+
 
 function writeDemoMkt(next: DemoMktStore) {
+
   try { window.localStorage.setItem(DEMO_MKT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+
 }
+
+
 
 export async function getPublicOffers(): Promise<{ id: string; title: string; subtitle?: string; style: string; imageUrl?: string; couponCode?: string; discountPct: number; discountFlatPaise: number; linkHref: string }[]> {
+
   if (dataMode() === "demo") {
+
     return (demoMktStore().offers as DemoOffer[])
+
       .filter((o) => o.active)
+
       .map((o) => ({
+
         id: String(o.id),
+
         title: String(o.title),
+
         subtitle: o.subtitle as string | undefined,
+
         style: String(o.style ?? "bar"),
+
         imageUrl: o.imageUrl as string | undefined,
+
         couponCode: o.couponCode as string | undefined,
+
         discountPct: Number(o.discountPct ?? 0),
+
         discountFlatPaise: Number(o.discountFlatPaise ?? 0),
+
         linkHref: String(o.linkHref ?? "/book"),
+
       }));
+
   }
+
   return httpGet("/api/offers");
+
 }
+
+
 
 export async function getPublicPosts(): Promise<{ id: string; title: string; tag?: string; excerpt?: string; body?: string; imageUrl?: string; publishedAt?: string }[]> {
+
   if (dataMode() === "demo") {
+
     return (demoMktStore().posts as DemoPost[])
+
       .filter((p) => p.published)
+
       .map((p) => ({
+
         id: String(p.id),
+
         title: String(p.title),
+
         tag: p.tag as string | undefined,
+
         excerpt: p.excerpt as string | undefined,
+
         body: p.body as string | undefined,
+
         imageUrl: p.imageUrl as string | undefined,
+
         publishedAt: p.publishedAt ?? undefined,
+
       }));
+
   }
+
   return httpGet("/api/posts");
+
 }
+
+
 
 export async function listAdminOffers(): Promise<unknown[]> {
+
   if (dataMode() === "demo") return demoMktStore().offers;
+
   return httpGet("/api/admin/offers");
+
 }
+
+
 
 export async function createOffer(input: OfferInput): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.offers.unshift({ id: "O-" + Date.now(), ...input, createdAt: Date.now() });
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpPost("/api/admin/offers", input);
+
 }
+
+
 
 export async function updateOffer(id: string, patch: Partial<OfferInput>): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.offers = s.offers.map((o: DemoOffer) => (o.id === id ? { ...o, ...patch } : o));
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpPatch("/api/admin/offers/" + encodeURIComponent(id), patch);
+
 }
+
+
 
 export async function deleteOffer(id: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.offers = s.offers.filter((o: DemoOffer) => o.id !== id);
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpDelete("/api/admin/offers/" + encodeURIComponent(id));
+
 }
+
+
 
 export async function listAdminPosts(): Promise<unknown[]> {
+
   if (dataMode() === "demo") return demoMktStore().posts;
+
   return httpGet("/api/admin/posts");
+
 }
+
+
 
 export async function createPost(input: PostInput): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.posts.unshift({ id: "P-" + Date.now(), ...input, createdAt: Date.now(), publishedAt: input.published ? new Date().toISOString() : null });
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpPost("/api/admin/posts", input);
+
 }
+
+
 
 export async function updatePost(id: string, patch: Partial<PostInput>): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.posts = s.posts.map((p: DemoPost) => (p.id === id ? { ...p, ...patch, publishedAt: patch.published ? new Date().toISOString() : p.publishedAt } : p));
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpPatch("/api/admin/posts/" + encodeURIComponent(id), patch);
+
 }
+
+
 
 export async function deletePost(id: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.posts = s.posts.filter((p: DemoPost) => p.id !== id);
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpDelete("/api/admin/posts/" + encodeURIComponent(id));
+
 }
+
+
 
 export async function listCoupons(): Promise<unknown[]> {
+
   if (dataMode() === "demo") return demoMktStore().coupons;
+
   return httpGet("/api/admin/coupons");
+
 }
+
+
 
 export async function createCoupon(input: CouponInput): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.coupons.unshift({ ...input, code: input.code.toUpperCase(), active: true, usedCount: 0 });
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpPost("/api/admin/coupons", input);
+
 }
+
+
 
 export async function bulkCreateCoupons(input: BulkCouponInput): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     for (let i = 0; i < input.count; i++) {
+
       const code = input.prefix.toUpperCase() + Math.random().toString(36).slice(2, 7).toUpperCase();
+
       s.coupons.unshift({ code, discountPct: input.discountPct, active: true, usedCount: 0 });
+
     }
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpPost("/api/admin/coupons", input);
+
 }
+
+
 
 export async function toggleCoupon(code: string, active: boolean): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.coupons = s.coupons.map((c: DemoCoupon) => (c.code === code ? { ...c, active } : c));
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpPatch("/api/admin/coupons/" + encodeURIComponent(code), { active });
+
 }
 
+
+
 export async function deleteCoupon(code: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const s = demoMktStore();
+
     s.coupons = s.coupons.filter((c: DemoCoupon) => c.code !== code);
+
     writeDemoMkt(s);
+
     return;
+
   }
+
   return httpDelete("/api/admin/coupons/" + encodeURIComponent(code));
+
 }
+
+
 
 /* ---------- QR sessions ---------- */
 
+
+
 /** Trainer scans the customer's QR → verified arrival + auto-start. */
+
 export async function scanBookingStart(bookingId: string, token: string): Promise<void> {
+
   if (dataMode() === "demo") {
+
     const { startService: demoStartService } = await import("@/lib/store");
+
     demoStartService(bookingId);
+
     return;
+
   }
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/scan", { token });
+
 }
+
+
 
 /** Trainer marks a plan step complete during a live session. */
+
 export async function completePlanStep(bookingId: string, index: number, title?: string): Promise<void> {
+
   if (dataMode() === "demo") return;
+
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/step", { index, title });
+
 }
 
+
+
 /** Owner sets the per-customer command lines (visual plan). */
+
 export async function updateBookingPlan(bookingId: string, steps: { title: string; detail?: string }[]): Promise<void> {
+
   if (dataMode() === "demo") return;
+
   return httpPost("/api/admin/bookings/" + encodeURIComponent(bookingId) + "/plan", { steps });
+
 }

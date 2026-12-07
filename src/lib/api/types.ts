@@ -233,15 +233,6 @@ export interface RazorpayOrder {
   prefill: { name: string; contact: string };
 }
 
-/* ---------- Auth ---------- */
-
-export interface SessionUser {
-  role: "owner" | "trainer";
-  trainerId?: string;   // present when role === trainer
-  name: string;
-  photo?: string;
-}
-
 /* ---------- Admin overview ---------- */
 
 export interface AdminOverview {
@@ -260,3 +251,36 @@ export interface AdminOverview {
   todaysSchedule: Booking[];
   activity: ActivityItem[];
 }
+
+/* ---------- Likes & search ---------- */
+
+export type LikeTarget = "service" | "trainer";
+
+export interface Like {
+  id: string;
+  visitorId: string;
+  targetType: LikeTarget;
+  targetId: string;
+  createdAt: string;
+}
+
+export interface ToggleLikeResult {
+  liked: boolean;
+  count: number;
+}
+
+export interface SearchCustomerResult {
+  id: string;
+  name: string;
+  phone: string;
+  area: string;
+}
+
+export interface SearchTrainerResult {
+  id: string;
+  name: string;
+  role: string;
+  area: string;
+  specialties: string[];
+}
+

@@ -12,6 +12,7 @@
     "visual:upload": "npx smartui upload scripts/visual/shots"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^2.0.1",
     "dotenv": "17.3.1",
@@ -22,6 +23,7 @@
     "qrcode": "^1.5.4",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "svix": "^2.11.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

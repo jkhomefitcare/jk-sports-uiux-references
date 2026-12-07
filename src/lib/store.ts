@@ -141,6 +141,14 @@ export interface TrainerProfile {
   joinedAt: number;
 }
 
+export interface Like {
+  id: string;
+  visitorId: string;
+  targetType: "service" | "trainer";
+  targetId: string;
+  createdAt: number;
+}
+
 export interface State {
   ready: boolean;
   activeTrainerId: string;
@@ -154,6 +162,7 @@ export interface State {
   offTrainers: string[];
   gallery: GalleryItem[];
   trainers: TrainerProfile[];
+  likes: Like[];
 }
 
 const KEY = "jk-demo-v3";
@@ -295,7 +304,7 @@ function makeSeed(now: number): State {
     source: "seed" as const,
   }));
 
-  return { ready: false, activeTrainerId: "t1", customers, bookings, complaints, registrations, orders, campaigns, activity, offTrainers: TRAINERS.filter((t) => t.offDuty).map((t) => t.id), gallery, trainers: [] };
+  return { ready: false, activeTrainerId: "t1", customers, bookings, complaints, registrations, orders, campaigns, activity, offTrainers: TRAINERS.filter((t) => t.offDuty).map((t) => t.id), gallery, trainers: [], likes: [] }
 }
 
 const SERVER_STATE: State = makeSeed(Date.UTC(2026, 10, 25, 6, 0, 0));
@@ -754,4 +763,57 @@ export function trainerStatus(s: State, trainerId: string): "available" | "on_jo
   if (s.offTrainers.includes(trainerId)) return "off";
   const busy = s.bookings.some((b) => b.trainerId === trainerId && (b.status === "arrived" || b.status === "in_service" || b.status === "completed"));
   return busy ? "on_job" : "available";
+}
+
+/* ---------- likes (demo) ---------- */
+
+export function getVisitorId(): string {
+  if (typeof window === "undefined") return "anon";
+  let id = window.localStorage.getItem("jk-visitor-id");
+  if (!id) {
+    id = `v-${Math.random().toString(36).slice(2, 12)}`;
+    try { window.localStorage.setItem("jk-visitor-id", id); } catch { /* ignore */ }
+  }
+  return id;
+}
+
+export function toggleLike(input: { visitorId: string; targetType: "service" | "trainer"; targetId: string }): { liked: boolean; count: number } {
+  const s = snapshot();
+  const existing = s.likes.find((l) => l.visitorId === input.visitorId && l.targetType === input.targetType && l.targetId === input.targetId);
+  let next: typeof s.likes;
+  if (existing) {
+    next = s.likes.filter((l) => !(l.visitorId === input.visitorId && l.targetType === input.targetType && l.targetId === input.targetId));
+  } else {
+    next = [...s.likes, { id: uid("L-"), visitorId: input.visitorId, targetType: input.targetType, targetId: input.targetId, createdAt: Date.now() }];
+  }
+  mutate((st) => ({ ...st, likes: next, activity: pushAct(st, `Like ${existing ? "removed" : "added"} · ${input.targetType} ${input.targetId}`, "message") }));
+  const count = next.filter((l) => l.targetType === input.targetType && l.targetId === input.targetId).length;
+  return { liked: !existing, count };
+}
+
+export function getLikesByVisitor(visitorId: string) {
+  return snapshot().likes.filter((l) => l.visitorId === visitorId);
+}
+
+export function isLiked(input: { visitorId: string; targetType: "service" | "trainer"; targetId: string }): boolean {
+  const s = snapshot();
+  return s.likes.some((l) => l.visitorId === input.visitorId && l.targetType === input.targetType && l.targetId === input.targetId);
+}
+
+export function likeCount(input: { targetType: "service" | "trainer"; targetId: string }): number {
+  const s = snapshot();
+  return s.likes.filter((l) => l.targetType === input.targetType && l.targetId === input.targetId).length;
+}
+
+export function searchCustomers(q: string) {
+  const s = snapshot();
+  const term = q.toLowerCase().trim();
+  if (!term) return [];
+  return s.customers.filter((c) => `${c.name} ${c.phone} ${c.area ?? ""}`.toLowerCase().includes(term)).slice(0, 20);
+}
+
+export function searchTrainers(q: string) {
+  const term = q.toLowerCase().trim();
+  if (!term) return [];
+  return TRAINERS.filter((t) => `${t.name} ${t.role} ${t.area} ${t.specialties.join(" ")}`.toLowerCase().includes(term)).slice(0, 20);
 }

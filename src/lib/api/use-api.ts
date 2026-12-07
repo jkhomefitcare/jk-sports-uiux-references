@@ -87,5 +87,5 @@ export function useAdminData(): AdminState & { ready: boolean; refresh?: () => P
     return s;
   }
   const { data, refresh } = useApi<AdminState>(() => getAdminState(), []);
-  return { ...(data ?? { ready: false, activeTrainerId: "", customers: [], bookings: [], complaints: [], registrations: [], orders: [], campaigns: [], activity: [], offTrainers: [], gallery: [], trainers: [] }), refresh };
+  return { ...(data ?? { ready: false, activeTrainerId: "", customers: [], bookings: [], complaints: [], registrations: [], orders: [], campaigns: [], activity: [], offTrainers: [], gallery: [], trainers: [], likes: [] }), refresh };
 }
