@@ -8,7 +8,7 @@
  * module from a Client Component).
  */
 
-import { createClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -17,7 +17,7 @@ export const BUCKET = "jk-media";
 
 export function getSupabase() {
   if (!url || !anon) throw new Error("Supabase env vars missing");
-  return createClient(url, anon);
+  return createBrowserClient(url, anon);
 }
 
 /** Upload a File to Supabase Storage and return its public URL. */

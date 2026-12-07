@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 import { toast } from "./ui";
 
 type Role = "owner" | "trainer" | "customer";
@@ -24,7 +24,7 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
   const [loaded, setLoaded] = useState(false);
   const router = useRouter();
 
-  const supabase = createClient(
+  const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
@@ -122,7 +122,7 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
 }
 
 export function LogoutButton({ className = "", children }: { className?: string; children?: ReactNode }) {
-  const supabase = createClient(
+  const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
@@ -147,7 +147,7 @@ export function LogoutButton({ className = "", children }: { className?: string;
 export function useSupabaseRole(): Role | null {
   const [role, setRole] = useState<Role | "customer" | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const supabase = createClient(
+  const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );

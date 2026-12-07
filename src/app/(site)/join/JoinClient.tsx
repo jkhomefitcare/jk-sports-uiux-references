@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui";
 import { applyAsTrainer } from "@/lib/api";
@@ -10,7 +10,7 @@ import { AREAS } from "@/lib/data";
 import { uploadToStorage } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
-const supabase = createClient(
+const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
