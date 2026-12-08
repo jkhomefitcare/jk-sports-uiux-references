@@ -26,7 +26,6 @@ export default function GalleryPage() {
       <div className="grid gap-6 md:grid-cols-3">
         {posts.map((p) => (
           <article key={(p as { id: string }).id} className="card overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <Image src={(p as { imageUrl?: string }).imageUrl ?? (p as { image?: string }).image ?? ""} alt="" width={400} height={176} loading="lazy" className="h-44 w-full object-cover" />
             <div className="p-5">
               <div className="flex items-center justify-between text-xs">
@@ -61,7 +60,6 @@ export default function GalleryPage() {
           <div className="columns-2 gap-4 md:columns-4">
             {items.map((g) => (
               <figure key={g.id} className="mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <Image src={g.src} alt={g.caption ?? ""} width={400} height={300} loading="lazy" className="w-full object-cover" />
                 {g.caption && (
                   <figcaption className="flex items-center justify-between gap-2 px-3 py-2">

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LikeButton } from "@/components/LikeButton";
+import { VerifiedBadge } from "@/components/ui";
 import { useMemo, useState } from "react";
 
 type Specialist = {
@@ -246,9 +247,8 @@ export default function CareTeamClient() {
                       src={person.img}
                       alt={person.alt}
                     />
-                    <div className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-lowest/95 text-on-surface font-label-sm text-label-sm border border-outline-variant">
-                      <span className="text-tertiary">★</span>
-                      <span>{person.rating}</span>
+                    <div className="absolute top-3 right-3">
+                      <VerifiedBadge />
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-2">

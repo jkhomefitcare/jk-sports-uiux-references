@@ -1,9 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import HeroOffer from "@/components/HeroOffer";
+import RealStats from "@/components/RealStats";
 import Reveal from "@/components/Reveal";
+import ReviewsSection from "@/components/ReviewsSection";
+import ServiceRating from "@/components/ServiceRating";
 import TestimonialCarousel from "./TestimonialCarousel";
+import { BUSINESS, SERVICES as CATALOG_SERVICES } from "@/lib/data";
 import { getCurrentUser, getCurrentUserRole } from "@/lib/supabase-server";
+
+const slugOf = (name: string) => CATALOG_SERVICES.find((x) => x.name === name)?.id;
 
 /* Local optimized hero imagery (WebP) */
 const HERO_IMG = "/carewell-home-physiotherapy-session.webp";
@@ -38,15 +44,15 @@ const STEPS = [
 ];
 
 const COACHES = [
-  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCmpSq2ZkPnUP89tFtc4SZmyIN5njfHibvigJnd-BBhglE9riBf6DV_6vgdgwkElGphEY5-iauGD4oGfH1yWTG6NSz_TfQjCRjUL4I8fX7-yQGQ3qoxbAqd9cbi2WPVNoZzBol6W5w4OFdyL8nsTkqKldH9VZuxYAO7IQezwNwh1qY-WOe2VK0yM84E59suRjJYKvIs4P5VDt3czHmN86joduH5UP2ZU1QMwkJpLcY", name: "Dr. Anirudh Mohanty", role: "MPT Sports Physiotherapy · 8 yrs exp", langs: "Odia, Hindi, English", rating: "4.9", next: "Next: Today 5:00 PM" },
-  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA4lhL01cWV4da3_mmOI6l0GFyskqTfZfuNlr4y9n4gFz4jp708kAagCGU5uw_avNI-85WylvJ_Np6INd-QK9u_CPmKP5bPtms3rvxpys16YmzDM7yqYpTybSxYimdS-EnzLAuDsj2s1S9p4Nr8tWW9WT_3XUHkUxEZirfPPE9sgUshtjCxr00mVA_qQg-2AWQLKoT7gQCEjNdJmh_x8kaopug5SNwyBH9b746iqZk", name: "Priyanka Patra", role: "Certified Strength & Mobility Coach · 6 yrs exp", langs: "Odia, Hindi, English", rating: "4.8", next: "Next: Tomorrow 7:30 AM" },
-  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCgkUuXGWL7u5hnQv8Cb_W2qC2UMmosegQM3EP8DXKogpMukdc2T5yOg_TJ4KdERjzMnA4JjawIYSwPkjHRkizE5CgLCvLysI6bu_mazpOepO6M66sqi1NvOgYYzw0BzJ1zi39F1OOlmyJTt7wfizv1a1eB-8UeGt5TnpxFTyWUj5OW0SuMx4qfeNX7uf1KyLmn-m-_GluXAIXQlAivx1391qyZSwIeGeC38mN_SwA", name: "Subham Nayak", role: "Sports Massage & Recovery Specialist · 5 yrs exp", langs: "Odia, Hindi", rating: "4.9", next: "Next: Today 6:15 PM" },
+  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCmpSq2ZkPnUP89tFtc4SZmyIN5njfHibvigJnd-BBhglE9riBf6DV_6vgdgwkElGphEY5-iauGD4oGfH1yWTG6NSz_TfQjCRjUL4I8fX7-yQGQ3qoxbAqd9cbi2WPVNoZzBol6W5w4OFdyL8nsTkqKldH9VZuxYAO7IQezwNwh1qY-WOe2VK0yM84E59suRjJYKvIs4P5VDt3czHmN86joduH5UP2ZU1QMwkJpLcY", name: "Dr. Anirudh Mohanty", role: "MPT Sports Physiotherapy · 8 yrs exp", langs: "Odia, Hindi, English", rating: "4.9", next: "Open 7 AM – 8 PM daily" },
+  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA4lhL01cWV4da3_mmOI6l0GFyskqTfZfuNlr4y9n4gFz4jp708kAagCGU5uw_avNI-85WylvJ_Np6INd-QK9u_CPmKP5bPtms3rvxpys16YmzDM7yqYpTybSxYimdS-EnzLAuDsj2s1S9p4Nr8tWW9WT_3XUHkUxEZirfPPE9sgUshtjCxr00mVA_qQg-2AWQLKoT7gQCEjNdJmh_x8kaopug5SNwyBH9b746iqZk", name: "Priyanka Patra", role: "Certified Strength & Mobility Coach · 6 yrs exp", langs: "Odia, Hindi, English", rating: "4.8", next: "Open 7 AM – 8 PM daily" },
+  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCgkUuXGWL7u5hnQv8Cb_W2qC2UMmosegQM3EP8DXKogpMukdc2T5yOg_TJ4KdERjzMnA4JjawIYSwPkjHRkizE5CgLCvLysI6bu_mazpOepO6M66sqi1NvOgYYzw0BzJ1zi39F1OOlmyJTt7wfizv1a1eB-8UeGt5TnpxFTyWUj5OW0SuMx4qfeNX7uf1KyLmn-m-_GluXAIXQlAivx1391qyZSwIeGeC38mN_SwA", name: "Subham Nayak", role: "Sports Massage & Recovery Specialist · 5 yrs exp", langs: "Odia, Hindi", rating: "4.9", next: "Open 7 AM – 8 PM daily" },
 ];
 
 const EVENTS = [
-  { badge: "Sun, 18 May · 6:00 AM", spots: "12 spots left", name: "Rourkela 5K Run", venue: "Ispat Stadium Loop, Sector 6", price: "₹299" },
-  { badge: "Starts 1 June", spots: "8 spots left", name: "21-Day Fitness Challenge", venue: "JK Centre, Civil Township + Home", price: "₹1,499" },
-  { badge: "Sat, 24 May · 4:00 PM", spots: "5 spots left", name: "Injury-Prevention Workshop", venue: "JK Centre, Sector 5", price: "₹499" },
+  { badge: "Sun, 18 May · 6:00 AM", spots: "Registration open", name: "Rourkela 5K Run", venue: "Ispat Stadium Loop, Sector 6", price: "₹299" },
+  { badge: "Starts 1 June", spots: "Registration open", name: "21-Day Fitness Challenge", venue: "JK Centre, Civil Township + Home", price: "₹1,499" },
+  { badge: "Sat, 24 May · 4:00 PM", spots: "Registration open", name: "Injury-Prevention Workshop", venue: "JK Centre, Sector 5", price: "₹499" },
 ];
 
 const PRODUCTS = [
@@ -118,9 +124,9 @@ export default async function HomePage() {
             <div className="flex flex-col gap-4 lg:col-span-6 lg:items-end">
               <div className="flex w-full max-w-sm items-center justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface">
                 <div>
-                  <p className="font-label-sm text-label-sm uppercase text-primary">Next available</p>
-                  <p className="mt-0.5 font-headline-sm text-headline-sm text-on-surface">Physiotherapy · Today 4:30 PM</p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">Rourkela Sector 5</p>
+                  <p className="font-label-sm text-label-sm uppercase text-primary">Availability</p>
+                  <p className="mt-0.5 font-headline-sm text-headline-sm text-on-surface">Physiotherapy · usually available today</p>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">Confirm your slot in under a minute</p>
                 </div>
                 <Link href="/book" className="shrink-0 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">Book</Link>
               </div>
@@ -198,9 +204,7 @@ export default async function HomePage() {
                     <div className="mt-4 flex items-center gap-3 font-label-sm text-label-sm tabular-nums text-on-surface-variant">
                       <span>{s.mins}</span>
                       <span>·</span>
-                      <span className="inline-flex items-center gap-0.5 text-tertiary">
-                        <span className="material-symbols-outlined text-[15px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span> {s.rating}
-                      </span>
+                      <ServiceRating slug={slugOf(s.name)} compact />
                       <span>·</span>
                       <span className="inline-flex items-center gap-1 text-primary"><span className="material-symbols-outlined text-[15px]">verified</span> Verified</span>
                     </div>
@@ -246,13 +250,8 @@ export default async function HomePage() {
       {/* 4. Bold Stat Band */}
       <section className="diagonal-edge bg-primary-container py-16 text-on-primary lg:py-20">
         <div className="mx-auto max-w-7xl px-6">
-          <Reveal className="grid grid-cols-2 gap-8 text-center lg:grid-cols-4 lg:text-left">
-            {[["500+", "sessions delivered"], ["25+", "verified professionals"], ["4.8★", "average rating"], ["60-min", "average response"]].map(([n, l]) => (
-              <div key={l}>
-                <p className="font-display-xl-mobile text-display-xl-mobile tabular-nums text-on-primary md:font-display-xl md:text-display-xl">{n}</p>
-                <p className="mt-1 font-body-md text-body-md text-on-primary-container">{l}</p>
-              </div>
-            ))}
+          <Reveal>
+            <RealStats />
           </Reveal>
         </div>
       </section>
@@ -363,6 +362,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* 7b. Verified reviews (real data) */}
+      <ReviewsSection />
+
       {/* 8. Testimonial Warmth Block */}
       <section className="relative overflow-hidden bg-secondary-fixed/50 py-12 lg:py-20">
         <div aria-hidden="true" className="pointer-events-none absolute -top-10 right-8 select-none font-display-xl text-[220px] leading-none text-secondary/10">”</div>
@@ -389,19 +391,19 @@ export default async function HomePage() {
             <div className="space-y-3 font-body-md text-body-md text-on-surface-variant">
               <p className="flex items-start gap-3">
                 <span className="material-symbols-outlined mt-0.5 text-[20px] text-primary">location_on</span>
-                <span>Plot 14, Sector 5 Main Road, Rourkela, Odisha 769002</span>
+                <span>{BUSINESS.address}</span>
               </p>
               <p className="flex items-center gap-3">
                 <span className="material-symbols-outlined text-[20px] text-primary">call</span>
-                <a className="font-semibold text-on-surface hover:text-primary" href="tel:+919876543200">+91 98765 43200</a>
+                <a className="font-semibold text-on-surface hover:text-primary" href={`tel:${BUSINESS.phone.replace(/\s/g, "")}`}>{BUSINESS.phone}</a>
               </p>
               <p className="flex items-center gap-3">
                 <span className="material-symbols-outlined text-[20px] text-primary">mail</span>
-                <a className="hover:text-primary" href="mailto:care@jksportswellness.in">care@jksportswellness.in</a>
+                <a className="hover:text-primary" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
               </p>
               <p className="flex items-center gap-3">
                 <span className="material-symbols-outlined text-[20px] text-primary">schedule</span>
-                <span>Mon – Sun · 6:00 AM – 9:00 PM</span>
+                <span>Mon – Sun · {BUSINESS.hours}</span>
               </p>
             </div>
           </div>

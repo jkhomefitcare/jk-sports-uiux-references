@@ -5,15 +5,12 @@ import { getCurrentUserRole, getServerSupabase } from "@/lib/supabase-server";
 export const dynamic = "force-dynamic";
 
 /* POST /api/trainers/apply — public self-service onboarding.
- * Requires a Supabase Auth session (user signs up/signs in with Supabase first).
- * Links the application to the Supabase user ID so the owner can later
- * approve and set the Supabase role to "trainer".
+ * Hybrid: guests may apply without an account. If a Supabase session exists,
+ * the application is linked to that user ID so the owner can later approve
+ * and activate the same login as a "trainer".
  */
 export async function POST(request: Request) {
   if (!rateLimit(`trainer-apply:${clientIp(request)}`, 10)) return err("rate_limited", "Too many requests — try again in a minute", 429);
-
-  const role = await getCurrentUserRole();
-  if (!role) return err("unauthorized", "Sign in with Supabase to apply", 401);
 
   const body = await readJson(request);
   const b = (body ?? {}) as Record<string, unknown>;
@@ -37,16 +34,22 @@ export async function POST(request: Request) {
       areas: (b.areas as string[]) ?? [],
       bio: String(b.bio),
       gender: b.gender === "f" ? "f" : "m",
-      photo: typeof b.photo === "string" ? b.photo : undefined,
+      // Only accept public storage URLs or data URLs for the photo (never raw paths).
+      photo:
+        typeof b.photo === "string" &&
+        (b.photo.startsWith("https://") || b.photo.startsWith("data:image/")) &&
+        b.photo.length < 3_000_000
+          ? b.photo
+          : undefined,
     });
-    // Link the Supabase user ID to the application
+    // Link the Supabase user ID to the application (only when signed in)
     const supabase = await getServerSupabase();
     if (!app.code) return err("internal_error", "Failed to create application", 500);
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       await updateTrainerApplication(app.code, { supabaseUserId: String(user.id) });
     }
-    return ok({ id: app.code, status: app.status }, 201);
+    return ok({ id: app.code, status: app.status, linked: Boolean(user) }, 201);
   } catch (e) {
     return unpackError(e);
   }

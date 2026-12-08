@@ -64,7 +64,7 @@ export default function TrainerLayout({ children }: { children: ReactNode }) {
             <div className="pointer-events-auto flex items-center justify-between rounded-lg bg-inverse-surface px-4 py-2.5 text-inverse-on-surface shadow-md">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px] text-inverse-primary">payments</span>
-                <span className="font-label-sm text-label-sm tabular-nums">Today's Earnings: <strong className="text-inverse-primary">—</strong></span>
+                <span className="font-label-sm text-label-sm tabular-nums">Today&apos;s Earnings: <strong className="text-inverse-primary">—</strong></span>
               </div>
             </div>
           </div>

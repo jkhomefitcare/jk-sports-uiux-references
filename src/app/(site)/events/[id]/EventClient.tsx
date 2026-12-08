@@ -35,7 +35,6 @@ export default function EventClient({ id }: { id: string }) {
       <Link href="/events" className="text-sm text-sage-600 hover:underline">← All events</Link>
       <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <Image src={e.image} alt={e.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
           <span className="mt-6 inline-block rounded-full bg-[#F4EBD6] px-3 py-1 text-xs font-semibold text-[#7A6222]">{e.type}</span>
           <h1 className="font-display mt-3 text-4xl font-semibold text-sage-900">{e.name}</h1>

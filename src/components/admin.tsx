@@ -62,10 +62,13 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
   const [planBusy, setPlanBusy] = useState(false);
   const b = s.bookings.find((x) => x.id === id);
 
-  useEffect(() => {
-    if (b) setPlanDraft(b.plan ?? []);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [b?.id]);
+  // Sync the plan draft when the selected booking changes (adjust state during
+  // render — avoids a setState-in-effect cascade).
+  const [prevBookingId, setPrevBookingId] = useState(b?.id);
+  if (prevBookingId !== b?.id) {
+    setPrevBookingId(b?.id);
+    setPlanDraft(b?.plan ?? []);
+  }
   if (!b) return <Drawer open={false} onClose={onClose} title="">{null}</Drawer>;
   const sv = serviceOf(b.service);
   const tr = getTrainer(b.trainerId);

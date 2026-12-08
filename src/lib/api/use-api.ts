@@ -28,7 +28,11 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[] = []): UseA
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+
+  // Keep the latest fetcher in a ref (updated in an effect, never during render).
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
 
   const run = useCallback(async () => {
     setLoading(true);
@@ -41,15 +45,31 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[] = []): UseA
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, []);
+
+  // Initial fetch (HTTP mode only) — deferred out of the synchronous effect
+  // body so the loading state update doesn't cascade within the effect.
+  useEffect(() => {
+    if (dataMode() !== "http") return;
+    const t = setTimeout(() => void run(), 0);
+    return () => clearTimeout(t);
+  }, [run]);
+
+  // Refetch when the caller-specified deps change.
+  const depsKey = deps.map((d) => (typeof d === "object" ? JSON.stringify(d) : String(d))).join("|");
+  const depsRef = useRef(depsKey);
 
   useEffect(() => {
-    void run();
-  }, [run]);
+    if (dataMode() !== "http") return;
+    if (depsRef.current !== depsKey) {
+      depsRef.current = depsKey;
+      void run();
+    }
+  }, [run, depsKey]);
 
   // Refetch after any successful mutation (jk:data-changed), debounced.
   useEffect(() => {
+    if (dataMode() !== "http") return;
     if (typeof window === "undefined") return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onDataChanged = () => {
@@ -61,7 +81,6 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[] = []): UseA
       clearTimeout(timer);
       window.removeEventListener("jk:data-changed", onDataChanged);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
 
   return { data, loading, error, refresh: run };
@@ -73,19 +92,20 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[] = []): UseA
  * HTTP mode: fetches /api/admin/state and exposes the same bundle shape.
  */
 export function useAdminData(): AdminState & { ready: boolean; refresh?: () => Promise<void> } {
+  // Hooks must be called unconditionally (same order every render) — mount
+  // both the demo subscription and the HTTP hook, then pick per mode.
+  const demo = useDemo();
+  const http = useApi<AdminState>(() => getAdminState(), []);
+
   if (dataMode() === "demo") {
-    // The demo store is a React external store — subscribing here keeps all
-    // admin/trainer pages reactive exactly as before, but routed through the
-    // API layer's shape.
-    const s = useDemo();
     // When a trainer is signed in, the trainer app should follow that
     // trainer (including onboarded trainers) rather than the store default.
     const session = typeof window !== "undefined" ? getSession() : null;
     if (session?.role === "trainer" && session.trainerId && getTrainer(session.trainerId)) {
-      return { ...s, activeTrainerId: session.trainerId };
+      return { ...demo, activeTrainerId: session.trainerId };
     }
-    return s;
+    return demo;
   }
-  const { data, refresh } = useApi<AdminState>(() => getAdminState(), []);
-  return { ...(data ?? { ready: false, activeTrainerId: "", customers: [], bookings: [], complaints: [], registrations: [], orders: [], campaigns: [], activity: [], offTrainers: [], gallery: [], trainers: [], likes: [] }), refresh };
+
+  return { ...(http.data ?? { ready: false, activeTrainerId: "", customers: [], bookings: [], complaints: [], registrations: [], orders: [], campaigns: [], activity: [], offTrainers: [], gallery: [], trainers: [], likes: [] }), refresh: http.refresh };
 }

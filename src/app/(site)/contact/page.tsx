@@ -5,6 +5,7 @@ import { SectionTitle, toast } from "@/components/ui";
 import { IconCheck, IconClock, IconMail, IconMapPin, IconPhone, IconWhatsApp } from "@/components/icons";
 import { BUSINESS, OWNER_PHONE } from "@/lib/data";
 
+
 export default function ContactPage() {
   const [sent, setSent] = useState(false);
   return (
@@ -13,13 +14,27 @@ export default function ContactPage() {
       <div className="grid gap-8 md:grid-cols-2">
         <div className="card p-6">
           {sent ? (
-            <div className="py-10 text-center"><p className="text-5xl text-primary"><IconCheck className="mx-auto h-12 w-12" /></p><p className="font-display mt-3 text-xl font-semibold">Message sent!</p><p className="mt-1 text-sm text-sage-600">The owner has been notified on WhatsApp.</p></div>
+            <div className="py-10 text-center"><p className="text-5xl text-primary"><IconCheck className="mx-auto h-12 w-12" /></p><p className="font-display mt-3 text-xl font-semibold">WhatsApp opened</p><p className="mt-1 text-sm text-sage-600">Your message is pre-filled — just press send. We&apos;ll reply within a few hours.</p></div>
           ) : (
-            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setSent(true); toast("Message sent to the owner"); }}>
-              <div><label className="label">Name</label><input className="input" required autoComplete="name" /></div>
-              <div><label className="label">Mobile</label><input className="input" type="tel" inputMode="numeric" autoComplete="tel" required /></div>
-              <div><label className="label">Message</label><textarea className="input" rows={4} required /></div>
-              <button className="btn btn-primary w-full py-3">Send message</button>
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const fd = new FormData(e.currentTarget);
+                const name = String(fd.get("name") ?? "").trim();
+                const mobile = String(fd.get("mobile") ?? "").trim();
+                const message = String(fd.get("message") ?? "").trim();
+                const text = encodeURIComponent(`Hi JK Sports & Wellness! I'm ${name} (${mobile}). ${message}`);
+                window.open(`https://wa.me/${OWNER_PHONE}?text=${text}`, "_blank");
+                setSent(true);
+                toast("WhatsApp opened with your message");
+              }}
+            >
+              <div><label className="label">Name</label><input name="name" className="input" required autoComplete="name" /></div>
+              <div><label className="label">Mobile</label><input name="mobile" className="input" type="tel" inputMode="numeric" autoComplete="tel" required /></div>
+              <div><label className="label">Message</label><textarea name="message" className="input" rows={4} required /></div>
+              <button className="btn btn-primary w-full py-3">Continue on WhatsApp</button>
+              <p className="text-center text-xs text-sage-500">Opening WhatsApp with your message pre-filled — send it there and we&apos;ll reply.</p>
             </form>
           )}
         </div>
@@ -29,11 +44,18 @@ export default function ContactPage() {
             <p className="mt-2 flex items-start gap-2 text-sage-700"><IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.address}</p>
             <p className="flex items-start gap-2 text-sage-700"><IconPhone className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.phone}</p>
             <p className="flex items-start gap-2 text-sage-700"><IconMail className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.email}</p>
-            <p className="flex items-start gap-2 text-sage-700"><IconClock className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> Open daily · 7 AM – 8 PM</p>
+            <p className="flex items-start gap-2 text-sage-700"><IconClock className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> Open daily · {BUSINESS.hours}</p>
             <a className="btn btn-primary mt-4" href={`https://wa.me/${OWNER_PHONE}`} target="_blank" rel="noreferrer"><IconWhatsApp className="h-4 w-4" /> Chat on WhatsApp</a>
           </div>
-          <div className="flex h-48 items-center justify-center rounded-3xl bg-sage-100 text-center text-sm text-sage-600">
-            Google Maps embed — Rourkela centre<br />(shown here in the live build)
+          <div className="overflow-hidden rounded-3xl border border-outline-variant">
+            <iframe
+              title="JK Sports & Wellness — Rourkela (Google Maps)"
+              src={`https://www.google.com/maps?q=${encodeURIComponent(BUSINESS.address)}&output=embed`}
+              className="h-64 w-full"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
           </div>
         </div>
       </div>

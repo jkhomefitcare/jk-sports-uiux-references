@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createBrowserClient } from "@supabase/ssr";
-import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui";
 import { applyAsTrainer } from "@/lib/api";
 import { AREAS } from "@/lib/data";
@@ -25,8 +24,7 @@ const ROLES = [
 const SPECIALTIES = ["Sports rehab", "Back pain", "Post-op care", "Mobility", "Deep tissue", "Elder care", "Yoga / breathwork", "Nutrition"];
 
 export function JoinClient() {
-  const router = useRouter();
-  const [session, setSession] = useState<{ user: any; loading: boolean }>({ user: null, loading: true });
+  const [session, setSession] = useState<{ user: { email?: string | null; user_metadata?: { full_name?: string; avatar_url?: string } } | null; loading: boolean }>({ user: null, loading: true });
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -58,7 +56,7 @@ export function JoinClient() {
       }
     });
     return () => { mounted = false; };
-  }, [supabase]);
+  }, []);
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -75,11 +73,6 @@ export function JoinClient() {
 
   const submit = async () => {
     if (!valid || busy) return;
-    if (!session.user) {
-      // Prompt Supabase sign-in before applying
-      router.push("/sign-in");
-      return;
-    }
     setBusy(true);
     try {
       const r = ROLES.find((x) => x.key === role)!;
@@ -91,7 +84,7 @@ export function JoinClient() {
       }
       await applyAsTrainer({
         name: name.trim(),
-        email: email.trim() || session.user.email,
+        email: email.trim() || session.user?.email || "",
         phone: "+91 " + phone.replace(/\D/g, "").slice(-10),
         role: r.label,
         services: r.services,
@@ -111,41 +104,6 @@ export function JoinClient() {
     }
   };
 
-  // Session still loading
-  if (session.loading) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
-        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
-          <span className="material-symbols-outlined mx-auto text-[48px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>hourglass_empty</span>
-          <h1 className="mt-3 font-headline-md text-headline-md text-on-surface">Loading…</h1>
-        </div>
-      </div>
-    );
-  }
-
-  // Not signed in — show Supabase sign-in prompt
-  if (!session.user) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
-        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
-          <span className="material-symbols-outlined mx-auto text-[48px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>login</span>
-          <h1 className="mt-3 font-headline-md text-headline-md text-on-surface">Sign in to apply</h1>
-          <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
-            You need a JK Sports & Wellness account to submit a trainer application. Sign in, then continue here.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button className="rounded-lg bg-primary-container px-6 py-3 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary" onClick={() => router.push("/sign-in")}>
-              Sign in
-            </button>
-            <Link href="/" className="rounded-lg border border-outline-variant bg-surface-container-lowest px-6 py-3 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low">
-              ← Back to website
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (done) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
@@ -161,6 +119,11 @@ export function JoinClient() {
               Sign in when approved
             </Link>
           </div>
+          {!session.user && (
+            <p className="mt-4 font-body-sm text-body-sm text-on-surface-variant">
+              Tip: create a free account now to link this application to your login — after approval, that account becomes your trainer app.
+            </p>
+          )}
         </div>
       </div>
     );
@@ -186,6 +149,8 @@ export function JoinClient() {
         <div className="flex flex-col items-center gap-4 sm:flex-row">
           <div className="relative shrink-0">
             {photo ? (
+              // Local preview may be a blob: URL — next/image does not support it.
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={photo} alt="Profile preview" className="h-24 w-24 rounded-full border-2 border-primary-fixed object-cover" />
             ) : (
               <div className="flex h-24 w-24 items-center justify-center rounded-full bg-surface-container text-primary">
@@ -219,9 +184,19 @@ export function JoinClient() {
             <input id="j-email" type="email" className={input} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="flex items-end">
-            <label className={label} htmlFor="j-supabase-email">Supabase email</label>
-            <input id="j-supabase-email" type="email" className={input} readOnly value={session.user.email ?? ""} />
-            <p className="text-[10px] text-on-surface-variant/60 mt-1">Linked to your Supabase account</p>
+            {session.user ? (
+              <div className="w-full rounded-lg border border-primary-container bg-primary-fixed/40 px-4 py-3">
+                <p className="font-label-sm text-label-sm text-primary">✓ Will be linked to your account</p>
+                <p className="mt-0.5 font-body-sm text-body-sm text-on-surface">{session.user.email}</p>
+              </div>
+            ) : (
+              <div className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
+                <p className="font-label-sm text-label-sm text-on-surface-variant">Applying without an account</p>
+                <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
+                  That&apos;s fine — we&apos;ll review your application. Sign in first to link it to your login instead.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

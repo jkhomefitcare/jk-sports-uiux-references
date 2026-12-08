@@ -205,6 +205,7 @@ export const products = pgTable("products", {
   pricePaise: integer("price_paise").notNull(),
   mrpPaise: integer("mrp_paise").notNull(),
   emoji: text("emoji"),
+  imageUrl: text("image_url"),
   stock: integer("stock").default(0),
   tint: text("tint"),
   blurb: text("blurb"),
@@ -334,6 +335,12 @@ export const sessionEvents = pgTable("session_events", {
 }, (t) => [
   index("session_events_booking_at_idx").on(t.bookingId, t.at),
 ]);
+
+/* App-level preferences (e.g. promo broadcast toggle). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+});
 
 /* Supabase auth.users reference (used by trainers.auth_user_id) */
 export const authUsers = pgTable("auth.users", {

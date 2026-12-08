@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Fragment, useMemo, useState } from "react";
 import RazorpayModal from "@/components/RazorpayModal";
 import { WhatsAppBubble, toast } from "@/components/ui";
-import { createBooking } from "@/lib/api";
+import { createBooking, verifyPayment } from "@/lib/api";
 import type { Booking } from "@/lib/api";
 import { AREAS, COUPONS, MODE_LABEL, Mode, PAIN_AREAS, SERVICES, TIME_SLOTS } from "@/lib/data";
 import { useNow } from "@/lib/store";
@@ -40,6 +40,7 @@ export default function BookingWizard() {
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState("");
   const [payOnline, setPayOnline] = useState(false);
+  const [pendingOnline, setPendingOnline] = useState<{ booking: Booking; orderId: string; keyId: string } | null>(null);
   const [rzp, setRzp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<Booking | null>(null);
@@ -78,11 +79,17 @@ export default function BookingWizard() {
     if (!service || !mode || submitting) return;
     setSubmitting(true);
     try {
-      const { booking } = await createBooking({
+      const { booking, razorpayOrderId, keyId } = await createBooking({
         serviceSlug: service.id, mode, date: effectiveDate, time, sameDay, therapistPref: pref,
         name: name.trim(), phone, address: address.trim(), area,
         notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid,
       });
+      if (paid && razorpayOrderId && keyId) {
+        // Real gateway: stash booking + order, open checkout.
+        setPendingOnline({ booking, orderId: razorpayOrderId, keyId });
+        setRzp(true);
+        return;
+      }
       setDone(booking);
       setStep(5);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -134,14 +141,16 @@ export default function BookingWizard() {
     <div>
       <span className="font-label-sm text-label-sm text-on-surface-variant block mb-2.5">Payment method</span>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setPayOnline(true)}
-          className={cn("px-3.5 py-2 rounded-full border font-label-lg text-label-lg transition-colors",
-            payOnline ? "border-primary-container bg-primary-fixed text-on-primary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low")}
-        >
-          Pay online now
-        </button>
+        {process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && (
+          <button
+            type="button"
+            onClick={() => setPayOnline(true)}
+            className={cn("px-3.5 py-2 rounded-full border font-label-lg text-label-lg transition-colors",
+              payOnline ? "border-primary-container bg-primary-fixed text-on-primary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low")}
+          >
+            Pay online now
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setPayOnline(false)}
@@ -574,10 +583,31 @@ export default function BookingWizard() {
         open={rzp}
         amount={total}
         title={service?.name ?? ""}
-        onClose={() => setRzp(false)}
-        onSuccess={() => {
+        orderId={pendingOnline?.orderId}
+        keyId={pendingOnline?.keyId}
+        prefill={{ name: name.trim(), contact: phone.trim() }}
+        onClose={() => {
           setRzp(false);
-          submit(true);
+          if (pendingOnline) {
+            setPendingOnline(null);
+            toast("Payment cancelled — your booking is saved; pay at the visit (cash / UPI).");
+          }
+        }}
+        onSuccess={async ({ paymentId, signature }) => {
+          setRzp(false);
+          const pending = pendingOnline;
+          setPendingOnline(null);
+          if (pending && paymentId !== "visit" && signature) {
+            try {
+              await verifyPayment({ orderId: pending.orderId, paymentId, signature });
+              toast("Payment received — booking confirmed");
+            } catch (e) {
+              toast(e instanceof Error ? e.message : "Payment recorded, but verification failed — we'll confirm by phone.");
+            }
+          }
+          setDone(pending?.booking ?? null);
+          setStep(5);
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
     </div>

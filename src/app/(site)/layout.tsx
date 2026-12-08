@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import MobileTabBar from "@/components/MobileTabBar";
 import OfferBar from "@/components/OfferBar";
+import PromoPopup from "@/components/PromoPopup";
 import SiteNav from "@/components/SiteNav";
 import SiteTransition from "@/components/SiteTransition";
 import { BUSINESS } from "@/lib/data";
@@ -23,10 +24,11 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     <>
       <OfferBar />
       <SiteNav />
-      <main id="main" className="pb-20 lg:pb-0">
+      <main id="main" className="pb-28 lg:pb-0">
         <SiteTransition>{children}</SiteTransition>
       </main>
-      <footer className="w-full bg-surface-container-low">
+      <PromoPopup />
+      <footer className="w-full bg-surface-container-low pb-32 lg:pb-0">
         <div className="mx-auto w-full max-w-7xl px-6 py-12">
           <div className="grid grid-cols-1 gap-8 border-b border-outline-variant pb-10 md:grid-cols-4">
             <div className="space-y-3">

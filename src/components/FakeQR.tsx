@@ -2,11 +2,13 @@ export default function FakeQR({ value, size = 140 }: { value: string; size?: nu
   const n = 21;
   let h = 2166136261;
   for (const c of value) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  const rnd = () => {
-    h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
-    return (h >>> 0) / 4294967295;
-  };
-  const cells: boolean[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => rnd() > 0.52));
+  const cells: boolean[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => false));
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
+      cells[y][x] = (h >>> 0) / 4294967295 > 0.52;
+    }
+  }
   const finder = (ox: number, oy: number) => {
     for (let y = 0; y < 7; y++)
       for (let x = 0; x < 7; x++) {

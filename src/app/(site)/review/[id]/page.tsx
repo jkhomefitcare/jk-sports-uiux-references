@@ -7,7 +7,7 @@ import { Avatar, StarInput, toast } from "@/components/ui";
 import { IconCheck, IconMail } from "@/components/icons";
 import { dataMode, fileComplaint, httpGet, submitReview } from "@/lib/api";
 import type { Booking } from "@/lib/api";
-import { getTrainer, serviceOf, useDemo } from "@/lib/store";
+import { getSnapshotState, getTrainer, serviceOf } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = ["Late arrival", "Trainer behaviour", "Service quality", "Billing", "Safety concern", "Other"];
@@ -25,6 +25,7 @@ function Inner() {
   const [text, setText] = useState("");
   const [cat, setCat] = useState("");
   const [ctext, setCtext] = useState("");
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<"" | "review" | "complaint">("");
 
@@ -36,8 +37,7 @@ function Inner() {
           const dto = await httpGet<Booking>(`/api/bookings/${encodeURIComponent(id)}`);
           if (alive) setB(dto);
         } else {
-          const { useDemo } = await import("@/lib/store");
-          const s = useDemo();
+          const s = getSnapshotState();
           const demoBooking = s.bookings.find((x) => x.id === id) ?? null;
           if (alive) setB(demoBooking as Booking | null);
         }
@@ -131,14 +131,35 @@ function Inner() {
               {CATEGORIES.map((c) => <button key={c} onClick={() => setCat(c)} className={cn("chip", cat === c && "chip-on")}>{c}</button>)}
             </div>
             <textarea className="input" rows={4} aria-label="Describe the problem" placeholder="What went wrong? We take every complaint seriously." value={ctext} onChange={(e) => setCtext(e.target.value)} />
-            <button className="btn btn-ghost w-full" disabled title="Coming soon">Attach photo (optional)</button>
+            <label className="btn btn-ghost w-full cursor-pointer">
+              {photoUrl ? "Photo attached ✓" : "Attach photo (optional)"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  try {
+                    const { uploadToStorage } = await import("@/lib/supabase");
+                    const url = await uploadToStorage(f, "complaints");
+                    setPhotoUrl(url);
+                    toast("Photo attached — will be sent with your complaint");
+                  } catch {
+                    toast("Photo upload failed — try a smaller image");
+                  }
+                }}
+              />
+            </label>
+            {photoUrl && <p className="truncate rounded-lg bg-surface-container-low px-3 py-2 font-body-sm text-body-sm text-on-surface-variant">{photoUrl}</p>}
             <button
               className="btn btn-clay w-full py-3"
               disabled={!cat || ctext.trim().length < 5 || busy}
               onClick={async () => {
                 setBusy(true);
                 try {
-                  await fileComplaint({ bookingId: b.id, name: b.customerName, phone: b.customerPhone, category: cat, text: ctext });
+                  const text = photoUrl ? `${ctext}\n\n[Attached photo]: ${photoUrl}` : ctext;
+                  await fileComplaint({ bookingId: b.id, name: b.customerName, phone: b.customerPhone, category: cat, text });
                   setDone("complaint");
                 } catch (e) {
                   toast(e instanceof Error ? e.message : "Could not send complaint");

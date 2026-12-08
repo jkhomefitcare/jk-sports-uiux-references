@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import { OWNER_PHONE } from "@/lib/data";
 import { resolveRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
@@ -53,7 +54,7 @@ export default function SiteNav() {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [supabase, path, router]);
+  }, [path, router]);
 
   // Sign out handler
   const signOut = async () => {
@@ -98,7 +99,7 @@ export default function SiteNav() {
           <a aria-label="Call JK Sports & Wellness" href="tel:+919876543200" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
             <span className="material-symbols-outlined text-[20px]">call</span>
           </a>
-          <a aria-label="Chat on WhatsApp" href="/contact" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
+          <a aria-label="Chat on WhatsApp" href={`https://wa.me/${OWNER_PHONE}`} target="_blank" rel="noreferrer" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
             <span className="material-symbols-outlined text-[20px]">chat</span>
           </a>
 

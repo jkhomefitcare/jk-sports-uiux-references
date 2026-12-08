@@ -319,4 +319,5 @@ export const BUSINESS = {
   phone: "+91 98765 43200",
   email: "hello@jksportswellness.in",
   address: "Plot 42, Sector 5, Rourkela, Odisha 769002",
+  hours: "7 AM – 8 PM",
 };

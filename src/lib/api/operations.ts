@@ -202,7 +202,7 @@ export interface CreateBookingInput {
 
 
 
-export async function createBooking(input: CreateBookingInput): Promise<{ booking: Booking; razorpayOrderId?: string }> {
+export async function createBooking(input: CreateBookingInput): Promise<{ booking: Booking; razorpayOrderId?: string; keyId?: string }> {
 
   if (dataMode() === "demo") {
 
@@ -608,6 +608,228 @@ export async function likeCount(input: { targetType: "service" | "trainer"; targ
 
   return res.count;
 
+}
+
+export interface PublicReviewItem {
+  serviceSlug: string;
+  serviceName: string;
+  rating: number;
+  text: string;
+  at?: string;
+}
+
+export interface PublicReviews {
+  overall: { count: number; avg: number };
+  byService: Record<string, { count: number; avg: number }>;
+  items: PublicReviewItem[];
+  sessionsDelivered: number;
+  trainerCount: number;
+}
+
+/** Public review aggregates (trust surface) — used by ReviewsSection / ServiceRating / RealStats. */
+export async function getPublicReviews(): Promise<PublicReviews> {
+  return httpGet<PublicReviews>("/api/reviews");
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin: products / customers / events CRUD (owner)                  */
+/* ------------------------------------------------------------------ */
+
+export interface AdminProductRow {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  pricePaise: number;
+  mrpPaise: number;
+  emoji?: string | null;
+  imageUrl?: string | null;
+  stock: number;
+  tint?: string | null;
+  blurb?: string | null;
+  active: boolean;
+}
+
+export interface AdminEventRow {
+  id: string;
+  slug: string | null;
+  name: string;
+  type: string;
+  feePaise: number;
+  date: string;
+  deadline: string;
+  venue: string;
+  maxParticipants: number;
+  imageUrl?: string | null;
+  description?: string | null;
+  categories?: string[] | null;
+  highlights?: string[] | null;
+  baseRegistrations?: number | null;
+  active: boolean | null;
+}
+
+export async function listAdminProducts(): Promise<AdminProductRow[]> {
+  if (dataMode() === "demo") {
+    const { PRODUCTS } = await import("@/lib/data");
+    return PRODUCTS.map((p) => ({
+      id: p.id,
+      slug: p.id,
+      name: p.name,
+      category: p.category,
+      pricePaise: Math.round(p.price * 100),
+      mrpPaise: Math.round(p.mrp * 100),
+      emoji: p.emoji,
+      stock: p.stock,
+      tint: p.tint ?? null,
+      blurb: p.blurb ?? null,
+      active: true,
+    }));
+  }
+  return httpGet<AdminProductRow[]>("/api/admin/products");
+}
+
+export async function createProduct(input: { name: string; category: string; pricePaise: number; mrpPaise: number; emoji?: string; stock?: number; blurb?: string }): Promise<AdminProductRow> {
+  if (dataMode() === "demo") {
+    const now = Date.now();
+    return {
+      id: `prod-${now}`,
+      slug: input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      name: input.name,
+      category: input.category,
+      pricePaise: input.pricePaise,
+      mrpPaise: input.mrpPaise,
+      emoji: input.emoji ?? "",
+      stock: input.stock ?? 0,
+      blurb: input.blurb ?? null,
+      active: true,
+    };
+  }
+  return httpPost<AdminProductRow>("/api/admin/products", input);
+}
+
+export async function updateProductStock(id: string, stock: number): Promise<{ ok: boolean }> {
+  if (dataMode() === "demo") return { ok: true };
+  return httpPatch<{ ok: boolean }>(`/api/admin/products/${encodeURIComponent(id)}`, { stock });
+}
+
+export async function updateProduct(
+  id: string,
+  patch: Partial<{ name: string; category: string; pricePaise: number; mrpPaise: number; emoji: string; imageUrl: string | null; stock: number; blurb: string | null; active: boolean }>,
+): Promise<{ ok: boolean }> {
+  if (dataMode() === "demo") return { ok: true };
+  return httpPatch<{ ok: boolean }>(`/api/admin/products/${encodeURIComponent(id)}`, patch);
+}
+
+/** Public store catalog (active products). */
+export async function getPublicProducts(): Promise<AdminProductRow[]> {
+  if (dataMode() === "demo") {
+    const { PRODUCTS } = await import("@/lib/data");
+    return PRODUCTS.map((p) => ({
+      id: p.id,
+      slug: p.id,
+      name: p.name,
+      category: p.category,
+      pricePaise: Math.round(p.price * 100),
+      mrpPaise: Math.round(p.mrp * 100),
+      emoji: p.emoji,
+      imageUrl: undefined,
+      stock: p.stock,
+      tint: p.tint ?? null,
+      blurb: p.blurb ?? null,
+      active: true,
+    }));
+  }
+  return httpGet<AdminProductRow[]>("/api/products");
+}
+
+export interface PublicPromo {
+  id: string;
+  title: string;
+  subtitle?: string;
+  style: string;
+  couponCode?: string;
+  discountLabel?: string;
+  linkHref: string;
+}
+
+export interface PublicPromos {
+  enabled: boolean;
+  promos: PublicPromo[];
+}
+
+/** Public promo broadcast surface (popups). Empty when owner has broadcast off. */
+export async function getPublicPromos(): Promise<PublicPromos> {
+  if (dataMode() !== "http") return { enabled: false, promos: [] };
+  return httpGet<PublicPromos>("/api/promos");
+}
+
+/** Owner toggles the promo broadcast (offers/coupons popups for visitors). */
+export async function setPromoBroadcast(enabled: boolean): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPost("/api/admin/settings", { key: "promo_broadcast", value: { enabled } });
+}
+
+export async function createCustomer(input: { name: string; phone: string; area?: string; address?: string }): Promise<{ ok: boolean }> {
+  if (dataMode() === "demo") return { ok: true };
+  return httpPost<{ ok: boolean }>("/api/admin/customers", input);
+}
+
+export async function listAdminEvents(): Promise<AdminEventRow[]> {
+  if (dataMode() === "demo") {
+    const { EVENTS } = await import("@/lib/data");
+    return EVENTS.map((e) => ({
+      id: e.id,
+      slug: e.id,
+      name: e.name,
+      type: e.type,
+      feePaise: Math.round(e.fee * 100),
+      date: e.date,
+      deadline: e.deadline,
+      venue: e.venue,
+      maxParticipants: e.max,
+      imageUrl: e.image ?? null,
+      description: e.description ?? null,
+      categories: e.categories ?? null,
+      highlights: e.highlights ?? null,
+      baseRegistrations: e.base ?? 0,
+      active: true,
+    }));
+  }
+  return httpGet<AdminEventRow[]>("/api/admin/events");
+}
+
+export async function createEvent(input: {
+  name: string;
+  type: string;
+  feePaise: number;
+  date: string;
+  deadline: string;
+  venue: string;
+  maxParticipants: number;
+  imageUrl?: string;
+  description?: string;
+  categories?: string[];
+  highlights?: string[];
+}): Promise<AdminEventRow> {
+  if (dataMode() === "demo") {
+    return {
+      id: `ev-${Date.now()}`,
+      slug: input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      name: input.name,
+      type: input.type,
+      feePaise: input.feePaise,
+      date: input.date,
+      deadline: input.deadline,
+      venue: input.venue,
+      maxParticipants: input.maxParticipants,
+      imageUrl: input.imageUrl ?? null,
+      description: input.description ?? null,
+      categories: input.categories ?? null,
+      highlights: input.highlights ?? null,
+      active: true,
+    };
+  }
+  return httpPost<AdminEventRow>("/api/admin/events", input);
 }
 
 export async function searchCustomers(q: string): Promise<SearchCustomerResult[]> {

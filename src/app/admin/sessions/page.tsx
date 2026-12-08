@@ -48,10 +48,29 @@ export default function SessionsPage() {
   }, []);
 
   useEffect(() => {
-    void load();
-    const t = setInterval(load, 10000);
-    return () => clearInterval(t);
-  }, [load]);
+    let alive = true;
+    const fetchData = () =>
+      fetch("/api/admin/sessions", { cache: "no-store" })
+        .then(async (res) => {
+          if (!res.ok) throw new Error("unauthorized");
+          const j = await res.json();
+          if (!alive) return;
+          setSessions(j.sessions ?? []);
+          setError(null);
+        })
+        .catch(() => {
+          if (alive) setError("Live feed unavailable — refresh to retry.");
+        })
+        .finally(() => {
+          if (alive) setLoaded(true);
+        });
+    fetchData();
+    const t = setInterval(fetchData, 10000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);

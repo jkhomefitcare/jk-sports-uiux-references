@@ -1,8 +1,30 @@
-import { createBooking, getBookingDto } from "@/db/repo";
+import { createBooking, getBookingDto, storeRazorpayOrder } from "@/db/repo";
 import { db } from "@/db/index";
 import { bookings as bookingsTable } from "@/db/schema";
 import { createBookingSchema } from "@/lib/validation";
 import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
+
+/* GET lookups are unauthenticated — share a stricter per-IP budget. */
+const LOOKUP_LIMIT = 30;
+
+/** Mint a real Razorpay order for a booking. Returns null when gateway isn't configured. */
+async function mintRazorpayOrder(bookingNo: string, amountPaise: number): Promise<string | null> {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) return null;
+  const res = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Basic " + Buffer.from(`${keyId}:${keySecret}`).toString("base64"),
+    },
+    body: JSON.stringify({ amount: amountPaise, currency: "INR", receipt: bookingNo.slice(0, 40), notes: { bookingNo } }),
+  });
+  const data = (await res.json()) as { id?: string };
+  if (!res.ok || !data.id) return null;
+  await storeRazorpayOrder(bookingNo, data.id);
+  return data.id;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -17,14 +39,22 @@ export async function POST(request: Request) {
   try {
     const input = parsed.data;
     const booking = await createBooking({ ...input, coupon: input.coupon ?? undefined });
-    return ok({ booking, razorpayOrderId: input.payOnline ? `rzp_order_${booking.bookingNo}` : undefined }, 201);
+    let razorpayOrderId: string | undefined;
+    if (input.payOnline) {
+      const amountPaise = Math.max(1, booking.pricePaise - (booking.discountPaise ?? 0));
+      razorpayOrderId = (await mintRazorpayOrder(booking.bookingNo, amountPaise)) ?? undefined;
+    }
+    return ok({ booking, razorpayOrderId, keyId: process.env.RAZORPAY_KEY_ID }, 201);
   } catch (e) {
     return unpackError(e);
   }
 }
 
-/* GET /api/bookings?phone= — bookings for a phone (public) */
+/* GET /api/bookings?phone= — bookings for a phone (public, sanitized DTO only) */
 export async function GET(request: Request) {
+  if (!rateLimit(`bookings-lookup:${clientIp(request)}`, LOOKUP_LIMIT)) {
+    return err("rate_limited", "Too many requests — try again in a minute", 429);
+  }
   const phone = new URL(request.url).searchParams.get("phone") ?? "";
   const digits = phone.replace(/\D/g, "").slice(-10);
   if (digits.length !== 10) {
@@ -32,6 +62,8 @@ export async function GET(request: Request) {
   }
   const rows = await db.select().from(bookingsTable);
   const matches = rows.filter((b) => b.customerPhone.replace(/\D/g, "").slice(-10) === digits);
-  const list = await Promise.all(matches.map((b) => getBookingDto(b.bookingNo)));
+  // NEVER include sensitive fields (address, notes, pain areas, report, visitToken)
+  // on this unauthenticated lookup path.
+  const list = await Promise.all(matches.map((b) => getBookingDto(b.bookingNo, { includeSensitive: false })));
   return ok(list.filter(Boolean));
 }

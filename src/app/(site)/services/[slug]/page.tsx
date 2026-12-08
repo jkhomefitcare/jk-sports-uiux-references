@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import ServiceRating from "@/components/ServiceRating";
 import { Avatar, Stars, VerifiedBadge } from "@/components/ui";
 import { IconBolt } from "@/components/icons";
 import { MODE_LABEL, SERVICES, TRAINERS } from "@/lib/data";
@@ -21,12 +22,11 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
       <Link href="/services" className="text-sm text-sage-600 hover:underline">← All services</Link>
       <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <Image src={s.image} alt={s.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
           <h1 className="font-display mt-8 text-4xl font-semibold text-sage-900">{s.emoji} {s.name}</h1>
           <p className="mt-2 text-lg text-sage-700/85">{s.tagline}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-            <span className="flex items-center gap-1.5"><Stars value={5} size={15} /> <b>4.9</b> (320 reviews)</span>
+            <ServiceRating slug={slug} />
             {s.modes.map((m) => <span key={m} className="rounded-full bg-sage-100 px-3 py-1 text-xs font-medium text-sage-800">{MODE_LABEL[m]}</span>)}
           </div>
           <p className="mt-6 leading-relaxed text-sage-800">{s.description}</p>

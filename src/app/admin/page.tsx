@@ -1,21 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookingDrawer, Metric, PageHeader } from "@/components/admin";
 import { StatusBadge } from "@/components/ui";
 import { useAdminData } from "@/lib/api";
 import { TRAINERS } from "@/lib/data";
-import { bookingTotal, getTrainer, serviceOf, trainerStatus, useNow } from "@/lib/store";
+import { bookingTotal, getTrainer, serviceOf, trainerStatus } from "@/lib/store";
 import { ago, cn, fmtSlot, inr, ymd } from "@/lib/utils";
 
 const KIND_ICON: Record<string, string> = { booking: "event_note", assign: "person", arrive: "location_on", start: "play_circle", complete: "check_circle", review: "star", complaint: "report_problem", payment: "account_balance_wallet", event: "celebration", message: "campaign", order: "receipt_long" };
 
 export default function AdminDashboard() {
   const s = useAdminData();
-  const now = useNow(30000);
+  const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState<string | null>(null);
-  const today = ymd(new Date(now || Date.now()));
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const today = ymd(new Date(now));
 
   const todays = s.bookings.filter((b) => b.date === today && b.status !== "cancelled").sort((a, b) => a.time.localeCompare(b.time));
   const newB = s.bookings.filter((b) => b.status === "new");
@@ -31,12 +37,12 @@ export default function AdminDashboard() {
   const todayRev = paidToday + evToday + ordToday;
   // revenue histogram: actual daily paid totals for the last 6 completed days
   const hist = Array.from({ length: 6 }, (_, i) => {
-    const day = ymd(new Date((now || Date.now()) - (6 - i) * 86400000));
+    const day = ymd(new Date(now - (6 - i) * 86400000));
     return s.bookings.filter((b) => b.payment.status === "paid" && b.date === day).reduce((a, b) => a + bookingTotal(b), 0);
   });
   const bars = [...hist, todayRev];
   const max = Math.max(...bars) * 1.15;
-  const labels = Array.from({ length: 7 }, (_, i) => new Date((now || Date.now()) - (6 - i) * 86400000).toLocaleDateString("en-IN", { weekday: "short" }));
+  const labels = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 86400000).toLocaleDateString("en-IN", { weekday: "short" }));
 
   const needs = [...newB, ...s.bookings.filter((b) => b.status === "confirmed")];
 

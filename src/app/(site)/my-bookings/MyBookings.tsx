@@ -93,6 +93,14 @@ function BookingCard({ b }: { b: Booking }) {
   const canReview = (b.status === "departed" || b.status === "completed") && !b.review;
   const lastAt = b.timeline[b.timeline.length - 1]?.at;
   const showOtp = b.otp && ["assigned", "arrived", "in_service"].includes(b.status);
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => clearInterval(id);
+  }, []);
 
   const desc = (i: number) => {
     switch (i) {
@@ -129,7 +137,7 @@ function BookingCard({ b }: { b: Booking }) {
           <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
             <div className="mb-6 flex items-center justify-between">
               <h2 className="font-headline-sm text-headline-sm text-on-surface">Live Status</h2>
-              <span className="font-label-sm text-label-sm text-on-surface-variant">Updated {lastAt ? ago(new Date(lastAt).getTime(), Date.now()) : "just now"}</span>
+              <span className="font-label-sm text-label-sm text-on-surface-variant">Updated {lastAt && now ? ago(new Date(lastAt).getTime(), now) : "just now"}</span>
             </div>
             <ol className="relative space-y-6">
               {STEP_META.map((s, i) => {
@@ -504,7 +512,7 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
           </span>
           <h2 className="font-headline-md text-headline-md text-on-surface">No bookings yet</h2>
           <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
-            You haven't booked any sessions with JK Sports & Wellness yet.
+            You haven&apos;t booked any sessions with JK Sports & Wellness yet.
           </p>
           <Link href="/book" className={PRIMARY_BTN + " mt-6 inline-block"}>
             <span className="material-symbols-outlined text-[18px]">add_circle</span>

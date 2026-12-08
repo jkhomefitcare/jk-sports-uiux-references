@@ -149,6 +149,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Keep anchored sections clear of the sticky header (SiteNav) */
+  scroll-padding-top: 96px;
   -webkit-tap-highlight-color: transparent;
 }
 

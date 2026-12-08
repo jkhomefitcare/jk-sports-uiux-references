@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import { toast } from "@/components/ui";
 
@@ -11,6 +12,7 @@ const supabase = createBrowserClient(
 );
 
 export default function SignUpForm() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -35,7 +37,7 @@ export default function SignUpForm() {
       return;
     }
     toast("Account created — check your email to confirm");
-    window.location.href = "/sign-in";
+    router.push("/sign-in");
   };
 
   return (

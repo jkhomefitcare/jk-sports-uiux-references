@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { LikeButton } from "@/components/LikeButton";
+import ServiceRating from "@/components/ServiceRating";
+import { SERVICES as CATALOG_SERVICES } from "@/lib/data";
 import { useMemo, useState } from "react";
+
+const slugOf = (name: string) => CATALOG_SERVICES.find((x) => x.name === name)?.id;
 
 type ServiceCard = {
   name: string;
@@ -257,13 +261,7 @@ export default function ServicesClient() {
                     <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5 mb-4">
                       <span className="tabular-nums">{s.duration} min</span>
                       <span>·</span>
-                      <span className="inline-flex items-center gap-0.5 text-on-surface font-medium">
-                        <span className="material-symbols-outlined text-[15px] text-tertiary" style={{ fontVariationSettings: "'FILL' 1" }}>
-                          star
-                        </span>
-                        <span className="tabular-nums">{s.rating}</span>
-                      </span>
-                      <span>·</span>
+                      <ServiceRating slug={slugOf(s.name)} compact />
                       <span className="text-primary font-medium">Verified</span>
                     </p>
                   </div>

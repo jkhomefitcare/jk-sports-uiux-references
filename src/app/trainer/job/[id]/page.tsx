@@ -82,9 +82,13 @@ export default function JobPage() {
   const [scanOpen, setScanOpen] = useState(false);
   const [stepsDone, setStepsDone] = useState<boolean[]>([]);
 
-  useEffect(() => {
+  // Reset per-job progress when the job id changes (adjust state during render —
+  // avoids a setState-in-effect cascade).
+  const [prevJobId, setPrevJobId] = useState(id);
+  if (prevJobId !== id) {
+    setPrevJobId(id);
     setStepsDone([]);
-  }, [id]);
+  }
 
   if (!b) return <div className="p-10 text-center text-on-surface-variant">Job not found. <Link href="/trainer/jobs" className="underline text-primary">Back</Link></div>;
   const sv = serviceOf(b.service);

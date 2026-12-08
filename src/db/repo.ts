@@ -1,8 +1,9 @@
-import { and, count, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, count, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { createHash, randomUUID } from "crypto";
 import { db } from "./index";
 import {
   activity as activityTable,
+  appSettings as appSettingsTable,
   bookingTimeline as bookingTimelineTable,
   bookings as bookingsTable,
   campaigns as campaignsTable,
@@ -36,6 +37,71 @@ const RUB = (paise: number) => paise / 100;
 const PAISE = (rupees: number) => Math.round(rupees * 100);
 const normPhone = (p: string) => "+91 " + p.replace(/\D/g, "").slice(-10);
 
+/* ---------------------------------- Public reviews (trust surface) ---------------------------------- */
+
+export interface PublicReviewItem {
+  serviceSlug: string;
+  serviceName: string;
+  rating: number;
+  text: string;
+  at?: string;
+}
+
+export interface PublicReviewsBundle {
+  overall: { count: number; avg: number };
+  byService: Record<string, { count: number; avg: number }>;
+  items: PublicReviewItem[];
+  sessionsDelivered: number;
+  trainerCount: number;
+}
+
+/** Public review aggregates for the marketing site (no PII — names/phones stripped). */
+export async function listPublicReviews(): Promise<PublicReviewsBundle> {
+  const rows = await db
+    .select({
+      rating: reviewsTable.rating,
+      text: reviewsTable.text,
+      createdAt: reviewsTable.createdAt,
+      serviceId: bookingsTable.serviceId,
+    })
+    .from(reviewsTable)
+    .innerJoin(bookingsTable, eq(reviewsTable.bookingId, bookingsTable.id));
+
+  const svcIds = [...new Set(rows.map((r) => r.serviceId))];
+  const svcs = svcIds.length
+    ? await db.select({ id: servicesTable.id, slug: servicesTable.slug, name: servicesTable.name }).from(servicesTable).where(inArray(servicesTable.id, svcIds))
+    : [];
+  const svcMap = new Map(svcs.map((s) => [s.id, s]));
+
+  const items: PublicReviewItem[] = rows
+    .map((r) => ({
+      serviceSlug: svcMap.get(r.serviceId)?.slug ?? r.serviceId,
+      serviceName: svcMap.get(r.serviceId)?.name ?? "Service",
+      rating: r.rating,
+      text: r.text ?? "",
+      at: r.createdAt ? r.createdAt.toISOString() : undefined,
+    }))
+    .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+
+  const count = items.length;
+  const avg = count ? Number((items.reduce((s, i) => s + i.rating, 0) / count).toFixed(1)) : 0;
+
+  const byService: Record<string, { count: number; avg: number }> = {};
+  for (const i of items) {
+    const cur = byService[i.serviceSlug] ?? { count: 0, avg: 0 };
+    cur.count += 1;
+    cur.avg = Number(((cur.avg * (cur.count - 1) + i.rating) / cur.count).toFixed(1));
+    byService[i.serviceSlug] = cur;
+  }
+
+  const deliveredRows = await db.select({ status: bookingsTable.status }).from(bookingsTable);
+  const sessionsDelivered = deliveredRows.filter((b) => b.status === "completed" || b.status === "departed").length;
+
+  const trainerRows = await db.select({ id: trainersTable.id }).from(trainersTable);
+
+  return { overall: { count, avg }, byService, items, sessionsDelivered, trainerCount: trainerRows.length };
+}
+
 /* ---------------------------------- OTP ---------------------------------- */
 
 const OTP_TTL_MS = 30 * 60 * 1000;
@@ -63,8 +129,126 @@ export async function listEvents() {
   return db.select().from(eventsTable).where(eq(eventsTable.active, true));
 }
 
+export async function createEvent(input: {
+  name: string;
+  type: string;
+  feePaise: number;
+  date: string;
+  deadline: string;
+  venue: string;
+  maxParticipants: number;
+  imageUrl?: string;
+  description?: string;
+  categories?: string[];
+  highlights?: string[];
+}) {
+  const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "event";
+  const existing = await db.select({ slug: eventsTable.slug }).from(eventsTable);
+  const slugs = new Set(existing.map((e) => e.slug));
+  let slug = base;
+  let i = 2;
+  while (slugs.has(slug)) slug = `${base}-${i++}`;
+  const [row] = await db.insert(eventsTable).values({
+    slug,
+    name: input.name,
+    type: input.type as typeof eventsTable.$inferInsert["type"],
+    feePaise: input.feePaise,
+    date: input.date,
+    deadline: input.deadline,
+    venue: input.venue,
+    maxParticipants: input.maxParticipants,
+    imageUrl: input.imageUrl ?? null,
+    description: input.description ?? null,
+    categories: input.categories ?? [],
+    highlights: input.highlights ?? [],
+    active: true,
+  }).returning();
+  return row;
+}
+
 export async function listProducts() {
   return db.select().from(productsTable).where(eq(productsTable.active, true));
+}
+
+export interface PublicProduct {
+  id: string;
+  name: string;
+  category: string;
+  pricePaise: number;
+  mrpPaise: number;
+  emoji: string;
+  imageUrl?: string;
+  stock: number;
+  tint?: string;
+  blurb?: string;
+}
+
+export async function listPublicProducts(): Promise<PublicProduct[]> {
+  const rows = await db.select().from(productsTable).where(eq(productsTable.active, true));
+  return rows.map((p) => ({
+    id: p.slug ?? p.id,
+    name: p.name,
+    category: p.category,
+    pricePaise: p.pricePaise,
+    mrpPaise: p.mrpPaise,
+    emoji: p.emoji ?? "",
+    imageUrl: p.imageUrl ?? undefined,
+    stock: p.stock ?? 0,
+    tint: p.tint ?? undefined,
+    blurb: p.blurb ?? undefined,
+  }));
+}
+
+export async function updateProduct(id: string, patch: {
+  name?: string;
+  category?: string;
+  pricePaise?: number;
+  mrpPaise?: number;
+  emoji?: string;
+  imageUrl?: string | null;
+  stock?: number;
+  blurb?: string | null;
+  active?: boolean;
+}) {
+  const [row] = await db.update(productsTable).set(patch).where(eq(productsTable.id, id)).returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
+export async function createProduct(input: {
+  name: string;
+  category: string;
+  pricePaise: number;
+  mrpPaise: number;
+  emoji?: string;
+  imageUrl?: string;
+  stock?: number;
+  blurb?: string;
+}) {
+  const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "product";
+  const existing = await db.select({ slug: productsTable.slug }).from(productsTable);
+  const slugs = new Set(existing.map((p) => p.slug));
+  let slug = base;
+  let i = 2;
+  while (slugs.has(slug)) slug = `${base}-${i++}`;
+  const [row] = await db.insert(productsTable).values({
+    slug,
+    name: input.name,
+    category: input.category,
+    pricePaise: input.pricePaise,
+    mrpPaise: input.mrpPaise,
+    emoji: input.emoji ?? "",
+    imageUrl: input.imageUrl ?? null,
+    stock: input.stock ?? 0,
+    blurb: input.blurb ?? null,
+  }).returning();
+  return row;
+}
+
+export async function updateProductStock(id: string, stock: number) {
+  const [row] = await db.update(productsTable).set({ stock }).where(eq(productsTable.id, id)).returning();
+  if (!row) throw new Error("not_found");
+  return row;
 }
 
 export async function listCoupons() {
@@ -82,6 +266,21 @@ export async function getOrCreateCustomer(input: { name: string; phone: string; 
     phoneE164: e164,
     area: input.area,
     address: input.address,
+  }).returning();
+  return created;
+}
+
+export async function createCustomer(input: { name: string; phone: string; area?: string; address?: string }) {
+  const e164 = "+91" + input.phone.replace(/\D/g, "").slice(-10);
+  const existing = await db.select().from(customersTable).where(eq(customersTable.phoneE164, e164)).limit(1);
+  if (existing[0]) throw new Error("customer_exists");
+  const code = await nextCustomerCode();
+  const [created] = await db.insert(customersTable).values({
+    code,
+    name: input.name,
+    phoneE164: e164,
+    area: input.area ?? null,
+    address: input.address ?? null,
   }).returning();
   return created;
 }
@@ -341,6 +540,30 @@ export async function markDeparted(id: string) {
   return true;
 }
 
+/** Persist a Razorpay order id on a booking (created server-side). */
+export async function storeRazorpayOrder(bookingNo: string, orderId: string) {
+  const b = await getBookingByNoOrId(bookingNo);
+  if (!b) throw new Error("not_found");
+  await updateBooking(b.id, { paymentRazorpayOrderId: orderId });
+}
+
+/** Find a booking by its Razorpay order id and settle it as paid-online. */
+export async function settleOnlinePayment(orderId: string, paymentId: string) {
+  const [b] = await db.select().from(bookingsTable).where(eq(bookingsTable.paymentRazorpayOrderId, orderId)).limit(1);
+  if (!b) throw new Error("not_found");
+  // Already settled (replayed verification call) — no-op, still report success.
+  if (b.paymentStatus === "paid" && b.paymentMethod === "online") return b;
+  await updateBooking(b.id, {
+    paymentStatus: "paid",
+    paymentMethod: "online",
+    paymentRazorpayPaymentId: paymentId,
+    paymentSettledAt: new Date(),
+  });
+  await addTimeline(b.id, `Online payment received · ${paymentId.slice(-6)}`, "customer");
+  await pushActivity(`${b.customerName} paid online · ${paymentId.slice(-6)}`, "payment");
+  return b;
+}
+
 export async function markPaid(id: string, method: "cash" | "upi") {
   const b = await getBookingByNoOrId(id);
   if (!b) return false;
@@ -528,7 +751,8 @@ export async function nextRegNo() {
 }
 
 export async function registerEvent(input: { eventId: string; name: string; phone: string; category: string }) {
-  const ev = (await db.select().from(eventsTable).where(eq(eventsTable.id, input.eventId)).limit(1))[0];
+  // Public pages reference events by slug; internal flows may use the UUID.
+  const ev = (await db.select().from(eventsTable).where(or(eq(eventsTable.id, input.eventId), eq(eventsTable.slug, input.eventId))).limit(1))[0];
   if (!ev) throw new Error("event_not_found");
   const regNo = await nextRegNo();
   const [registration] = await db.insert(eventRegistrationsTable).values({
@@ -741,7 +965,7 @@ export async function trainerAppBySupabaseUser(userId: string) {
 
 
 export async function buildAdminState() {
-  const [bookings, customers, complaints, regs, orders, campaigns, acts, reviewRows, gallery, applications, allServices, allTrainers] = await Promise.all([
+  const [bookings, customers, complaints, regs, orders, campaigns, acts, reviewRows, gallery, applications, allServices, allTrainers, allEvents] = await Promise.all([
     db.select().from(bookingsTable).orderBy(desc(bookingsTable.createdAt)),
     db.select().from(customersTable),
     db.select().from(complaintsTable).orderBy(desc(complaintsTable.createdAt)),
@@ -754,10 +978,12 @@ export async function buildAdminState() {
     db.select().from(trainerApplicationsTable).orderBy(desc(trainerApplicationsTable.joinedAt)),
     db.select().from(servicesTable),
     db.select().from(trainersTable),
+    db.select().from(eventsTable),
   ]);
 
   const serviceByUuid = new Map(allServices.map((s) => [s.id, s.slug]));
   const trainerByUuid = new Map(allTrainers.map((t) => [t.id, t.code]));
+  const eventByUuid = new Map(allEvents.map((e) => [e.id, e.slug ?? e.id]));
 
   const timelines = await db.select().from(bookingTimelineTable);
   const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
@@ -827,7 +1053,7 @@ export async function buildAdminState() {
     })),
     registrations: regs.map((r) => ({
       id: r.regNo ?? r.id,
-      eventId: r.eventId,
+      eventId: eventByUuid.get(r.eventId) ?? r.eventId,
       name: r.name,
       phone: r.phone,
       category: r.category,
@@ -893,6 +1119,58 @@ export type OfferRow = typeof offersTable.$inferSelect;
 
 export async function listOffers() {
   return db.select().from(offersTable).orderBy(desc(offersTable.createdAt));
+}
+
+/* ---------------------------------- app settings ---------------------------------- */
+
+export async function getSetting(key: string): Promise<Record<string, unknown> | null> {
+  const [row] = await db.select({ value: appSettingsTable.value }).from(appSettingsTable).where(eq(appSettingsTable.key, key)).limit(1);
+  return row ? (row.value as Record<string, unknown>) : null;
+}
+
+export async function setSetting(key: string, value: Record<string, unknown>) {
+  const [row] = await db.insert(appSettingsTable).values({ key, value }).onConflictDoUpdate({ target: appSettingsTable.key, set: { value } }).returning();
+  return row;
+}
+
+export async function isPromoBroadcastEnabled(): Promise<boolean> {
+  const s = await getSetting("promo_broadcast");
+  return Boolean(s && s.enabled);
+}
+
+export interface PublicPromo {
+  id: string;
+  title: string;
+  subtitle?: string;
+  style: string;
+  couponCode?: string;
+  discountLabel?: string;
+  linkHref: string;
+}
+
+/** Active promos for the public popup/broadcast surface (only when owner has broadcast ON). */
+export async function listPublicPromos(): Promise<{ enabled: boolean; promos: PublicPromo[] }> {
+  const enabled = await isPromoBroadcastEnabled();
+  if (!enabled) return { enabled: false, promos: [] };
+
+  const nowDate = new Date();
+  const rows = await db.select().from(offersTable).where(and(eq(offersTable.active, true), or(isNull(offersTable.startsAt), lte(offersTable.startsAt, nowDate)), or(isNull(offersTable.endsAt), gte(offersTable.endsAt, nowDate))));
+  const promos: PublicPromo[] = rows.map((o) => {
+    const flat = Number(o.discountFlatPaise ?? 0);
+    const pct = Number(o.discountPct ?? 0);
+    const discountLabel =
+      flat > 0 ? `₹${(flat / 100).toLocaleString("en-IN")} off` : pct > 0 ? `${pct}% off` : undefined;
+    return {
+      id: o.id,
+      title: o.title,
+      subtitle: o.subtitle ?? undefined,
+      style: o.style ?? "bar",
+      couponCode: o.couponCode ?? undefined,
+      discountLabel,
+      linkHref: o.linkHref ?? "/book",
+    };
+  });
+  return { enabled, promos };
 }
 
 export async function getActiveOffers() {
