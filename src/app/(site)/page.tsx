@@ -123,7 +123,7 @@ export default async function HomePage() {
                   <p className="mt-0.5 font-headline-sm text-headline-sm text-on-surface">Physiotherapy · usually available today</p>
                   <p className="font-body-sm text-body-sm text-on-surface-variant">Confirm your slot in under a minute</p>
                 </div>
-                <Link href="/book" className="shrink-0 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">Book</Link>
+                <ArrowFillButton btnText="Book" href="/book" size="sm" />
               </div>
               <div className="grid w-full max-w-sm grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface">
@@ -210,7 +210,7 @@ export default async function HomePage() {
                     <span className="block font-body-sm text-body-sm text-on-surface-variant">Starting at</span>
                     <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{s.price}</span>
                   </div>
-                  <Link href="/book" className="rounded-lg bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">Book</Link>
+                  <ArrowFillButton btnText="Book" href="/book" size="sm" />
                 </div>
               </article>
             ))}
@@ -315,7 +315,7 @@ export default async function HomePage() {
                 </div>
                 <div className="flex items-center justify-between border-t border-outline-variant/50 pt-4">
                   <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{e.price}</span>
-                  <Link href="/events" className="rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">Register now</Link>
+                  <ArrowFillButton btnText="Register now" href="/events" size="sm" />
                 </div>
               </article>
             ))}

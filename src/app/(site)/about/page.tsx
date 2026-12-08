@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 
 export const metadata = { title: "About — JK Sports & Wellness" };
 
@@ -199,18 +200,18 @@ export default function AboutPage() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-4">
-                <Link
-                  href="/book"
-                  className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
-                >
-                  Book a Session
-                </Link>
-                <Link
+                <ArrowFillButton btnText="Book a Session" href="/book" size="md" />
+                <ArrowFillButton
+                  btnText="Contact Us"
                   href="/contact"
-                  className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-200 active:scale-95"
-                >
-                  Contact Us
-                </Link>
+                  size="md"
+                  bgColor="#ffffff"
+                  textColor="#0d5c4b"
+                  fillBgColor="#0d5c4b"
+                  fillTextColor="#ffffff"
+                  hoverFillBgColor="#0d5c4b"
+                  hoverFillTextColor="#ffffff"
+                />
               </div>
             </div>
             <div className="relative lg:col-span-5 bg-surface-container-low min-h-[280px] lg:min-h-full">

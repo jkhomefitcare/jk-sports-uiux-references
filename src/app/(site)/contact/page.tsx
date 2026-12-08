@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SectionTitle, toast } from "@/components/ui";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { IconCheck, IconClock, IconMail, IconMapPin, IconPhone, IconWhatsApp } from "@/components/icons";
 import { BUSINESS, OWNER_PHONE } from "@/lib/data";
 
@@ -45,7 +46,18 @@ export default function ContactPage() {
             <p className="flex items-start gap-2 text-sage-700"><IconPhone className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.phone}</p>
             <p className="flex items-start gap-2 text-sage-700"><IconMail className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.email}</p>
             <p className="flex items-start gap-2 text-sage-700"><IconClock className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> Open daily · {BUSINESS.hours}</p>
-            <a className="btn btn-primary mt-4" href={`https://wa.me/${OWNER_PHONE}`} target="_blank" rel="noreferrer"><IconWhatsApp className="h-4 w-4" /> Chat on WhatsApp</a>
+            <ArrowFillButton
+              btnText="Chat on WhatsApp"
+              href={`https://wa.me/${OWNER_PHONE}`}
+              size="md"
+              className="mt-4"
+              bgColor="#96472d"
+              textColor="#ffffff"
+              fillBgColor="#ffdbd0"
+              fillTextColor="#3a0b00"
+              hoverFillBgColor="#ffffff"
+              hoverFillTextColor="#96472d"
+            />
           </div>
           <div className="overflow-hidden rounded-3xl border border-outline-variant">
             <iframe

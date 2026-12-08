@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AuthGate } from "@/components/AuthGate";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { dataMode, getBookingsByPhone, type Booking } from "@/lib/api";
 import { EVENTS, PRODUCTS, SERVICES, TRAINERS } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -297,9 +298,7 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                 <p className="mx-auto mt-2 max-w-sm font-body-md text-body-md text-on-surface-variant">
                   You don&apos;t have any confirmed sessions. Book one and it will appear here.
                 </p>
-                <Link href="/book" className="mt-6 inline-flex items-center justify-center rounded-full bg-primary-container px-6 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
-                  Book a session
-                </Link>
+                <ArrowFillButton btnText="Book a session" href="/book" size="md" className="mt-6" />
               </div>
             )}
           </section>
@@ -351,9 +350,7 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                 <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
                   <p className="text-3xl">🧘</p>
                   <p className="mt-2 font-body-md text-body-md text-on-surface-variant">Completed sessions and physio notes will appear here.</p>
-                  <Link href="/book" className="mt-4 inline-flex items-center justify-center rounded-lg bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
-                    Book first session
-                  </Link>
+                  <ArrowFillButton btnText="Book first session" href="/book" size="sm" className="mt-4" />
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -397,9 +394,7 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                             <span className="material-symbols-outlined text-base">description</span>
                             <span>View Report</span>
                           </Link>
-                          <Link href="/book" className="inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
-                            <span>Book Again</span>
-                          </Link>
+                          <ArrowFillButton btnText="Book Again" href="/book" size="sm" />
                         </div>
                       </article>
                     );
@@ -477,9 +472,7 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                       {event.description}
                     </p>
                   </div>
-                  <Link href="/events" className="inline-flex w-full items-center justify-center rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
-                    Reserve Spot
-                  </Link>
+                  <ArrowFillButton btnText="Reserve Spot" href="/events" size="sm" className="w-full justify-center" />
                 </div>
               )}
             </aside>

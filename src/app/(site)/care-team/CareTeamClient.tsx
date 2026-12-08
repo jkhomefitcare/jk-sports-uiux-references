@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LikeButton } from "@/components/LikeButton";
 import { VerifiedBadge } from "@/components/ui";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { useMemo, useState } from "react";
 
 type Specialist = {
@@ -269,12 +270,7 @@ export default function CareTeamClient() {
                     <span>{person.location}</span>
                   </div>
                 </div>
-                <Link
-                  href="/book"
-                  className="w-full inline-flex items-center justify-center px-5 py-3 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-[0.98]"
-                >
-                  Book with Specialist
-                </Link>
+                <ArrowFillButton btnText="Book with Specialist" href="/book" size="md" className="w-full justify-center" />
               </article>
             ))}
           </div>

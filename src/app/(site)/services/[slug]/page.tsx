@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import ServiceRating from "@/components/ServiceRating";
 import { Avatar, Stars, VerifiedBadge } from "@/components/ui";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { IconBolt } from "@/components/icons";
 import { MODE_LABEL, SERVICES, TRAINERS } from "@/lib/data";
 import { inr } from "@/lib/utils";
@@ -72,7 +73,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
               <div className="flex justify-between"><span>Travel / service fee</span><span className="text-sage-600">Included</span></div>
               <div className="flex justify-between border-t border-sage-200 pt-2 font-semibold"><span>Total</span><span>{inr(s.price)}</span></div>
             </div>
-            <Link href={`/book?service=${s.id}`} className="btn btn-primary w-full py-3.5 text-base">Book this service</Link>
+            <ArrowFillButton btnText="Book this service" href={`/book?service=${s.id}`} size="md" className="w-full justify-center" />
             <Link href={`/book?service=${s.id}&same=1`} className="btn btn-ghost mt-3 w-full"><IconBolt className="mr-1 inline h-4 w-4 -translate-y-px" /> Need it today? Same-day</Link>
             <ul className="mt-5 space-y-2 text-xs text-sage-600">
               <li>✓ Pay after the session (cash / UPI) or online</li>

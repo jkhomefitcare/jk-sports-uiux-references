@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { OWNER_PHONE } from "@/lib/data";
 import { resolveRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -123,9 +124,7 @@ export default function SiteNav() {
               Sign in
             </Link>
           )}
-          <Link href="/book" className="inline-flex items-center justify-center rounded-full bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all duration-200 hover:bg-primary active:scale-[0.98] sm:px-5 sm:py-2.5">
-            Book a session
-          </Link>
+          <ArrowFillButton btnText="Book a session" href="/book" size="sm" />
         </div>
       </div>
     </header>

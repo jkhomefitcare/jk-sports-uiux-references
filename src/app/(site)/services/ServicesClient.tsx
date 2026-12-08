@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LikeButton } from "@/components/LikeButton";
 import ServiceRating from "@/components/ServiceRating";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { SERVICES as CATALOG_SERVICES } from "@/lib/data";
 import { useMemo, useState } from "react";
 
@@ -270,12 +271,7 @@ export default function ServicesClient() {
                       <span className="block font-label-sm text-label-sm text-on-surface-variant">Starting at</span>
                       <span className="font-price-tabular text-price-tabular text-on-surface tabular-nums">{s.priceLabel}</span>
                     </div>
-                    <Link
-                      href="/book"
-                      className="bg-primary-container text-on-primary font-label-lg text-label-lg px-5 py-2.5 rounded-lg hover:bg-primary transition-all duration-200 active:scale-[0.98]"
-                    >
-                      Book
-                    </Link>
+                    <ArrowFillButton btnText="Book" href="/book" size="sm" />
                   </div>
                 </div>
               </article>

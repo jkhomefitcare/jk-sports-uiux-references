@@ -14,6 +14,8 @@ export interface ArrowFillButtonOwnProps {
   btnText?: string;
   href?: string;
   className?: string;
+  /** "lg" = hero-scale (default), "md" = section/card CTAs, "sm" = nav/compact */
+  size?: "lg" | "md" | "sm";
   bgColor?: string;
   textColor?: string;
   fillBgColor?: string;
@@ -32,6 +34,7 @@ function ArrowFillButton({
   btnText="Book a session",
   href = DEFAULT_HREF,
   className = "",
+  size = "lg",
 
   // ── JK Sports & Wellness brand defaults ──
   // primary #0d5c4b · on-primary #ffffff · primary-fixed #aaf1da
@@ -49,6 +52,17 @@ function ArrowFillButton({
 
   ...props
 }: ArrowFillButtonProps) {
+  const sizeClasses = {
+    lg: "h-[4.2vw] px-[3vw] pr-[calc(var(--icon-circle)+var(--icon-right)+2vw)] text-[1.155vw] [--icon-circle:3.1vw] [--icon-right:0.55vw] max-[1025px]:h-[11vw] max-[1025px]:px-[5vw] max-[1025px]:pr-[calc(var(--icon-circle)+var(--icon-right)+4vw)] max-[1025px]:text-[3.15vw] max-[1025px]:[--icon-circle:8vw] max-[1025px]:[--icon-right:1.5vw] max-md:h-[15vw] max-md:px-[7vw] max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+5vw)] max-md:text-[4.41vw] max-md:[--icon-circle:11vw] max-md:[--icon-right:2vw]",
+    md: "h-12 px-6 pr-[calc(var(--icon-circle)+var(--icon-right)+16px)] text-[15px] [--icon-circle:2.5rem] [--icon-right:0.45rem] max-md:h-14 max-md:px-5 max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+14px)] max-md:text-base max-md:[--icon-circle:2.75rem] max-md:[--icon-right:0.5rem]",
+    sm: "h-10 px-4 pr-[calc(var(--icon-circle)+var(--icon-right)+12px)] text-sm [--icon-circle:2rem] [--icon-right:0.4rem] max-md:h-11 max-md:px-4 max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+12px)] max-md:text-sm max-md:[--icon-circle:2.25rem] max-md:[--icon-right:0.45rem]",
+  } as const;
+
+  const iconSizeClasses = {
+    lg: "size-[1.5vw] max-[1025px]:size-[4vw] max-md:size-[5vw]",
+    md: "size-5 max-md:size-5",
+    sm: "size-4 max-md:size-4",
+  } as const;
   const [isReady, setIsReady] = useState(false);
   const [isCompactLayout, setIsCompactLayout] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
@@ -152,7 +166,7 @@ function ArrowFillButton({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
-      className={`group relative inline-flex h-[4.2vw] w-fit min-w-fit max-w-none cursor-pointer items-center justify-center overflow-hidden rounded-full border border-(--btn-bg) px-[3vw] pr-[calc(var(--icon-circle)+var(--icon-right)+2vw)] whitespace-nowrap font-medium text-[1.155vw] leading-none [text-rendering:geometricPrecision] [--icon-circle:3.1vw] [--icon-right:0.55vw] [--circle-inset-y:calc((100%-var(--icon-circle))/2)] max-[1025px]:h-[11vw] max-[1025px]:px-[5vw] max-[1025px]:pr-[calc(var(--icon-circle)+var(--icon-right)+4vw)] max-[1025px]:text-[3.15vw] max-[1025px]:[--icon-circle:8vw] max-[1025px]:[--icon-right:1.5vw] max-md:h-[15vw] max-md:px-[7vw] max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+5vw)] max-md:text-[4.41vw] max-md:[--icon-circle:11vw] max-md:[--icon-right:2vw] ${
+      className={`group relative inline-flex h-[4.2vw] w-fit min-w-fit max-w-none cursor-pointer items-center justify-center overflow-hidden rounded-full border border-(--btn-bg) ${sizeClasses[size]} whitespace-nowrap font-medium leading-none [text-rendering:geometricPrecision] [--circle-inset-y:calc((100%-var(--icon-circle))/2)] ${
         usesUtilityBackground ? "" : "bg-(--btn-bg)"
       } text-(--btn-text) ${className}`}
       style={{
@@ -180,7 +194,11 @@ function ArrowFillButton({
 
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-2 flex items-center px-[3vw] pr-[calc(var(--icon-circle)+var(--icon-right)+2vw)] text-(--btn-fill-text) [clip-path:inset(var(--circle-inset-y)_var(--icon-right)_var(--circle-inset-y)_calc(100%-var(--icon-right)-var(--icon-circle)))] max-[1025px]:px-[5vw] max-[1025px]:pr-[calc(var(--icon-circle)+var(--icon-right)+4vw)] max-md:px-[7vw] max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+5vw)] ${
+        className={`pointer-events-none absolute inset-0 z-2 flex items-center px-[3vw] pr-[calc(var(--icon-circle)+var(--icon-right)+2vw)] text-(--btn-fill-text) [clip-path:inset(var(--circle-inset-y)_var(--icon-right)_var(--circle-inset-y)_calc(100%-var(--icon-right)-var(--icon-circle)))] ${
+          size === "lg"
+            ? "max-[1025px]:px-[5vw] max-[1025px]:pr-[calc(var(--icon-circle)+var(--icon-right)+4vw)] max-md:px-[7vw] max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+5vw)]"
+            : "max-md:px-4 max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+12px)]"
+        } ${
           isReady
             ? "transition-all duration-450 ease-[cubic-bezier(0.785,0.135,0.15,0.86)] motion-reduce:transition-none group-hover:text-(--btn-fill-text-hover) group-hover:[clip-path:inset(0_0_0_0)] group-data-[pressed=true]:text-(--btn-fill-text-hover) group-data-[pressed=true]:[clip-path:inset(0_0_0_0)]"
             : ""
@@ -202,7 +220,7 @@ function ArrowFillButton({
         aria-hidden="true"
       >
           <ArrowRight
-            className={`absolute left-1/2 top-1/2 size-[1.5vw] max-[1025px]:size-[4vw] max-md:size-[5vw] translate-x-[-170%] -translate-y-1/2 origin-center scale-0 text-current ${
+            className={`absolute left-1/2 top-1/2 ${iconSizeClasses[size]} translate-x-[-170%] -translate-y-1/2 origin-center scale-0 text-current ${
               isReady
                 ? "transition-transform duration-450 ease-[cubic-bezier(0.785,0.135,0.15,0.86)] motion-reduce:transition-none group-hover:-translate-x-1/2 group-hover:-translate-y-1/2 group-hover:scale-100 group-data-[pressed=true]:-translate-x-1/2 group-data-[pressed=true]:-translate-y-1/2 group-data-[pressed=true]:scale-100"
                 : ""
@@ -211,7 +229,7 @@ function ArrowFillButton({
           />
 
           <ArrowRight
-            className={`absolute left-1/2 top-1/2 size-[1.5vw] max-[1025px]:size-[4vw] max-md:size-[5vw] -translate-x-1/2 -translate-y-1/2 origin-center text-current ${
+            className={`absolute left-1/2 top-1/2 ${iconSizeClasses[size]} -translate-x-1/2 -translate-y-1/2 origin-center text-current ${
               isReady
                 ? "transition-transform duration-[450ms] ease-[cubic-bezier(0.785,0.135,0.15,0.86)] motion-reduce:transition-none group-hover:translate-x-[70%] group-hover:-translate-y-1/2 group-hover:scale-0 group-data-[pressed=true]:translate-x-[70%] group-data-[pressed=true]:-translate-y-1/2 group-data-[pressed=true]:scale-0"
                 : ""
