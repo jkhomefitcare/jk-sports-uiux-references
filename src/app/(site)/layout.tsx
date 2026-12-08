@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import MobileTabBar from "@/components/MobileTabBar";
 import OfferBar from "@/components/OfferBar";
 import PromoPopup from "@/components/PromoPopup";
@@ -37,6 +38,9 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                 +91 98765 43200<br />
                 hello@jksportswellness.in
               </p>
+              <div className="pt-2">
+                <ArrowFillButton btnText="Book a session" href="/book" />
+              </div>
             </div>
             <div>
               <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Localities</h4>

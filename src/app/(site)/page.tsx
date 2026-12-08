@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import HeroOffer from "@/components/HeroOffer";
 import RealStats from "@/components/RealStats";
 import Reveal from "@/components/Reveal";
@@ -90,18 +91,12 @@ export default async function HomePage() {
               <p className="max-w-xl font-body-lg text-body-lg text-inverse-on-surface/90">Wellness that comes to you. Verified professionals, transparent prices, OTP-secured visits.</p>
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 {userRole ? (
-                  <Link
+                  <ArrowFillButton
+                    btnText={userRole === "owner" ? "Owner CRM" : userRole === "trainer" ? "Trainer App" : "My Bookings"}
                     href={userRole === "owner" ? "/admin" : userRole === "trainer" ? "/trainer" : "/my-bookings"}
-                    className="inline-flex items-center gap-2 rounded-full bg-primary-container px-6 py-3.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary"
-                  >
-                    <span>{userRole === "owner" ? "Owner CRM" : userRole === "trainer" ? "Trainer App" : "My Bookings"}</span>
-                    <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                  </Link>
+                  />
                 ) : (
-                  <Link href="/book" className="inline-flex items-center gap-2 rounded-full bg-primary-container px-6 py-3.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary">
-                    <span>Book a session</span>
-                    <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                  </Link>
+                  <ArrowFillButton btnText="Book a session" href="/book" />
                 )}
                 <div className="font-body-sm text-body-sm text-inverse-on-surface/85">
                   Prefer to talk? <a className="font-semibold underline hover:text-primary-fixed" href="tel:+919876543200">+91 98765 43200</a> · <a className="font-semibold underline hover:text-primary-fixed" href="/contact">WhatsApp us</a>
@@ -418,18 +413,18 @@ export default async function HomePage() {
           </Reveal>
           <div>
             {userRole ? (
-              <Link
+              <ArrowFillButton
+                btnText={userRole === "owner" ? "Owner CRM" : userRole === "trainer" ? "Trainer App" : "My Bookings"}
                 href={userRole === "owner" ? "/admin" : userRole === "trainer" ? "/trainer" : "/my-bookings"}
-                className="inline-flex items-center gap-2 rounded-full bg-primary-container px-8 py-4 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary"
-              >
-                <span>{userRole === "owner" ? "Owner CRM" : userRole === "trainer" ? "Trainer App" : "My Bookings"}</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </Link>
+                bgColor="#ffffff"
+                textColor="#0d5c4b"
+                fillBgColor="#0d5c4b"
+                fillTextColor="#ffffff"
+                hoverFillBgColor="#0d5c4b"
+                hoverFillTextColor="#ffffff"
+              />
             ) : (
-              <Link href="/book" className="inline-flex items-center gap-2 rounded-full bg-primary-container px-8 py-4 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
-                <span>Book a session</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </Link>
+              <ArrowFillButton btnText="Book a session" href="/book" bgColor="#ffffff" textColor="#0d5c4b" fillBgColor="#0d5c4b" fillTextColor="#ffffff" hoverFillBgColor="#0d5c4b" hoverFillTextColor="#ffffff" />
             )}
           </div>
           <p className="font-body-md text-body-md text-inverse-on-surface/80">
