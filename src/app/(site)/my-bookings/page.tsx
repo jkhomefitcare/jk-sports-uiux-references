@@ -1,10 +1,10 @@
-import { Metadata } from "next";
+﻿import { Metadata } from "next";
 import { db } from "@/db/index";
 import { customers as customersTable, bookings as bookingsTable, services as servicesTable } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import MyBookings from "./MyBookings";
 
-export const metadata: Metadata = { title: "My Bookings — JK Sports & Wellness" };
+export const metadata: Metadata = { title: "My Bookings — JK Home Fitcare" };
 
 export default async function MyBookingsPage({ searchParams }: { searchParams: { phone?: string } }) {
   const rawPhone = searchParams?.phone ?? "";

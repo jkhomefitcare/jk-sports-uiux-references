@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase-server";
 import ClientDashboard from "./ClientDashboard";
 
-export const metadata: Metadata = { title: "My Dashboard — JK Sports & Wellness" };
+export const metadata: Metadata = { title: "My Dashboard — JK Home Fitcare" };
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();

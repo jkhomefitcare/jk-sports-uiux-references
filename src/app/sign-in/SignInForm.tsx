@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -49,7 +49,7 @@ export default function SignInForm() {
       <div className="card p-8">
         <h1 className="font-display text-3xl font-semibold text-ink">Sign in</h1>
         <p className="mt-1 text-sm text-ink-secondary/80">
-          Sign in to your JK Sports & Wellness account.
+          Sign in to your JK Home Fitcare account.
         </p>
 
         <div className="mt-6 flex items-center justify-between w-full">

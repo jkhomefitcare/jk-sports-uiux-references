@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRef, useState } from "react";
 import { PageHeader } from "@/components/admin";
@@ -109,7 +109,7 @@ export default function AdminGallery() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={g.src} alt={g.caption ?? ""} className="aspect-[4/3] w-full object-cover" />
               <figcaption className="flex items-center justify-between gap-2 bg-surface/95 px-3 py-2">
-                <span className="truncate font-label-sm text-label-sm text-on-surface">{g.caption ?? (g.source === "upload" ? "Uploaded photo" : "JK Sports & Wellness")}</span>
+                <span className="truncate font-label-sm text-label-sm text-on-surface">{g.caption ?? (g.source === "upload" ? "Uploaded photo" : "JK Home Fitcare")}</span>
                 {g.source === "upload" && (
                   <button
                     className="shrink-0 rounded-full p-1 text-on-surface-variant transition-colors hover:bg-error/10 hover:text-error"

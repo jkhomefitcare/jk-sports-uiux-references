@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import { SectionTitle } from "@/components/ui";
@@ -46,7 +46,7 @@ export default function GalleryPage() {
       </div>
       <div className="mt-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <SectionTitle eyebrow="Gallery" title="Moments from JK Sports & Wellness" />
+          <SectionTitle eyebrow="Gallery" title="Moments from JK Home Fitcare" />
           <span className="mb-10 inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant">
             <span className="material-symbols-outlined text-[16px] text-primary">photo_library</span>
             {items.length} photos · updated live by the owner

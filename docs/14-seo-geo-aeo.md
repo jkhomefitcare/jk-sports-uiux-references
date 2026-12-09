@@ -1,4 +1,4 @@
-# 14 — SEO / GEO / AEO Requirements
+﻿# 14 — SEO / GEO / AEO Requirements
 
 ## 1. Goal
 
@@ -31,7 +31,7 @@ Local signals: city/area keywords (Rourkela, sectors), phone number in contact +
 
 ## 5. Local SEO / GEO (Google Business Profile)
 
-- Create/claim **Google Business Profile**: "JK Sports & Wellness, Sector 5, Rourkela" (PLACEHOLDER name if different).
+- Create/claim **Google Business Profile**: "JK Home Fitcare, Sector 5, Rourkela" (PLACEHOLDER name if different).
 - Categories: Sports massage therapist · Physiotherapist · Wellness center.
 - Service list synced with site; booking link (site /book) as action URL; phone matches site.
 - Reviews: prompt happy customers via feedback link (Google review shortlink) — do not incentivize in violation of policies.

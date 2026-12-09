@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect } from "react";
 import { createBrowserClient } from "@supabase/ssr";
@@ -45,7 +45,7 @@ export default function AuthCallback() {
     // Welcome toast for email-confirmation signups.
     try {
       if (new URLSearchParams(window.location.search).get("type") === "signup") {
-        toast("Email confirmed! Welcome to JK Sports & Wellness.");
+        toast("Email confirmed! Welcome to JK Home Fitcare.");
       }
     } catch {
       /* ignore */

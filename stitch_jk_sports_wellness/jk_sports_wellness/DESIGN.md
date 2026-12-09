@@ -1,5 +1,5 @@
----
-name: JK Sports & Wellness
+﻿---
+name: JK Home Fitcare
 colors:
   surface: '#e5fff7'
   surface-dim: '#c2e1d8'

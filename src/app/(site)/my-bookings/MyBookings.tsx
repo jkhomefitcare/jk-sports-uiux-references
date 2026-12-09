@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -208,7 +208,7 @@ function BookingCard({ b }: { b: Booking }) {
                     <span className="material-symbols-outlined text-[18px]">call</span>
                     <span>Call</span>
                   </a>
-                  <a className={OUTLINE_BTN} href={whatsappLink(tr.phone, `Hi ${tr.name}, I have a booking with JK Sports & Wellness.`)} target="_blank" rel="noreferrer">
+                  <a className={OUTLINE_BTN} href={whatsappLink(tr.phone, `Hi ${tr.name}, I have a booking with JK Home Fitcare.`)} target="_blank" rel="noreferrer">
                     <span className="material-symbols-outlined text-[18px]">chat</span>
                     <span>WhatsApp</span>
                   </a>
@@ -512,7 +512,7 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
           </span>
           <h2 className="font-headline-md text-headline-md text-on-surface">No bookings yet</h2>
           <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
-            You haven&apos;t booked any sessions with JK Sports & Wellness yet.
+            You haven&apos;t booked any sessions with JK Home Fitcare yet.
           </p>
           <Link href="/book" className={PRIMARY_BTN + " mt-6 inline-block"}>
             <span className="material-symbols-outlined text-[18px]">add_circle</span>

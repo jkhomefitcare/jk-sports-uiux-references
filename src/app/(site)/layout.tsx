@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import type { ReactNode } from "react";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import MobileTabBar from "@/components/MobileTabBar";
@@ -33,7 +33,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto w-full max-w-7xl px-6 py-12">
           <div className="grid grid-cols-1 gap-8 border-b border-outline-variant pb-10 md:grid-cols-4">
             <div className="space-y-3">
-              <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Sports &amp; Wellness</div>
+              <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Home Fitcare</div>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
                 +91 98765 43200<br />
                 hello@jksportswellness.in
@@ -66,7 +66,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="pt-6 font-body-sm text-body-sm text-on-surface-variant">
-            © 2026 JK Sports &amp; Wellness, Rourkela. All rights reserved.
+            © 2026 JK Home Fitcare, Rourkela. All rights reserved.
           </div>
         </div>
       </footer>

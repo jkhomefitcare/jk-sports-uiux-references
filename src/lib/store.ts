@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BStatus, COUPONS, EVENTS, GALLERY, Mode, PRODUCTS, SERVICES, Trainer, TRAINERS } from "./data";
@@ -282,7 +282,7 @@ function makeSeed(now: number): State {
   ];
 
   const campaigns: Campaign[] = [
-    { id: "CMP-W1", name: "Diwali offer – 10% off", audience: "All customers", message: "🪔 Diwali wishes from JK Sports & Wellness! Enjoy 10% off any service with code JK10.", count: 128, delivered: 124, at: now - 14 * 24 * HOUR, channel: "WhatsApp" },
+    { id: "CMP-W1", name: "Diwali offer – 10% off", audience: "All customers", message: "🪔 Diwali wishes from JK Home Fitcare! Enjoy 10% off any service with code JK10.", count: 128, delivered: 124, at: now - 14 * 24 * HOUR, channel: "WhatsApp" },
     { id: "CMP-W2", name: "5K Run registrations open", audience: "Sports training customers", message: "Registrations for the Rourkela 5K Wellness Run are open! Register now.", count: 46, delivered: 45, at: now - 5 * 24 * HOUR, channel: "WhatsApp" },
   ];
 

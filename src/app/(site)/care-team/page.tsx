@@ -1,6 +1,6 @@
-import CareTeamClient from "./CareTeamClient";
+﻿import CareTeamClient from "./CareTeamClient";
 
-export const metadata = { title: "Care Team — JK Sports & Wellness" };
+export const metadata = { title: "Care Team — JK Home Fitcare" };
 
 export default function CareTeamPage() {
   return <CareTeamClient />;

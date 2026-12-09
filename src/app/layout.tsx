@@ -1,4 +1,4 @@
-import { Analytics } from "@vercel/analytics/next";
+﻿import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -6,7 +6,7 @@ import { Toaster } from "@/components/ui";
 import { PHProvider } from "./providers";
 
 export const metadata: Metadata = {
-  title: "JK Sports & Wellness — Rourkela | Massage, Physio, Sports Training",
+  title: "JK Home Fitcare — Rourkela | Massage, Physio, Sports Training",
   description: "Verified sports massage, physiotherapy and personal training at home, hospital or JK Centre in Rourkela.",
   icons: { icon: "/favicon.svg" },
 };

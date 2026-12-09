@@ -1,7 +1,7 @@
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import BookingWizard from "./BookingWizard";
 
-export const metadata = { title: "Book a service — JK Sports & Wellness" };
+export const metadata = { title: "Book a service — JK Home Fitcare" };
 
 export default function BookPage() {
   return (

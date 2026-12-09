@@ -1,12 +1,12 @@
-# 09 — Design System
+﻿# 09 — Design System
 
-> **SUPERSEDED by `JK Sports & Wellness — DESIGN.md`** (the final UI spec). That file is the single source of truth for visuals and interaction. This document is retained as a summary; where anything conflicts, **DESIGN.md wins**.
+> **SUPERSEDED by `JK Home Fitcare — DESIGN.md`** (the final UI spec). That file is the single source of truth for visuals and interaction. This document is retained as a summary; where anything conflicts, **DESIGN.md wins**.
 >
 > Implementation status: the codebase (`src/app/globals.css`, `src/components/ui.tsx`, page specs) has been migrated to the DESIGN.md tokens (warm cream canvas, forest ink, primary sage `#2F7563`, terracotta, mustard, sky; DM Sans + Fraunces; 12–18px radii; 44px buttons; 5-step booking stepper).
 
 ## 1. Brand
 
-- Identity: **JK Sports & Wellness** — wellness, home, trust, energy.
+- Identity: **JK Home Fitcare** — wellness, home, trust, energy.
 - Vibe: calm (Soothe-like) + energetic (sports). Warm neutrals + deep green + clay accent.
 
 ## 2. Color tokens

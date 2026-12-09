@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -77,7 +77,7 @@ export default function SiteNav() {
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3 md:py-4">
         <Link href="/" className="flex items-center gap-2 font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary" />
-          <span>JK Sports &amp; Wellness</span>
+          <span>JK Home Fitcare</span>
         </Link>
         <nav className="hidden items-center gap-6 md:flex xl:gap-8" aria-label="Main Navigation">
           {LINKS.map((l) => (
@@ -97,7 +97,7 @@ export default function SiteNav() {
           )}
         </nav>
         <div className="flex items-center gap-3">
-          <a aria-label="Call JK Sports & Wellness" href="tel:+919876543200" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
+          <a aria-label="Call JK Home Fitcare" href="tel:+919876543200" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
             <span className="material-symbols-outlined text-[20px]">call</span>
           </a>
           <a aria-label="Chat on WhatsApp" href={`https://wa.me/${OWNER_PHONE}`} target="_blank" rel="noreferrer" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">

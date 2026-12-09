@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -85,7 +85,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 <span className="material-symbols-outlined">spa</span>
               </span>
               <div className="min-w-0">
-                <p className="truncate font-label-lg text-label-lg text-on-surface">JK Sports &amp; Wellness</p>
+                <p className="truncate font-label-lg text-label-lg text-on-surface">JK Home Fitcare</p>
                 <p className="font-label-sm text-label-sm text-on-surface-variant">Rourkela CRM</p>
               </div>
             </div>

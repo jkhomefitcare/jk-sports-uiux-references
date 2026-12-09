@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Server-side demo store — in-memory singleton implementing the same State
  * shape as the browser prototype store (src/lib/store.ts).
  *
@@ -193,7 +193,7 @@ function makeSeed(): ServerState {
       { id: "ORD-502", name: "Lipsa Nayak", phone: "+91 98240 11003", items: [{ id: "p6", qty: 1 }], total: 1899, payment: "Cash on delivery", status: "new", createdAt: now - 4 * HOUR },
     ],
     campaigns: [
-      { id: "CMP-W1", name: "Diwali offer – 10% off", audience: "All customers", message: "🪔 Diwali wishes from JK Sports & Wellness! Enjoy 10% off any service with code JK10.", count: 128, delivered: 124, at: now - 14 * 24 * HOUR, channel: "WhatsApp" },
+      { id: "CMP-W1", name: "Diwali offer – 10% off", audience: "All customers", message: "🪔 Diwali wishes from JK Home Fitcare! Enjoy 10% off any service with code JK10.", count: 128, delivered: 124, at: now - 14 * 24 * HOUR, channel: "WhatsApp" },
     ],
     activity: [
       { id: "a1", at: now - 8 * MIN, kind: "booking", text: "New WhatsApp enquiry · Home Massage · Pooja Singh" },

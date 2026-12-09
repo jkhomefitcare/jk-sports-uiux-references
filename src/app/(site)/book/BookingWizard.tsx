@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -203,7 +203,7 @@ export default function BookingWizard() {
           <div className="rounded-xl border border-outline-variant bg-surface-container-low p-6">
             <p className="mb-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Preview · WhatsApp to you</p>
             <WhatsAppBubble>
-              Hi {done.customerName.split(" ")[0]} 👋 Thanks for booking with <b>JK Sports &amp; Wellness</b>!<br />
+              Hi {done.customerName.split(" ")[0]} 👋 Thanks for booking with <b>JK Home Fitcare</b>!<br />
               Ref <b>{done.bookingNo}</b> · {service.name}<br />
               📅 {fmtDate(done.date)}, {fmtSlot(done.time)}<br />
               We&apos;ll confirm shortly. Questions? Reply here.

@@ -1,6 +1,6 @@
-import ServicesClient from "./ServicesClient";
+﻿import ServicesClient from "./ServicesClient";
 
-export const metadata = { title: "Services — JK Sports & Wellness" };
+export const metadata = { title: "Services — JK Home Fitcare" };
 
 export default function ServicesPage() {
   return <ServicesClient />;

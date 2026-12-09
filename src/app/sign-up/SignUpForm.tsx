@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -45,7 +45,7 @@ export default function SignUpForm() {
       <div className="card p-8">
         <h1 className="font-display text-3xl font-semibold text-ink">Create account</h1>
         <p className="mt-1 text-sm text-ink-secondary/80">
-          Join JK Sports & Wellness as a customer. Book services and manage your profile.
+          Join JK Home Fitcare as a customer. Book services and manage your profile.
         </p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">

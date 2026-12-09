@@ -1,4 +1,4 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import Link from "next/link";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import HeroOffer from "@/components/HeroOffer";
@@ -382,7 +382,7 @@ export default async function HomePage() {
             <p className="font-body-md text-body-md text-on-surface-variant">Home visits, hospital bedside care, and in-centre sessions across Rourkela, Odisha.</p>
           </div>
           <div className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-8 lg:col-span-6">
-            <h3 className="font-headline-sm text-headline-sm text-on-surface">JK Sports &amp; Wellness Centre</h3>
+            <h3 className="font-headline-sm text-headline-sm text-on-surface">JK Home Fitcare Centre</h3>
             <div className="space-y-3 font-body-md text-body-md text-on-surface-variant">
               <p className="flex items-start gap-3">
                 <span className="material-symbols-outlined mt-0.5 text-[20px] text-primary">location_on</span>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { SectionTitle, toast } from "@/components/ui";
@@ -25,7 +25,7 @@ export default function ContactPage() {
                 const name = String(fd.get("name") ?? "").trim();
                 const mobile = String(fd.get("mobile") ?? "").trim();
                 const message = String(fd.get("message") ?? "").trim();
-                const text = encodeURIComponent(`Hi JK Sports & Wellness! I'm ${name} (${mobile}). ${message}`);
+                const text = encodeURIComponent(`Hi JK Home Fitcare! I'm ${name} (${mobile}). ${message}`);
                 window.open(`https://wa.me/${OWNER_PHONE}?text=${text}`, "_blank");
                 setSent(true);
                 toast("WhatsApp opened with your message");
@@ -41,7 +41,7 @@ export default function ContactPage() {
         </div>
         <div className="space-y-5">
           <div className="card p-6 text-sm leading-relaxed">
-            <p className="font-display text-lg font-semibold">JK Sports &amp; Wellness</p>
+            <p className="font-display text-lg font-semibold">JK Home Fitcare</p>
             <p className="mt-2 flex items-start gap-2 text-sage-700"><IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.address}</p>
             <p className="flex items-start gap-2 text-sage-700"><IconPhone className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.phone}</p>
             <p className="flex items-start gap-2 text-sage-700"><IconMail className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.email}</p>
@@ -61,7 +61,7 @@ export default function ContactPage() {
           </div>
           <div className="overflow-hidden rounded-3xl border border-outline-variant">
             <iframe
-              title="JK Sports & Wellness — Rourkela (Google Maps)"
+              title="JK Home Fitcare — Rourkela (Google Maps)"
               src={`https://www.google.com/maps?q=${encodeURIComponent(BUSINESS.address)}&output=embed`}
               className="h-64 w-full"
               loading="lazy"

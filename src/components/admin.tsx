@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
@@ -99,7 +99,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
               <a className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" href={`tel:${b.phone.replace(/\s/g, "")}`}>
                 <span className="material-symbols-outlined mr-1 align-[-4px] text-[16px]">call</span>Call
               </a>
-              <a className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" target="_blank" rel="noreferrer" href={whatsappLink(b.phone, `Hi ${b.name.split(" ")[0]}, this is JK Sports & Wellness regarding booking ${b.id}.`)}>
+              <a className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" target="_blank" rel="noreferrer" href={whatsappLink(b.phone, `Hi ${b.name.split(" ")[0]}, this is JK Home Fitcare regarding booking ${b.id}.`)}>
                 <span className="material-symbols-outlined mr-1 align-[-4px] text-[16px]">chat</span>WhatsApp
               </a>
             </div>

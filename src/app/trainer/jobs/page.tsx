@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -51,7 +51,7 @@ export default function TrainerJobs() {
       <header className="sticky top-0 z-40 bg-surface-container-low/95 px-5 pb-0 pt-5 shadow-[0_4px_20px_rgba(25,53,47,0.04)] backdrop-blur-md">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="font-label-sm text-label-sm uppercase tracking-wider text-primary">JK Sports &amp; Wellness</p>
+            <p className="font-label-sm text-label-sm uppercase tracking-wider text-primary">JK Home Fitcare</p>
             <h1 className="mt-0.5 font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Jobs</h1>
           </div>
           <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-2">

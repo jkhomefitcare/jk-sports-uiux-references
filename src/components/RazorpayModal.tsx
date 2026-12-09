@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef } from "react";
 import { Modal } from "./ui";
@@ -53,7 +53,7 @@ export default function RazorpayModal({
       key: keyId,
       amount,
       currency: "INR",
-      name: "JK Sports & Wellness",
+      name: "JK Home Fitcare",
       description: title,
       order_id: orderId,
       prefill: prefill ?? { name: "", contact: "" },
@@ -91,7 +91,7 @@ export default function RazorpayModal({
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-widest text-sky-200">Online payment</p>
-              <p className="mt-1 font-semibold">JK Sports &amp; Wellness</p>
+              <p className="mt-1 font-semibold">JK Home Fitcare</p>
               <p className="text-xs text-sky-200">{title}</p>
             </div>
             <p className="text-2xl font-bold">{inr(amount)}</p>
