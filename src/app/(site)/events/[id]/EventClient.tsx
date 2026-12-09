@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import posthog from "posthog-js";
 import { useState } from "react";
 import FakeQR from "@/components/FakeQR";
 import RazorpayModal from "@/components/RazorpayModal";
@@ -116,6 +117,7 @@ export default function EventClient({ id }: { id: string }) {
           try {
             const { registration } = await registerEvent({ eventId: e.id, name: name.trim(), phone, category: `${cat} · ${size}`, payOnline: true });
             setDone(registration);
+            posthog.capture("event_registered", { event_id: e.id, event_name: e.name, category: cat, tshirt_size: size, fee_inr: e.fee });
           } catch (err) {
             toast(err instanceof Error ? err.message : "Could not complete registration");
           } finally {

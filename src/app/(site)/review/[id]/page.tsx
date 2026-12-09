@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import posthog from "posthog-js";
 import { Avatar, StarInput, toast } from "@/components/ui";
 import { IconCheck, IconMail } from "@/components/icons";
 import { dataMode, fileComplaint, httpGet, submitReview } from "@/lib/api";
@@ -111,6 +112,15 @@ function Inner() {
                     setBusy(true);
                     try {
                       await submitReview(b.id, { rating, punctuality: pun, quality: qual, behaviour: beh, text });
+                      posthog.capture("review_submitted", {
+                        booking_id: b.id,
+                        service_id: b.serviceId,
+                        rating,
+                        punctuality: pun,
+                        quality: qual,
+                        behaviour: beh,
+                        has_text: text.trim().length > 0,
+                      });
                       setDone("review");
                       toast("Review submitted");
                     } catch (e) {
@@ -160,6 +170,7 @@ function Inner() {
                 try {
                   const text = photoUrl ? `${ctext}\n\n[Attached photo]: ${photoUrl}` : ctext;
                   await fileComplaint({ bookingId: b.id, name: b.customerName, phone: b.customerPhone, category: cat, text });
+                  posthog.capture("complaint_filed", { booking_id: b.id, category: cat, has_photo: Boolean(photoUrl) });
                   setDone("complaint");
                 } catch (e) {
                   toast(e instanceof Error ? e.message : "Could not send complaint");

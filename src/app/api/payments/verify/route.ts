@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { settleOnlinePayment } from "@/db/repo";
 import { err, ok, readJson, unpackError } from "@/lib/api-server";
 import { z } from "zod";
+import { after } from "next/server";
+import { flushPostHogLogs, logToPostHog } from "@/lib/posthog-logger";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +30,15 @@ export async function POST(request: Request) {
   const b = Buffer.from(signature, "hex");
 
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    logToPostHog("warn", "payment_signature_verification_failed", { route: "/api/payments/verify" });
+    after(() => flushPostHogLogs());
     return err("unauthorized", "Payment signature verification failed", 400);
   }
 
   try {
     const booking = await settleOnlinePayment(orderId, paymentId);
+    logToPostHog("info", "online_payment_settled", { route: "/api/payments/verify", booking_no: booking.bookingNo });
+    after(() => flushPostHogLogs());
     // Idempotency: if the order was already settled (replayed webhook/client), report success without duplicating.
     return ok({ ok: true, bookingNo: booking.bookingNo });
   } catch (e) {

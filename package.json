@@ -12,6 +12,10 @@
     "visual:upload": "npx smartui upload scripts/visual/shots"
   },
   "dependencies": {
+    "@opentelemetry/api-logs": "^0.223.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-logs": "^3.1.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^2.0.1",
@@ -21,6 +25,8 @@
     "motion": "^15.0.1",
     "next": "^16.4.6",
     "pg": "8.20.0",
+    "posthog-js": "^1.458.0",
+    "posthog-node": "^6.8.3",
     "qr-scanner": "^1.4.2",
     "qrcode": "^1.5.4",
     "react": "19.2.6",

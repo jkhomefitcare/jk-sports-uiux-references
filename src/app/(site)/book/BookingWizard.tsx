@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import posthog from "posthog-js";
 import { Fragment, useMemo, useState } from "react";
 import RazorpayModal from "@/components/RazorpayModal";
 import { WhatsAppBubble, toast } from "@/components/ui";
@@ -84,6 +85,15 @@ export default function BookingWizard() {
         name: name.trim(), phone, address: address.trim(), area,
         notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid,
       });
+      posthog.capture("booking_created", {
+        service_id: service.id,
+        mode,
+        area,
+        same_day: sameDay,
+        pay_online: paid,
+        coupon_code: applied || undefined,
+        amount_inr: total,
+      });
       if (paid && razorpayOrderId && keyId) {
         // Real gateway: stash booking + order, open checkout.
         setPendingOnline({ booking, orderId: razorpayOrderId, keyId });
@@ -104,6 +114,7 @@ export default function BookingWizard() {
     const c = coupon.trim().toUpperCase();
     if (COUPONS[c]) {
       setApplied(c);
+      posthog.capture("coupon_applied", { coupon_code: c, service_id: serviceId || undefined });
       toast("Coupon applied — 10% off");
     } else toast("Invalid coupon code");
   };
@@ -589,6 +600,7 @@ export default function BookingWizard() {
         onClose={() => {
           setRzp(false);
           if (pendingOnline) {
+            posthog.capture("booking_payment_cancelled", { service_id: serviceId, amount_inr: total });
             setPendingOnline(null);
             toast("Payment cancelled — your booking is saved; pay at the visit (cash / UPI).");
           }
@@ -600,6 +612,7 @@ export default function BookingWizard() {
           if (pending && paymentId !== "visit" && signature) {
             try {
               await verifyPayment({ orderId: pending.orderId, paymentId, signature });
+              posthog.capture("booking_payment_completed", { service_id: serviceId, amount_inr: total, booking_no: pending.booking.bookingNo });
               toast("Payment received — booking confirmed");
             } catch (e) {
               toast(e instanceof Error ? e.message : "Payment recorded, but verification failed — we'll confirm by phone.");

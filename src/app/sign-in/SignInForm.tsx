@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createBrowserClient } from "@supabase/ssr";
+import posthog from "posthog-js";
 import { resolveRole } from "@/lib/roles";
 import { toast } from "@/components/ui";
 
@@ -28,6 +29,7 @@ export default function SignInForm() {
     toast("Signed in");
     const s = (await supabase.auth.getSession()).data.session;
     const role = resolveRole({ email: s?.user?.email, role: s?.user?.user_metadata?.role });
+    posthog.capture("user_signed_in", { method: "email_password", role });
     const dest = role === "owner" ? "/admin" : role === "trainer" ? "/trainer" : "/dashboard";
     window.location.href = dest;
   };

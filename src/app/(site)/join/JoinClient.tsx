@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { createBrowserClient } from "@supabase/ssr";
 import { toast } from "@/components/ui";
 import { applyAsTrainer } from "@/lib/api";
@@ -95,6 +96,14 @@ export function JoinClient() {
         bio: bio.trim(),
         gender,
         photo: photoUrl ?? undefined,
+      });
+      posthog.capture("trainer_application_submitted", {
+        role: r.label,
+        experience_years: Number(exp),
+        specialty_count: specialties.length,
+        area_count: areas.length,
+        has_photo: Boolean(photoUrl),
+        linked_to_account: Boolean(session.user),
       });
       setDone(true);
     } catch {

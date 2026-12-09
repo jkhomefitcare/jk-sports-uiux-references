@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import posthog from "posthog-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dataMode, getPublicProducts, placeOrder, type AdminProductRow } from "@/lib/api";
 import { cn, inr } from "@/lib/utils";
@@ -102,6 +103,7 @@ export default function StoreClient() {
       }
       return [...list, { id: p.id, name: p.name, qty: 1, pricePaise: p.pricePaise }];
     });
+    posthog.capture("product_added_to_bag", { product_id: p.id, product_name: p.name, category: p.category, price_inr: p.pricePaise / 100 });
     setToast(`${p.name} added to your bag`);
   }, []);
 
@@ -120,6 +122,7 @@ export default function StoreClient() {
       if (dataMode() === "http") {
         await placeOrder({ name: coName, phone: coPhone, items: bag.map((i) => ({ id: i.id, qty: i.qty })), paymentMethod: "none" });
       }
+      posthog.capture("store_order_placed", { item_count: bagCount, line_count: bag.length, total_inr: bagTotal / 100 });
       setToast("Order placed — our team will call to confirm delivery / pickup.");
       setBag([]);
       setCheckoutOpen(false);

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import posthog from "posthog-js";
 import { toast } from "@/components/ui";
 
 const supabase = createBrowserClient(
@@ -36,6 +37,7 @@ export default function SignUpForm() {
       toast(error.message);
       return;
     }
+    posthog.capture("user_signed_up", { method: "email_password" });
     toast("Account created — check your email to confirm");
     router.push("/sign-in");
   };
