@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   images: {
@@ -15,4 +16,16 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: "jkhomefitcare",
+  project: "jk-sports-wellness",
+
+  // Only print logs for uploading source maps in CI
+  silent: !process.env.CI,
+
+  // Auth token for source map upload (never commit; set in CI/Vercel)
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  // Upload a larger set of source maps for prettier stack traces
+  widenClientFileUpload: true,
+});
