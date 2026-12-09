@@ -1,6 +1,7 @@
 import { createBooking, getBookingDto, storeRazorpayOrder } from "@/db/repo";
 import { db } from "@/db/index";
 import { bookings as bookingsTable } from "@/db/schema";
+import { track } from "@/lib/posthog-server";
 import { createBookingSchema } from "@/lib/validation";
 import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
 
@@ -39,6 +40,14 @@ export async function POST(request: Request) {
   try {
     const input = parsed.data;
     const booking = await createBooking({ ...input, coupon: input.coupon ?? undefined });
+    track("booking_created", booking.customerPhone, {
+      bookingNo: booking.bookingNo,
+      serviceId: booking.serviceId,
+      pricePaise: booking.pricePaise,
+      discountPaise: booking.discountPaise ?? 0,
+      payOnline: input.payOnline,
+      source: booking.source ?? "website",
+    });
     let razorpayOrderId: string | undefined;
     if (input.payOnline) {
       const amountPaise = Math.max(1, booking.pricePaise - (booking.discountPaise ?? 0));

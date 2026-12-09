@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { settleOnlinePayment } from "@/db/repo";
 import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { track } from "@/lib/posthog-server";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,13 @@ export async function POST(request: Request) {
 
   try {
     const booking = await settleOnlinePayment(orderId, paymentId);
+    track("payment_succeeded", booking.customerPhone, {
+      bookingNo: booking.bookingNo,
+      orderId,
+      paymentId,
+      method: "online",
+      amountPaise: booking.pricePaise - (booking.discountPaise ?? 0),
+    });
     // Idempotency: if the order was already settled (replayed webhook/client), report success without duplicating.
     return ok({ ok: true, bookingNo: booking.bookingNo });
   } catch (e) {
