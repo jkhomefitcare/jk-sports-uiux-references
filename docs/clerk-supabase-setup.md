@@ -2,7 +2,7 @@
 
 **Architecture:** Clerk handles all login — manual email + password **and**
 "Continue with Google" (`src/components/ui/pro-sign-in-animation.tsx` for
-sign-in, `src/app/sign-up/SignUpForm.tsx` for sign-up, custom JK design).
+sign-in, `src/components/ui/pro-sign-up-animation.tsx` for sign-up, custom JK design).
 Supabase is Postgres + Storage only; there is no Supabase Auth in the code,
 and storage uploads fall back to the anon client if Supabase third-party
 auth is not configured — so third-party auth is optional, not a blocker.

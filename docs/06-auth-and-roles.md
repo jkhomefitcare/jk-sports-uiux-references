@@ -53,7 +53,7 @@ Customer convenience: a **phone OTP lookup** for "Track my booking" is acceptabl
 
 ## 5. Auth UI
 
-- Shared `/sign-in` and `/sign-up` (custom Clerk flows in your own design): `/sign-in` is the animated portal component (`src/components/ui/pro-sign-in-animation.tsx`, styles in `globals.css`) — email + password, device-trust/MFA code step, forgot-password reset, and "Continue with Google". `/sign-up` keeps the card form with email-verification code step and Google. Both use Clerk `signIn.sso()` / `signUp.sso()` with callback at `/auth/callback`, role landing at `/auth/land`.
+- Shared `/sign-in` and `/sign-up` (custom Clerk flows in your own design): both pages use the animated portal components (`src/components/ui/pro-sign-in-animation.tsx`, `src/components/ui/pro-sign-up-animation.tsx`, styles in `globals.css`, logic in `use-sign-in-flow.ts` / `use-sign-up-flow.ts`). Sign-in accepts email or username + password, device-trust/MFA code step, forgot-password reset, and "Continue with Google". Sign-up collects name + username + email + password (username required by the Clerk instance), email-verification code step, missing-requirements continuation, and Google. Both use Clerk `signIn.sso()` / `signUp.sso()` with callback at `/auth/callback`, role landing at `/auth/land`.
 - Demo password-less `?as=<trainerId>` switcher is NOT production behavior — remove.
 
 ## 6. Security requirements (auth-specific)
