@@ -1,10 +1,16 @@
 /**
- * Supabase browser client (browser-safe, uses the publishable/anon key).
- * The `jk-media` bucket is public for reads; writes are allowed via a
- * bucket-scoped RLS policy. For production, replace with service-role
- * uploads + signed URLs.
+ * Supabase browser client for Storage only (browser-safe, uses the
+ * publishable/anon key). Authentication is Clerk's job — when a user is
+ * signed in, uploads present the Clerk session token so Supabase's
+ * third-party-auth RLS can authorize the write; guests upload anonymously
+ * (bucket-scoped RLS policy) exactly as before.
  *
- * Server-side auth helpers live in ./supabase-server (never import that
+ * If Clerk → Supabase third-party auth is configured, the Clerk token is
+ * honored by RLS; if it is not (yet), the upload falls back to the anon
+ * client once — uploads keep working either way (see
+ * docs/clerk-supabase-setup.md for the optional proper setup).
+ *
+ * Server-side auth helpers live in ./auth-server (never import that
  * module from a Client Component).
  */
 
@@ -20,16 +26,42 @@ export function getSupabase() {
   return createBrowserClient(url, anon);
 }
 
+declare global {
+  interface Window {
+    Clerk?: { session?: { getToken: () => Promise<string | null> } | null };
+  }
+}
+
+async function getClerkToken(): Promise<string | null> {
+  try {
+    return (await window.Clerk?.session?.getToken()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Upload a File to Supabase Storage and return its public URL. */
 export async function uploadToStorage(file: File, folder: string): Promise<string> {
-  const sb = getSupabase();
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const safeName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_").replace(/_{2,}/g, "_").slice(0, 80);
   const path = `${folder}/${Date.now()}-${safeName}.${ext}`;
-  const { data, error } = await sb.storage.from(BUCKET).upload(path, file, {
-    cacheControl: "3600",
-    upsert: false,
-  });
+  const options = { cacheControl: "3600", upsert: false };
+
+  const token = typeof window !== "undefined" ? await getClerkToken() : null;
+  if (token) {
+    // Preferred: Clerk token (honored when Supabase third-party auth is on).
+    const sbToken = createBrowserClient(url!, anon!, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const first = await sbToken.storage.from(BUCKET).upload(path, file, options);
+    if (!first.error && first.data) {
+      return sbToken.storage.from(BUCKET).getPublicUrl(first.data.path).data.publicUrl;
+    }
+    // Fall through: third-party auth not configured (yet) — retry anon below.
+  }
+
+  const sb = createBrowserClient(url!, anon!);
+  const { data, error } = await sb.storage.from(BUCKET).upload(path, file, options);
   if (error || !data) throw new Error(error?.message ?? "Upload failed");
   return sb.storage.from(BUCKET).getPublicUrl(data.path).data.publicUrl;
 }

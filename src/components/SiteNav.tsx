@@ -1,12 +1,12 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
+import { useClerk, useUser } from "@clerk/nextjs";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { OWNER_PHONE } from "@/lib/data";
-import { resolveRole } from "@/lib/roles";
+import { resolveRole, roleFromPublicMetadata } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -17,51 +17,27 @@ const LINKS = [
   { href: "/about", label: "About" },
 ];
 
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
 export default function SiteNav() {
   const path = usePathname();
   const router = useRouter();
-  const [session, setSession] = useState<{ user: any; role: string | null } | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const { user, isLoaded: loaded } = useUser();
+  const { signOut: clerkSignOut } = useClerk();
+
+  const email = user?.primaryEmailAddress?.emailAddress ?? null;
+  const role = user
+    ? resolveRole({ email, role: roleFromPublicMetadata(user.publicMetadata) })
+    : null;
+  const session = user ? { user, role } : null;
 
   useEffect(() => {
-    let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const user = data.session?.user ?? null;
-      const role = user ? resolveRole({ email: user.email, role: user.user_metadata?.role }) : null;
-      setSession({ user, role });
-      setLoaded(true);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, sess) => {
-      const user = sess?.user ?? null;
-      const role = user ? resolveRole({ email: user.email, role: user.user_metadata?.role }) : null;
-      setSession({ user, role });
-      setLoaded(true);
-
-      if (event === "SIGNED_OUT") {
-        if (path.startsWith("/admin") || path.startsWith("/trainer")) {
-          router.push("/");
-        }
-      }
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, [path, router]);
+    if (loaded && !user && (path.startsWith("/admin") || path.startsWith("/trainer"))) {
+      router.push("/");
+    }
+  }, [loaded, user, path, router]);
 
   // Sign out handler
   const signOut = async () => {
-    await supabase.auth.signOut();
-    setSession(null);
-    setLoaded(true);
+    await clerkSignOut();
     router.push("/");
   };
 
@@ -110,7 +86,7 @@ export default function SiteNav() {
             <>
               <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-sm font-medium">
                 <span className="material-symbols-outlined text-[16px]">person</span>
-                {session.user.user_metadata?.full_name ?? session.user.email?.split("@")[0] ?? "You"}
+                {session.user.fullName ?? email?.split("@")[0] ?? "You"}
               </div>
               <button
                 onClick={signOut}

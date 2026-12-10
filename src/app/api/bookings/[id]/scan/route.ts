@@ -1,5 +1,5 @@
 import { startSessionFromScan } from "@/db/repo";
-import { err, ok, readJson, requireApiStaff, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiStaff, unpackError ,  requireRoleGate } from "@/lib/api-server";
 import { z } from "zod";
 
 const scanSchema = z.object({ token: z.string().min(8) });
@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 /* POST /api/bookings/[id]/scan — trainer scans customer QR → verifies + starts session */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireApiStaff())) return err("unauthorized", "Login required", 401);
+  const gate = await requireRoleGate("staff");
+  if (gate.response) return gate.response;
   const { id } = await params;
   const parsed = scanSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", "A valid QR token is required");

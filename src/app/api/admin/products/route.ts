@@ -1,5 +1,5 @@
 import { createProduct, listProducts } from "@/db/repo";
-import { err, ok, readJson, requireApiRole, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError ,  requireRoleGate } from "@/lib/api-server";
 import { z } from "zod";
 
 const productSchema = z.object({
@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 
 /* GET /api/admin/products — full inventory (owner) */
 export async function GET() {
-  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   try {
     return ok(await listProducts());
   } catch (e) {
@@ -26,7 +27,8 @@ export async function GET() {
 
 /* POST /api/admin/products — add a product (owner) */
 export async function POST(request: Request) {
-  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   const parsed = productSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid product");
   try {

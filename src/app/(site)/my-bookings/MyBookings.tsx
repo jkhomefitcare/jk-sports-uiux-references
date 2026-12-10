@@ -339,7 +339,7 @@ function BookingCard({ b }: { b: Booking }) {
 
 interface MyBookingsProps {
   bookings: Booking[];
-  user: { id: string; email: string | null; phone: string | null; user_metadata?: Record<string, unknown> };
+  user: { id: string; email: string | null; phone: string | null; name?: string | null };
   customer: { id: string; name: string; phoneE164: string; area: string; address: string; joinedAt: Date | null } | null;
 }
 
@@ -349,8 +349,8 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
   const pending = bookings.filter((b) => b.status === "new" || b.status === "confirmed");
   const paid = bookings.filter((b) => b.paymentStatus === "paid");
 
-  const userName = user.user_metadata?.full_name
-    ? String(user.user_metadata.full_name)
+  const userName = user.name
+    ? String(user.name)
     : customer?.name
     ? customer.name
     : user.email?.split("@")[0] ?? "You";

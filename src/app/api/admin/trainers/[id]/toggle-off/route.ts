@@ -2,14 +2,14 @@ import { db } from "@/db/index";
 import { trainers as trainersTable } from "@/db/schema";
 import { err, ok } from "@/lib/api-server";
 import { eq, sql } from "drizzle-orm";
-import { getCurrentUserRole } from "@/lib/supabase-server";
+import { getCurrentUserRole } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
 
 /* POST /api/admin/trainers/[id]/toggle-off — owner toggles a trainer's duty */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const role = await getCurrentUserRole();
-  if (role !== "owner") return err("unauthorized", "Owner login required", 401);
+  if (role !== "owner") return role ? err("forbidden", "Forbidden", 403) : err("unauthorized", "Owner login required", 401);
   const { id } = await params;
   try {
     const [row] = await db

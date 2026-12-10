@@ -56,7 +56,8 @@ export const trainers = pgTable("trainers", {
   offDuty: boolean("off_duty").default(false),
   color: text("color"),
   bio: text("bio"),
-  authUserId: uuid("auth_user_id").references(() => authUsers.id, { onDelete: "set null" }),
+  // Clerk user ID (text, e.g. "user_…") — identity lives in Clerk, not Supabase Auth.
+  clerkUserId: text("clerk_user_id"),
 }, (t) => [
   check("trainers_gender_check", sql`${t.gender} in ('m','f')`),
 ]);
@@ -288,7 +289,7 @@ export const trainerApplications = pgTable("trainer_applications", {
   bio: text("bio").notNull(),
   gender: text("gender"),
   photo: text("photo"),
-  supabaseUserId: text("supabase_user_id"),
+  clerkUserId: text("clerk_user_id"),
   status: trainerApplicationStatus("status").default("applied"),
   notice: text("notice"),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow(),
@@ -342,7 +343,3 @@ export const appSettings = pgTable("app_settings", {
   value: jsonb("value").notNull(),
 });
 
-/* Supabase auth.users reference (used by trainers.auth_user_id) */
-export const authUsers = pgTable("auth.users", {
-  id: uuid("id").primaryKey(),
-});

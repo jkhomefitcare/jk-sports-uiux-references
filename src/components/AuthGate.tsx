@@ -1,63 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
-import { resolveRole } from "@/lib/roles";
+import { useClerk, useUser } from "@clerk/nextjs";
+import { resolveRole, roleFromPublicMetadata, type AppRole } from "@/lib/roles";
 import { toast } from "./ui";
 
-type Role = "owner" | "trainer" | "customer";
+type Role = AppRole;
 
 /**
- * Role-based access gate using Supabase Auth.
+ * Role-based access gate using Clerk.
  *
  * - Unauthenticated → shows "Sign in required" with a link to /sign-in
  * - Wrong role → shows "Wrong role" with a "Switch account" button
  * - requiredRole === "customer" → any signed-in user passes (this is the
- *   default role when user_metadata.role is absent)
+ *   default role when Clerk publicMetadata.role is absent)
  * - Correct role → renders children
  *
- * Role is read from Supabase user_metadata.role.
+ * Role is read from Clerk publicMetadata.role (server-set only), with the
+ * admin-email list as owner fallback. This is a UI gate only — API routes
+ * re-check the role on the server.
  */
 export function AuthGate({ requiredRole, children }: { requiredRole: Role; children: ReactNode }) {
-  const [session, setSession] = useState<{ user: any; role: Role | "customer" | null } | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const router = useRouter();
+  const { user, isLoaded } = useUser();
+  const { signOut } = useClerk();
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const email = user?.primaryEmailAddress?.emailAddress ?? null;
+  const role: Role = resolveRole({
+    email,
+    role: roleFromPublicMetadata(user?.publicMetadata),
+  });
 
-  useEffect(() => {
-    let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const user = data.session?.user ?? null;
-      const role = resolveRole({ email: user?.email, role: user?.user_metadata?.role });
-      setSession({ user, role });
-      setLoaded(true);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      const user = session?.user ?? null;
-      const role = resolveRole({ email: user?.email, role: user?.user_metadata?.role });
-      setSession({ user, role });
-      setLoaded(true);
-
-      if (event === "SIGNED_OUT") {
-        router.push("/sign-in");
-      }
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, [supabase, router]);
-
-  if (!loaded) {
+  if (!isLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <div className="flex items-center gap-2 font-body-md text-body-md text-on-surface-variant">
@@ -68,7 +44,7 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
     );
   }
 
-  if (!session?.user) {
+  if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <div className="card w-full max-w-sm p-8 text-center">
@@ -95,19 +71,19 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
     return <>{children}</>;
   }
 
-  if (session.role !== requiredRole) {
+  if (role !== requiredRole) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <div className="card w-full max-w-sm p-8 text-center">
           <p className="text-4xl">🛡️</p>
           <h1 className="font-display mt-3 text-2xl font-semibold text-ink">Wrong role</h1>
           <p className="mt-2 text-sm text-ink-secondary/80">
-            You&apos;re signed in as {session.role}. This area is for {requiredRole}s.
+            You&apos;re signed in as {role}. This area is for {requiredRole}s.
           </p>
           <button
             className="btn btn-ghost mt-6 w-full"
             onClick={async () => {
-              await supabase.auth.signOut();
+              await signOut();
               toast("Signed out");
               router.push("/sign-in");
             }}
@@ -123,16 +99,13 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
 }
 
 export function LogoutButton({ className = "", children }: { className?: string; children?: ReactNode }) {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const { signOut } = useClerk();
   const router = useRouter();
   return (
     <button
       className={className}
       onClick={async () => {
-        await supabase.auth.signOut();
+        await signOut();
         toast("Signed out");
         router.push("/sign-in");
       }}
@@ -143,32 +116,14 @@ export function LogoutButton({ className = "", children }: { className?: string;
 }
 
 /**
- * Hook to get the current Supabase user's role.
+ * Hook to get the current Clerk user's role.
  */
-export function useSupabaseRole(): Role | null {
-  const [role, setRole] = useState<Role | "customer" | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      const user = data.session?.user ?? null;
-      const r = resolveRole({ email: user?.email, role: user?.user_metadata?.role });
-      setRole(r);
-      setLoaded(true);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      const user = session?.user ?? null;
-      const r = resolveRole({ email: user?.email, role: user?.user_metadata?.role });
-      setRole(r);
-    });
-
-    return () => subscription.unsubscribe();
-  }, [supabase]);
-
-  return loaded ? role : null;
+export function useUserRole(): Role | null {
+  const { user, isLoaded } = useUser();
+  if (!isLoaded) return null;
+  if (!user) return null;
+  return resolveRole({
+    email: user.primaryEmailAddress?.emailAddress,
+    role: roleFromPublicMetadata(user.publicMetadata),
+  });
 }

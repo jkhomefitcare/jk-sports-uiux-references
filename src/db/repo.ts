@@ -897,6 +897,7 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
         phone: app.phone,
         color: "#2f7563",
         bio: app.bio,
+        clerkUserId: app.clerkUserId ?? null,
       });
     }
   } else if (status === "rejected") {
@@ -908,7 +909,7 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
 export async function updateTrainerApplication(id: string, patch: {
   name?: string; role?: string; specialties?: string[]; services?: string[];
   exp?: number; languages?: string[]; areas?: string[]; bio?: string; photo?: string;
-  supabaseUserId?: string;
+  clerkUserId?: string;
 }) {
   const [app] = await db.update(trainerApplicationsTable)
     .set({
@@ -921,7 +922,7 @@ export async function updateTrainerApplication(id: string, patch: {
       areas: patch.areas,
       bio: patch.bio,
       photo: patch.photo,
-      supabaseUserId: patch.supabaseUserId ?? undefined,
+      clerkUserId: patch.clerkUserId ?? undefined,
     })
     .where(eq(trainerApplicationsTable.code, id))
     .returning();
@@ -952,11 +953,11 @@ export async function findApprovedTrainerByEmail(email: string, password: string
   return app;
 }
 
-/** Find an approved trainer application linked to a Supabase Auth user. */
-export async function trainerAppBySupabaseUser(userId: string) {
+/** Find an approved trainer application linked to a Clerk user. */
+export async function trainerAppByClerkUser(userId: string) {
   const [app] = await db.select().from(trainerApplicationsTable)
     .where(and(
-      eq(trainerApplicationsTable.supabaseUserId, userId),
+      eq(trainerApplicationsTable.clerkUserId, userId),
       eq(trainerApplicationsTable.status, "approved"),
     ))
     .limit(1);

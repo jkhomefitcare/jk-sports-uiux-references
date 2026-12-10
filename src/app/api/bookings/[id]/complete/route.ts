@@ -1,5 +1,5 @@
 import { completeService } from "@/db/repo";
-import { err, ok, readJson, requireApiStaff, rateLimit, clientIp, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiStaff, rateLimit, clientIp, unpackError ,  requireRoleGate } from "@/lib/api-server";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,8 @@ const completeBodySchema = z.object({
 
 /* POST /api/bookings/:id/complete — trainer completes with OTP + report */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireApiStaff())) return err("unauthorized", "Login required", 401);
+  const gate = await requireRoleGate("staff");
+  if (gate.response) return gate.response;
   if (!rateLimit(`complete:${clientIp(request)}`, 10)) return err("rate_limited", "Too many attempts — try again in a minute", 429);
   const parsed = completeBodySchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid input");

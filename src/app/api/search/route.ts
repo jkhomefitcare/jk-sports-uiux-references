@@ -1,13 +1,13 @@
 import { searchCustomers, searchTrainers } from "@/db/repo"
 import { err, ok, unpackError } from "@/lib/api-server"
-import { getCurrentUserRole } from "@/lib/supabase-server"
+import { getCurrentUserRole } from "@/lib/auth-server"
 
 export const dynamic = "force-dynamic"
 
 /* GET /api/search?type=customer|trainer&q=... — owner only (customer results include PII) */
 export async function GET(request: Request) {
   const role = await getCurrentUserRole();
-  if (role !== "owner") return err("unauthorized", "Owner login required", 401);
+  if (role !== "owner") return role ? err("forbidden", "Forbidden", 403) : err("unauthorized", "Owner login required", 401);
   const { searchParams } = new URL(request.url)
   const type = searchParams.get("type")
   const q = searchParams.get("q") ?? ""

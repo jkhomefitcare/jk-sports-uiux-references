@@ -1,11 +1,11 @@
 import { createTrainerApplication, updateTrainerApplication } from "@/db/repo";
 import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
-import { getCurrentUserRole, getServerSupabase } from "@/lib/supabase-server";
+import { getCurrentUser } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
 
 /* POST /api/trainers/apply — public self-service onboarding.
- * Hybrid: guests may apply without an account. If a Supabase session exists,
+ * Hybrid: guests may apply without an account. If a Clerk session exists,
  * the application is linked to that user ID so the owner can later approve
  * and activate the same login as a "trainer".
  */
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       name: String(b.name),
       email: String(b.email),
       phone: String(b.phone),
-      password: "", // Supabase handles authentication; no password stored
+      password: "", // Clerk handles authentication; no password stored
       role: String(b.role),
       specialties: (b.specialties as string[]) ?? [],
       services: (b.services as string[]) ?? [],
@@ -42,12 +42,11 @@ export async function POST(request: Request) {
           ? b.photo
           : undefined,
     });
-    // Link the Supabase user ID to the application (only when signed in)
-    const supabase = await getServerSupabase();
+    // Link the Clerk user ID to the application (only when signed in)
     if (!app.code) return err("internal_error", "Failed to create application", 500);
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentUser();
     if (user) {
-      await updateTrainerApplication(app.code, { supabaseUserId: String(user.id) });
+      await updateTrainerApplication(app.code, { clerkUserId: user.id });
     }
     return ok({ id: app.code, status: app.status, linked: Boolean(user) }, 201);
   } catch (e) {

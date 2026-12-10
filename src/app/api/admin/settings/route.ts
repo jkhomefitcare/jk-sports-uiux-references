@@ -1,5 +1,5 @@
 import { setSetting } from "@/db/repo";
-import { err, ok, readJson, requireApiRole, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError ,  requireRoleGate } from "@/lib/api-server";
 import { z } from "zod";
 
 const ALLOWED_KEYS = new Set(["promo_broadcast"]);
@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 
 /* POST /api/admin/settings — owner updates an app setting (only allowlisted keys) */
 export async function POST(request: Request) {
-  if (!(await requireApiRole("owner"))) return err("unauthorized", "Owner login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   const parsed = settingsSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", "Invalid setting");
   if (!ALLOWED_KEYS.has(parsed.data.key)) return err("validation_error", "Setting not allowed", 400);

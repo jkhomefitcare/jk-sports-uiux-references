@@ -3,15 +3,15 @@
  * Error shape follows docs/05-api-contracts.md §10:
  *   { error: { code, message } }
  *
- * Auth: Supabase Auth (email/password + Google OAuth). Roles come from
- * user_metadata.role ("owner" | "trainer" | "customer"). Server-side routes
- * read the session via getServerSupabase() → getUser().
+ * Auth: Clerk (email/password + Google OAuth). Roles come from Clerk
+ * publicMetadata.role ("owner" | "trainer" | "customer"), with the
+ * admin-email list as owner fallback (see lib/roles). Server-side routes
+ * read the session via lib/auth-server getCurrentUser().
  */
 
 import { NextResponse } from "next/server";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
-import { getServerSupabase } from "@/lib/supabase-server";
-import { resolveRole } from "@/lib/roles";
+import { getCurrentUser } from "@/lib/auth-server";
 
 /* ------------------------------------------------------------------ */
 /* Responses                                                          */
@@ -103,7 +103,7 @@ export function verifyPassword(password: string, stored: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* Auth: Supabase session helpers                                     */
+/* Auth: Clerk session helpers                                        */
 /* ------------------------------------------------------------------ */
 
 export type ApiSession = {
@@ -112,13 +112,11 @@ export type ApiSession = {
   role: "owner" | "trainer" | "customer";
 };
 
-/** Get the current Supabase session for API routes. Returns null when signed out. */
+/** Get the current Clerk session for API routes. Returns null when signed out. */
 export async function apiSession(): Promise<ApiSession | null> {
-  const supabase = await getServerSupabase();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return null;
-  const role = resolveRole({ email: data.user.email, role: data.user.user_metadata?.role });
-  return { userId: data.user.id, email: data.user.email ?? null, role };
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return { userId: user.id, email: user.email, role: user.role };
 }
 
 /** Require a specific role. Returns the session or null. */
@@ -131,4 +129,29 @@ export async function requireApiRole(role: "owner" | "trainer"): Promise<ApiSess
 export async function requireApiStaff(): Promise<ApiSession | null> {
   const s = await apiSession();
   return s && s.role !== "customer" ? s : null;
+}
+
+/**
+ * Role gate with correct HTTP semantics: signed-out → 401 "unauthorized",
+ * signed-in but wrong role → 403 "forbidden". (The old proxy enforced the
+ * 403 half for /api/admin/*; route handlers now own both halves.)
+ *
+ * Usage:
+ *   const gate = await requireRoleGate("owner"); // or "trainer" | "staff"
+ *   if (gate.response) return gate.response;
+ */
+export async function requireRoleGate(
+  required: "owner" | "trainer" | "staff",
+): Promise<{ session: ApiSession | null; response: NextResponse | null }> {
+  const session = await apiSession();
+  if (!session) {
+    const message =
+      required === "staff" ? "Login required" : `${required === "owner" ? "Owner" : "Trainer"} login required`;
+    return { session: null, response: err("unauthorized", message, 401) };
+  }
+  const allowed = required === "staff" ? session.role !== "customer" : session.role === required;
+  if (!allowed) {
+    return { session, response: err("forbidden", "Forbidden", 403) };
+  }
+  return { session, response: null };
 }

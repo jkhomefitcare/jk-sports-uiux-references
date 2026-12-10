@@ -1,4 +1,6 @@
-﻿import { Analytics } from "@vercel/analytics/next";
+﻿import { ClerkProvider } from "@clerk/nextjs";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -26,11 +28,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-xl">
           Skip to main content
         </a>
-        <PHProvider>
-          {children}
-          <Toaster />
-          <Analytics />
-        </PHProvider>
+        <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
+          <PHProvider>
+            {children}
+            <Toaster />
+            <Analytics />
+            <SpeedInsights />
+          </PHProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

@@ -86,7 +86,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams: {
         id: customerRecord?.id ?? "",
         email: null,
         phone: e164 || null,
-        user_metadata: {},
+        name: customerRecord?.name ?? null,
       }}
       customer={
         customerRecord

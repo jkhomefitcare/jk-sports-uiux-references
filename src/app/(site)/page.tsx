@@ -1,4 +1,4 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import HeroOffer from "@/components/HeroOffer";
@@ -8,7 +8,7 @@ import ReviewsSection from "@/components/ReviewsSection";
 import ServiceRating from "@/components/ServiceRating";
 import TestimonialCarousel from "./TestimonialCarousel";
 import { BUSINESS, SERVICES as CATALOG_SERVICES } from "@/lib/data";
-import { getCurrentUser, getCurrentUserRole } from "@/lib/supabase-server";
+import { getCurrentUserRole } from "@/lib/auth-server";
 
 const slugOf = (name: string) => CATALOG_SERVICES.find((x) => x.name === name)?.id;
 

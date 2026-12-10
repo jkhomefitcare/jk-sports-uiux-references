@@ -1,21 +1,18 @@
 import { err, ok } from "@/lib/api-server";
-import { resolveRole } from "@/lib/roles";
-import { getServerSupabase } from "@/lib/supabase-server";
+import { getCurrentUser } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
 
-/* GET /api/auth/me — returns the current Supabase Auth user + role */
+/* GET /api/auth/me — returns the current Clerk user + role */
 export async function GET() {
-  const supabase = await getServerSupabase();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return err("unauthorized", "Not logged in", 401);
+  const user = await getCurrentUser();
+  if (!user) return err("unauthorized", "Not logged in", 401);
 
-  const role = resolveRole({ email: data.user.email, role: data.user.user_metadata?.role });
   return ok({
-    role,
-    name: data.user.user_metadata?.full_name ?? null,
-    email: data.user.email ?? null,
-    imageUrl: data.user.user_metadata?.avatar_url ?? undefined,
-    userId: data.user.id,
+    role: user.role,
+    name: user.fullName,
+    email: user.email,
+    imageUrl: user.imageUrl ?? undefined,
+    userId: user.id,
   });
 }

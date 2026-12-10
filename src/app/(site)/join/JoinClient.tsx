@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { createBrowserClient } from "@supabase/ssr";
+import { useUser } from "@clerk/nextjs";
 import { toast } from "@/components/ui";
 import { applyAsTrainer } from "@/lib/api";
 import { AREAS } from "@/lib/data";
 import { uploadToStorage } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 const ROLES = [
   { key: "physiotherapy", label: "Physiotherapist", services: ["physiotherapy", "rehab-program", "hospital-care"] },
@@ -24,7 +19,9 @@ const ROLES = [
 const SPECIALTIES = ["Sports rehab", "Back pain", "Post-op care", "Mobility", "Deep tissue", "Elder care", "Yoga / breathwork", "Nutrition"];
 
 export function JoinClient() {
-  const [session, setSession] = useState<{ user: { email?: string | null; user_metadata?: { full_name?: string; avatar_url?: string } } | null; loading: boolean }>({ user: null, loading: true });
+  const { user: clerkUser } = useUser();
+  const signedInEmail = clerkUser?.primaryEmailAddress?.emailAddress ?? null;
+  const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -42,21 +39,17 @@ export function JoinClient() {
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
 
-  // Load Supabase session and pre-fill from user metadata
-  useEffect(() => {
-    let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const user = data.session?.user ?? null;
-      setSession({ user, loading: false });
-      if (user) {
-        setName(user.user_metadata?.full_name ?? "");
-        setEmail(user.email ?? "");
-        if (user.user_metadata?.avatar_url) setPhoto(user.user_metadata.avatar_url);
-      }
-    });
-    return () => { mounted = false; };
-  }, []);
+  // Pre-fill name/email from the Clerk user when signed in (once per account).
+  // Adjusting state during render is the React-recommended pattern here —
+  // the Clerk user is an external value that arrives asynchronously.
+  if (clerkUser && prefilledFor !== clerkUser.id) {
+    setPrefilledFor(clerkUser.id);
+    setName(clerkUser.fullName ?? "");
+    setEmail(clerkUser.primaryEmailAddress?.emailAddress ?? "");
+  }
+  // Profile photo: a user-chosen upload wins; otherwise fall back to the
+  // signed-in Clerk user's avatar (derived, no state needed).
+  const effectivePhoto = photo ?? (clerkUser?.hasImage ? clerkUser.imageUrl : null);
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -79,12 +72,12 @@ export function JoinClient() {
       let photoUrl: string | undefined;
       if (photoFile) {
         photoUrl = await uploadToStorage(photoFile, "trainers");
-      } else if (photo && !photo.startsWith("blob:")) {
-        photoUrl = photo;
+      } else if (effectivePhoto && !effectivePhoto.startsWith("blob:")) {
+        photoUrl = effectivePhoto;
       }
       await applyAsTrainer({
         name: name.trim(),
-        email: email.trim() || session.user?.email || "",
+        email: email.trim() || signedInEmail || "",
         phone: "+91 " + phone.replace(/\D/g, "").slice(-10),
         role: r.label,
         services: r.services,
@@ -119,7 +112,7 @@ export function JoinClient() {
               Sign in when approved
             </Link>
           </div>
-          {!session.user && (
+          {!clerkUser && (
             <p className="mt-4 font-body-sm text-body-sm text-on-surface-variant">
               Tip: create a free account now to link this application to your login — after approval, that account becomes your trainer app.
             </p>
@@ -148,10 +141,10 @@ export function JoinClient() {
         {/* photo */}
         <div className="flex flex-col items-center gap-4 sm:flex-row">
           <div className="relative shrink-0">
-            {photo ? (
+            {effectivePhoto ? (
               // Local preview may be a blob: URL — next/image does not support it.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo} alt="Profile preview" className="h-24 w-24 rounded-full border-2 border-primary-fixed object-cover" />
+              <img src={effectivePhoto} alt="Profile preview" className="h-24 w-24 rounded-full border-2 border-primary-fixed object-cover" />
             ) : (
               <div className="flex h-24 w-24 items-center justify-center rounded-full bg-surface-container text-primary">
                 <span className="material-symbols-outlined text-[36px]">person</span>
@@ -184,10 +177,10 @@ export function JoinClient() {
             <input id="j-email" type="email" className={input} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="flex items-end">
-            {session.user ? (
+            {clerkUser ? (
               <div className="w-full rounded-lg border border-primary-container bg-primary-fixed/40 px-4 py-3">
                 <p className="font-label-sm text-label-sm text-primary">✓ Will be linked to your account</p>
-                <p className="mt-0.5 font-body-sm text-body-sm text-on-surface">{session.user.email}</p>
+                <p className="mt-0.5 font-body-sm text-body-sm text-on-surface">{signedInEmail}</p>
               </div>
             ) : (
               <div className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">

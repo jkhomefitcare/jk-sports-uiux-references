@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Demo fallback phone — used only in demo mode (NEXT_PUBLIC_DATA_MODE=demo)
- * when the signed-in user has no phone in their Supabase metadata, so the
+ * when the signed-in user has no phone on their Clerk profile, so the
  * prototype has data to render. In http mode the dashboard shows empty states
  * until the customer links a phone.
  */
