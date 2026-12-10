@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import ServiceRating from "@/components/ServiceRating";
 import { Avatar, Stars, VerifiedBadge } from "@/components/ui";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
@@ -8,8 +9,33 @@ import { IconBolt } from "@/components/icons";
 import { MODE_LABEL, SERVICES, TRAINERS } from "@/lib/data";
 import { inr } from "@/lib/utils";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+
 export function generateStaticParams() {
   return SERVICES.map((s) => ({ slug: s.id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const s = SERVICES.find((x) => x.id === slug);
+  if (!s) return {};
+
+  const META_DESCRIPTIONS: Record<string, string> = {
+    "home-massage": "Swedish & deep-tissue massage at your Rourkela doorstep — certified therapist, premium oils, fresh linen. ₹899 per 60-minute home session. Book now.",
+    "sports-massage": "Targeted sports recovery massage in Rourkela — deep tissue, trigger-point release and assisted stretching by sports-certified therapists. ₹1199 per 60 minutes.",
+    physiotherapy: "One-to-one physiotherapy in Rourkela at home, hospital or our JK centre — assessment, manual therapy and guided exercises. ₹799 per 45-minute session.",
+    "rehab-program": "Four-week rehabilitation program in Rourkela — 12 supervised sessions, weekly check-ins and a home-exercise plan for post-injury recovery. ₹4999.",
+    "sports-training": "Personal sports training in Rourkela — cricket, football, athletics coaching by certified trainers for kids, teens and adults. ₹599 per session.",
+    "strength-conditioning": "Strength & conditioning training in Rourkela — progressive programmes with equipment provided at your home or our centre. ₹699 per session. Book online.",
+    "steam-sauna": "Steam & sauna cabins at our Rourkela centre — private sessions with towels, herbal tea and an attendant. ₹499 for 30 minutes, post-workout recovery.",
+    "hospital-care": "Gentle hospital & elder-care physiotherapy in Rourkela — bed-side therapy and mobility work for patients and seniors at home or hospital. ₹999 per session.",
+  };
+
+  return {
+    title: `${s.name} in Rourkela | JK Home Fitcare`,
+    description: META_DESCRIPTIONS[s.id] ?? s.tagline,
+    alternates: { canonical: `${SITE_URL}/services/${s.id}` },
+  };
 }
 
 export default async function ServiceDetail({ params }: { params: Promise<{ slug: string }> }) {
@@ -20,6 +46,40 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Service",
+            serviceType: s.name,
+            name: s.name,
+            description: s.description,
+            provider: {
+              "@type": "LocalBusiness",
+              name: "JK Home Fitcare",
+              url: SITE_URL,
+              telephone: "+919876543200",
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: "Plot 42, Sector 5",
+                addressLocality: "Rourkela",
+                addressRegion: "Odisha",
+                postalCode: "769002",
+                addressCountry: "IN",
+              },
+            },
+            areaServed: "Rourkela, Odisha",
+            offers: {
+              "@type": "Offer",
+              priceCurrency: "INR",
+              price: s.price,
+              availability: "https://schema.org/InStock",
+              url: `${SITE_URL}/services/${s.id}`,
+            },
+          }),
+        }}
+      />
       <Link href="/services" className="text-sm text-sage-600 hover:underline">← All services</Link>
       <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>

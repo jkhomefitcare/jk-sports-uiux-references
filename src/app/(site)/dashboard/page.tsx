@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth-server";
 import ClientDashboard from "./ClientDashboard";
 
-export const metadata: Metadata = { title: "My Dashboard — JK Home Fitcare" };
+export const metadata: Metadata = {
+  title: "My Dashboard — JK Home Fitcare",
+  robots: { index: false, follow: false },
+};
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();

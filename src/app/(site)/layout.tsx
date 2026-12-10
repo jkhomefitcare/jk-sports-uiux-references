@@ -45,7 +45,9 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             <div>
               <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Localities</h4>
               <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
-                {LOCALITIES.map((l) => <li key={l}>{l}</li>)}
+                {LOCALITIES.map((l) => (
+                  <li key={l}><Link href="/services" className="transition-colors duration-200 hover:text-primary">{l}</Link></li>
+                ))}
               </ul>
             </div>
             <div>

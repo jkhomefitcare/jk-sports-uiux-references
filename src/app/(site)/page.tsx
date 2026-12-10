@@ -7,7 +7,7 @@ import Reveal from "@/components/Reveal";
 import ReviewsSection from "@/components/ReviewsSection";
 import ServiceRating from "@/components/ServiceRating";
 import TestimonialCarousel from "./TestimonialCarousel";
-import { BUSINESS, SERVICES as CATALOG_SERVICES } from "@/lib/data";
+import { BUSINESS, FAQS, SERVICES as CATALOG_SERVICES } from "@/lib/data";
 import { getCurrentUserRole } from "@/lib/auth-server";
 
 const slugOf = (name: string) => CATALOG_SERVICES.find((x) => x.name === name)?.id;
@@ -88,7 +88,7 @@ export default async function HomePage() {
               <h1 className="font-display-xl-mobile text-display-xl-mobile text-on-primary md:font-display-xl md:text-display-xl">
                 Care that <span className="italic text-secondary-fixed-dim">comes to you.</span>
               </h1>
-              <p className="max-w-xl font-body-lg text-body-lg text-inverse-on-surface/90">Wellness that comes to you. Verified professionals, transparent prices, OTP-secured visits.</p>
+              <p className="max-w-xl font-body-lg text-body-lg text-on-primary md:text-on-primary/80">Wellness that comes to you. Sports massage, physiotherapy and personal training at home, hospital or JK Centre — verified professionals, transparent prices, OTP-secured visits in Rourkela.</p>
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 {userRole ? (
                   <ArrowFillButton
@@ -210,7 +210,7 @@ export default async function HomePage() {
                     <span className="block font-body-sm text-body-sm text-on-surface-variant">Starting at</span>
                     <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{s.price}</span>
                   </div>
-                  <ArrowFillButton btnText="Book" href="/book" size="sm" />
+                  <ArrowFillButton btnText="Book" href={`/services/${slugOf(s.name)}`} size="sm" />
                 </div>
               </article>
             ))}
@@ -430,6 +430,38 @@ export default async function HomePage() {
           <p className="font-body-md text-body-md text-inverse-on-surface/80">
             {userRole ? "Your dashboard is ready." : "No account needed. We confirm every booking personally."}
           </p>
+        </div>
+      </section>
+
+      {/* 11. FAQ + FAQPage schema */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQS.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
+          }),
+        }}
+      />
+      <section className="bg-surface py-12 lg:py-20">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="mb-8">
+            <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">FAQ</p>
+            <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Frequently Asked Questions</h2>
+          </div>
+          <Reveal className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {FAQS.map((f) => (
+              <article key={f.q} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface">{f.q}</h3>
+                <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">{f.a}</p>
+              </article>
+            ))}
+          </Reveal>
         </div>
       </section>
     </>

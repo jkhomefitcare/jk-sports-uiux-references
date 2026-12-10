@@ -1,8 +1,16 @@
-﻿import Image from "next/image";
+﻿import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 
-export const metadata = { title: "About — JK Home Fitcare" };
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+
+export const metadata: Metadata = {
+  title: "About — JK Home Fitcare",
+  description:
+    "Clinical-grade sports physiotherapy and home-visit care in Rourkela. Meet the JK Home Fitcare team, our Sector 5 studio, hours and values.",
+  alternates: { canonical: `${SITE_URL}/about` },
+};
 
 const HERO_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCdxe5Gi_tAk9COSuIVlpYpzJWP5nR7otrFpni3WETQhePGPAc4T1nkdoykltnEwr12P__HkFQ1YavelRWHSnAJ3aCV_bQQLYUxEvbLKqtFrdc3cBO7NyL4yKlPPvpojwoD7TovZmNG9hGjK9yHbi_n28P6WuEeq6Qqb5qAv2nDVnbMgr0zmRd0Fz5yaUxrv2uERpnEwp2IFw0XttkitnatCOpmLqNCuaeqT9TIQcM";
