@@ -40,6 +40,7 @@ export default function BookingWizard() {
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState("");
   const [payOnline, setPayOnline] = useState(false);
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [pendingOnline, setPendingOnline] = useState<{ booking: Booking; orderId: string; keyId: string } | null>(null);
   const [rzp, setRzp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -82,7 +83,7 @@ export default function BookingWizard() {
       const { booking, razorpayOrderId, keyId } = await createBooking({
         serviceSlug: service.id, mode, date: effectiveDate, time, sameDay, therapistPref: pref,
         name: name.trim(), phone, address: address.trim(), area,
-        notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid,
+        notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid, whatsappOptIn,
       });
       if (paid && razorpayOrderId && keyId) {
         // Real gateway: stash booking + order, open checkout.
@@ -443,6 +444,17 @@ export default function BookingWizard() {
                       <input className="input rounded-l-none" type="tel" inputMode="numeric" autoComplete="tel" maxLength={14} value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ""))} placeholder="98765 43210" />
                     </div>
                   </div>
+                  <label className="flex cursor-pointer items-start gap-2.5 sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={whatsappOptIn}
+                      onChange={(e) => setWhatsappOptIn(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#128c7e]"
+                    />
+                    <span className="font-body-sm text-body-sm text-on-surface-variant">
+                      Send my booking updates and offers on WhatsApp (optional). You can reply STOP anytime to opt out.
+                    </span>
+                  </label>
                   <div className="sm:col-span-2">
                     <label className="label">Therapist preference</label>
                     <div className="flex flex-wrap gap-2">
@@ -477,6 +489,7 @@ export default function BookingWizard() {
                       ["Place", `${mode ? MODE_LABEL[mode] : ""} · ${area}`],
                       ["When", `${fmtDate(effectiveDate)} · ${fmtSlot(time)}${sameDay ? " (same-day)" : ""}`],
                       ["Customer", `${name} · +91 ${phone}`],
+                      ["WhatsApp updates", whatsappOptIn ? "Yes — reminders & offers" : "No"],
                       ["Address", address || "—"],
                       ["Preference", pref === "any" ? "No therapist preference" : `${pref === "female" ? "Female" : "Male"} therapist`],
                     ].map(([k, v]) => (

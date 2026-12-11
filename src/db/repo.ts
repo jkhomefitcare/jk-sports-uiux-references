@@ -24,8 +24,17 @@ import {
   sessionEvents as sessionEventsTable,
   trainerApplications as trainerApplicationsTable,
   trainers as trainersTable,
+  whatsappClicks as whatsappClicksTable,
+  whatsappTemplates as whatsappTemplatesTable,
 } from "./schema";
-import { COUPONS } from "@/lib/data";
+import { BUSINESS, COUPONS } from "@/lib/data";
+import {
+  DEFAULT_WHATSAPP_SETTINGS,
+  WHATSAPP_SETTINGS_KEY,
+  normalizeWhatsAppNumber,
+  type WhatsAppSettings,
+  type WhatsAppSubscriber,
+} from "@/lib/whatsapp";
 import { hashPassword, verifyPassword } from "@/lib/api-server";
 
 /* ---------------------------------- helpers ---------------------------------- */
@@ -257,15 +266,28 @@ export async function listCoupons() {
 
 /* ---------------------------------- customers ---------------------------------- */
 
-export async function getOrCreateCustomer(input: { name: string; phone: string; area: string; address: string }) {
+export async function getOrCreateCustomer(input: { name: string; phone: string; area: string; address: string; whatsappOptIn?: boolean }) {
   const e164 = "+91" + input.phone.replace(/\D/g, "").slice(-10);
   const existing = await db.select().from(customersTable).where(eq(customersTable.phoneE164, e164)).limit(1);
-  if (existing[0]) return existing[0];
+  if (existing[0]) {
+    // Record WhatsApp consent the first time a customer opts in; never
+    // clear it just because a later booking left the box unticked.
+    if (input.whatsappOptIn && !existing[0].whatsappOptIn) {
+      const [updated] = await db.update(customersTable)
+        .set({ whatsappOptIn: true, whatsappOptInAt: new Date() })
+        .where(eq(customersTable.id, existing[0].id))
+        .returning();
+      if (updated) return updated;
+    }
+    return existing[0];
+  }
   const [created] = await db.insert(customersTable).values({
     name: input.name,
     phoneE164: e164,
     area: input.area,
     address: input.address,
+    whatsappOptIn: input.whatsappOptIn ?? false,
+    whatsappOptInAt: input.whatsappOptIn ? new Date() : null,
   }).returning();
   return created;
 }
@@ -335,6 +357,7 @@ export async function createBooking(input: {
   painAreas?: string[];
   coupon?: string;
   payOnline?: boolean;
+  whatsappOptIn?: boolean;
 }) {
   const svc = (await db.select().from(servicesTable).where(eq(servicesTable.slug, input.serviceSlug)).limit(1))[0];
   if (!svc) throw new Error("service_not_found");
@@ -346,6 +369,7 @@ export async function createBooking(input: {
       phone: input.phone,
       area: input.area ?? "",
       address: input.address ?? "",
+      whatsappOptIn: input.whatsappOptIn,
     });
     const bookingNo = await nextBookingNo();
     const disc = input.coupon && COUPONS[input.coupon.toUpperCase()]
@@ -1137,6 +1161,199 @@ export async function setSetting(key: string, value: Record<string, unknown>) {
 export async function isPromoBroadcastEnabled(): Promise<boolean> {
   const s = await getSetting("promo_broadcast");
   return Boolean(s && s.enabled);
+}
+
+/* ------------------------------- WhatsApp (free toolkit) ------------------------------- */
+
+export async function getWhatsAppSettings(): Promise<WhatsAppSettings> {
+  const stored = await getSetting(WHATSAPP_SETTINGS_KEY).catch(() => null);
+  const storedMessages =
+    stored && typeof stored.serviceMessages === "object" && stored.serviceMessages !== null
+      ? (stored.serviceMessages as Record<string, unknown>)
+      : {};
+  const serviceMessages: Record<string, string> = {
+    ...DEFAULT_WHATSAPP_SETTINGS.serviceMessages,
+  };
+  for (const [slug, text] of Object.entries(storedMessages)) {
+    if (typeof text === "string" && text.trim()) serviceMessages[slug] = text;
+  }
+  return {
+    phone: normalizeWhatsAppNumber(
+      typeof stored?.phone === "string" && stored.phone
+        ? stored.phone
+        : DEFAULT_WHATSAPP_SETTINGS.phone,
+    ),
+    enabled: typeof stored?.enabled === "boolean" ? stored.enabled : DEFAULT_WHATSAPP_SETTINGS.enabled,
+    defaultMessage:
+      typeof stored?.defaultMessage === "string" && stored.defaultMessage.trim()
+        ? stored.defaultMessage
+        : DEFAULT_WHATSAPP_SETTINGS.defaultMessage,
+    serviceMessages,
+  };
+}
+
+export async function saveWhatsAppSettings(value: WhatsAppSettings): Promise<WhatsAppSettings> {
+  const clean: WhatsAppSettings = {
+    phone: normalizeWhatsAppNumber(value.phone),
+    enabled: value.enabled !== false,
+    defaultMessage: value.defaultMessage?.trim() || DEFAULT_WHATSAPP_SETTINGS.defaultMessage,
+    serviceMessages: Object.fromEntries(
+      Object.entries(value.serviceMessages ?? {})
+        .map(([slug, text]) => [slug, (text ?? "").trim()])
+        .filter(([, text]) => text.length > 0),
+    ),
+  };
+  await setSetting(WHATSAPP_SETTINGS_KEY, clean as unknown as Record<string, unknown>);
+  return getWhatsAppSettings();
+}
+
+const DEFAULT_WA_TEMPLATES = [
+  {
+    title: "Price list",
+    shortcut: "price",
+    body: "Hi {name}! JK Home Fitcare prices: Home Massage ₹899/60 min · Sports Massage ₹1,199/60 min · Physiotherapy ₹799/45 min · Rehab Program ₹4,999. Share your area and we'll confirm a slot.",
+  },
+  {
+    title: "How booking works",
+    shortcut: "book",
+    body: "Hi {name}! Booking is simple: pick a service, date and time on our website, or reply here with your preferred day. We confirm on WhatsApp, assign a verified trainer, and you get an arrival OTP.",
+  },
+  {
+    title: "Centre address",
+    shortcut: "address",
+    body: `Hi {name}! Visit us at ${BUSINESS.address}. We are open ${BUSINESS.hours}. Home sessions are available across Rourkela.`,
+  },
+  {
+    title: "Session reminder",
+    shortcut: "reminder",
+    body: "Hi {name}, this is a reminder of your session with JK Home Fitcare. Reply here if you need to reschedule. Thank you!",
+  },
+  {
+    title: "Feedback request",
+    shortcut: "feedback",
+    body: "Hi {name}, how was your session with JK Home Fitcare? Your feedback helps others choose a verified trainer. Thank you!",
+  },
+];
+
+export async function listWhatsAppTemplates() {
+  return db.select().from(whatsappTemplatesTable).orderBy(asc(whatsappTemplatesTable.createdAt));
+}
+
+/** Seed the starter template library on first use (admin WhatsApp page load). */
+export async function ensureDefaultWhatsAppTemplates() {
+  const existing = await listWhatsAppTemplates();
+  if (existing.length > 0) return existing;
+  await db.insert(whatsappTemplatesTable).values(DEFAULT_WA_TEMPLATES);
+  return listWhatsAppTemplates();
+}
+
+export async function createWhatsAppTemplate(input: { title: string; shortcut?: string | null; body: string }) {
+  const [row] = await db
+    .insert(whatsappTemplatesTable)
+    .values({ title: input.title, shortcut: input.shortcut?.trim() || null, body: input.body })
+    .returning();
+  return row;
+}
+
+export async function updateWhatsAppTemplate(
+  id: string,
+  patch: { title?: string; shortcut?: string | null; body?: string },
+) {
+  const [row] = await db
+    .update(whatsappTemplatesTable)
+    .set({ ...patch, shortcut: patch.shortcut?.trim() || null, updatedAt: new Date() })
+    .where(eq(whatsappTemplatesTable.id, id))
+    .returning();
+  return row ?? null;
+}
+
+export async function deleteWhatsAppTemplate(id: string) {
+  const [row] = await db
+    .delete(whatsappTemplatesTable)
+    .where(eq(whatsappTemplatesTable.id, id))
+    .returning();
+  return Boolean(row);
+}
+
+export async function recordWhatsAppClick(source: string) {
+  await db.insert(whatsappClicksTable).values({ source });
+}
+
+export async function getWhatsAppClickStats() {
+  const [totalRows, bySource] = await Promise.all([
+    db.select({ n: sql<number>`count(*)::int` }).from(whatsappClicksTable),
+    db
+      .select({ source: whatsappClicksTable.source, n: sql<number>`count(*)::int` })
+      .from(whatsappClicksTable)
+      .groupBy(whatsappClicksTable.source)
+      .orderBy(desc(sql`count(*)`))
+      .limit(20),
+  ]);
+  return { total: totalRows[0]?.n ?? 0, bySource };
+}
+
+/** Opted-in customers with their most recent booked service, for broadcast segmentation. */
+export async function listWhatsAppSubscribers(): Promise<WhatsAppSubscriber[]> {
+  const opted = await db
+    .select()
+    .from(customersTable)
+    .where(eq(customersTable.whatsappOptIn, true))
+    .orderBy(asc(customersTable.name));
+  if (opted.length === 0) return [];
+
+  const ids = opted.map((c) => c.id);
+  const [bookingRows, svcRows] = await Promise.all([
+    db
+      .select({
+        customerId: bookingsTable.customerId,
+        serviceId: bookingsTable.serviceId,
+        createdAt: bookingsTable.createdAt,
+      })
+      .from(bookingsTable)
+      .where(inArray(bookingsTable.customerId, ids))
+      .orderBy(desc(bookingsTable.createdAt)),
+    db.select({ id: servicesTable.id, slug: servicesTable.slug }).from(servicesTable),
+  ]);
+  const slugById = new Map(svcRows.map((s) => [s.id, s.slug]));
+  const lastByCustomer = new Map<string, { slug: string | null; at: Date | null }>();
+  for (const b of bookingRows) {
+    if (!b.customerId || lastByCustomer.has(b.customerId)) continue;
+    lastByCustomer.set(b.customerId, {
+      slug: slugById.get(b.serviceId) ?? null,
+      at: b.createdAt ?? null,
+    });
+  }
+
+  return opted.map((c) => {
+    const last = lastByCustomer.get(c.id);
+    return {
+      id: c.id,
+      name: c.name,
+      phone: c.phoneE164,
+      area: c.area,
+      lastServiceSlug: last?.slug ?? null,
+      lastBookingAt: last?.at ? new Date(last.at).toISOString() : null,
+      optInAt: c.whatsappOptInAt ? new Date(c.whatsappOptInAt).toISOString() : null,
+    };
+  });
+}
+
+/** WhatsApp broadcast sends logged from the admin panel (existing campaigns table). */
+export async function listWhatsAppCampaigns() {
+  const rows = await db
+    .select()
+    .from(campaignsTable)
+    .where(eq(campaignsTable.channel, "WhatsApp"))
+    .orderBy(desc(campaignsTable.createdAt))
+    .limit(20);
+  return rows.map((c) => ({
+    id: c.id,
+    name: c.name,
+    audience: c.audience,
+    message: c.message,
+    count: c.count,
+    createdAt: c.createdAt ? new Date(c.createdAt).toISOString() : null,
+  }));
 }
 
 export interface PublicPromo {

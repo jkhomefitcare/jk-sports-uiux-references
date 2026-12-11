@@ -6,6 +6,7 @@ import OfferBar from "@/components/OfferBar";
 import PromoPopup from "@/components/PromoPopup";
 import SiteNav from "@/components/SiteNav";
 import SiteTransition from "@/components/SiteTransition";
+import WhatsAppFloat from "@/components/WhatsAppFloat";
 import { BUSINESS } from "@/lib/data";
 
 const LOCALITIES = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
@@ -36,7 +37,10 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Home Fitcare</div>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
                 +91 98765 43200<br />
-                hello@jksportswellness.in
+                hello@jksportswellness.in<br />
+                <a href="/api/wa/footer" target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-medium text-primary hover:underline">
+                  Chat on WhatsApp
+                </a>
               </p>
               <div className="pt-2">
                 <ArrowFillButton btnText="Book a session" href="/book" />
@@ -73,6 +77,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         </div>
       </footer>
       <MobileTabBar />
+      <WhatsAppFloat />
     </>
   );
 }

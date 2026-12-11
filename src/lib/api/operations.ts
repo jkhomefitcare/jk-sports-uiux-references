@@ -198,6 +198,8 @@ export interface CreateBookingInput {
 
   payOnline: boolean;
 
+  whatsappOptIn?: boolean;
+
 }
 
 

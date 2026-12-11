@@ -135,6 +135,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
             </div>
             <ArrowFillButton btnText="Book this service" href={`/book?service=${s.id}`} size="md" className="w-full justify-center" />
             <Link href={`/book?service=${s.id}&same=1`} className="btn btn-ghost mt-3 w-full"><IconBolt className="mr-1 inline h-4 w-4 -translate-y-px" /> Need it today? Same-day</Link>
+            <a href={`/api/wa/service-${s.id}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-3 w-full">Chat on WhatsApp</a>
             <ul className="mt-5 space-y-2 text-xs text-sage-600">
               <li>✓ Pay after the session (cash / UPI) or online</li>
               <li>✓ ID-verified trainer, OTP-secured visit</li>

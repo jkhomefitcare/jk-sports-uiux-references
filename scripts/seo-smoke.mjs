@@ -56,6 +56,20 @@ check(
   `robots.txt: missing "Sitemap: ${base}/sitemap.xml" line`,
 );
 
+// --- whatsapp tracked redirect ---
+const waRes = await fetch(`${base}/api/wa/floating`, {
+  redirect: "manual",
+  signal: AbortSignal.timeout(15000),
+});
+check(
+  [301, 302, 307, 308].includes(waRes.status),
+  `/api/wa/floating: HTTP ${waRes.status}, expected a redirect to wa.me`,
+);
+check(
+  (waRes.headers.get("location") ?? "").startsWith("https://wa.me/"),
+  `/api/wa/floating: redirect target "${waRes.headers.get("location")}", expected https://wa.me/…`,
+);
+
 if (failures.length > 0) {
   console.error(`SEO smoke check FAILED for ${base}:`);
   for (const f of failures) console.error(`  - ${f}`);
@@ -63,5 +77,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `SEO smoke check passed for ${base}: sitemap.xml OK (${locs.length} URLs), robots.txt OK`,
+  `SEO smoke check passed for ${base}: sitemap.xml OK (${locs.length} URLs), robots.txt OK, WhatsApp redirect OK`,
 );

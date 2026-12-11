@@ -70,6 +70,8 @@ export const customers = pgTable("customers", {
   area: text("area"),
   address: text("address"),
   notes: text("notes").default(""),
+  whatsappOptIn: boolean("whatsapp_opt_in").default(false).notNull(),
+  whatsappOptInAt: timestamp("whatsapp_opt_in_at", { withTimezone: true }),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -342,4 +344,24 @@ export const appSettings = pgTable("app_settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
 });
+
+/* Free WhatsApp toolkit: reusable message texts managed from /admin/whatsapp. */
+export const whatsappTemplates = pgTable("whatsapp_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  shortcut: text("shortcut"),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+/* Click log for tracked wa.me redirect links (/api/wa/[source]). */
+export const whatsappClicks = pgTable("whatsapp_clicks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  source: text("source").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index("whatsapp_clicks_source_idx").on(t.source),
+  index("whatsapp_clicks_created_idx").on(t.createdAt),
+]);
 
