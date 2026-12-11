@@ -9,7 +9,7 @@ import { IconBolt } from "@/components/icons";
 import { MODE_LABEL, SERVICES, TRAINERS } from "@/lib/data";
 import { inr } from "@/lib/utils";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+import { SITE_URL } from "@/lib/site";
 
 export function generateStaticParams() {
   return SERVICES.map((s) => ({ slug: s.id }));

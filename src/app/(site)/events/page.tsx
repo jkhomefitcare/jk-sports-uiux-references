@@ -1,6 +1,6 @@
 ﻿import EventsClient from "./EventsClient";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
   title: "Events & Workshops in Rourkela | JK Home Fitcare",

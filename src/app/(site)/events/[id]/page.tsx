@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { EVENTS } from "@/lib/data";
 import EventClient from "./EventClient";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+import { SITE_URL } from "@/lib/site";
 
 export function generateStaticParams() {
   return EVENTS.map((e) => ({ id: e.id }));

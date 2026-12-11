@@ -1,7 +1,7 @@
 ﻿import type { Metadata } from "next";
 import CareTeamClient from "./CareTeamClient";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Care Team — Physiotherapists & Trainers | JK Home Fitcare",

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About — JK Home Fitcare",

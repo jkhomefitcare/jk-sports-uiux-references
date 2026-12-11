@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import BookingWizard from "./BookingWizard";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Book a service — JK Home Fitcare",

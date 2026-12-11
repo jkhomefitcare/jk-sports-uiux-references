@@ -1,6 +1,6 @@
 ﻿import ServicesClient from "./ServicesClient";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
   title: "Services — Massage, Physiotherapy & Training in Rourkela | JK Home Fitcare",

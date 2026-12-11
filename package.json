@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "visual:audit": "node scripts/visual/mobile-audit.js",
     "visual:capture": "node scripts/visual/smartui-snapshots.js",
-    "visual:upload": "npx smartui upload scripts/visual/shots"
+    "visual:upload": "npx smartui upload scripts/visual/shots",
+    "smoke:seo": "node scripts/seo-smoke.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.12.4",
