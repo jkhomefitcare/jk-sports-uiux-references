@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in";
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jkhomefitcare.in"
+).replace(/\/+$/, "");
 
 const SERVICE_SLUGS = [
   "home-massage",
