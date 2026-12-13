@@ -676,11 +676,26 @@ export async function getSessionEvents(bookingId: string) {
 }
 
 /** Validate QR token and start the session (arrival + timer). */
-export async function startSessionFromScan(id: string, token: string): Promise<{ ok: boolean; reason?: string; booking?: typeof bookingsTable.$inferSelect }> {
-  const b = await getBookingByNoOrId(id);
-  if (!b) return { ok: false, reason: "not_found" };
-  if (!b.visitToken) return { ok: false, reason: "no_visit_token" };
-  if (b.visitToken !== token) return { ok: false, reason: "wrong_token" };
+export async function startSessionFromScan(id: string, tokenRaw: string): Promise<{ ok: boolean; reason?: string; booking?: typeof bookingsTable.$inferSelect }> {
+  const token = tokenRaw.trim();
+  let b = await getBookingByNoOrId(id);
+  if (!b || b.visitToken !== token) {
+    // Resolve by token: the QR is the credential, the booking named in the
+    // URL is just context. Trainers often scan from a different job screen
+    // than the customer's booking (e.g. customer has two bookings) — the
+    // token still identifies exactly one session, and this route is
+    // staff-gated, so starting that booking is safe and expected.
+    const byToken = await db.select().from(bookingsTable).where(eq(bookingsTable.visitToken, token)).limit(1);
+    if (byToken[0]) {
+      b = byToken[0];
+    } else if (!b) {
+      return { ok: false, reason: "not_found" };
+    } else if (!b.visitToken) {
+      return { ok: false, reason: "no_visit_token" };
+    } else {
+      return { ok: false, reason: "wrong_token" };
+    }
+  }
   if (["in_service", "completed", "departed", "cancelled"].includes(b.status ?? "")) {
     return { ok: false, reason: "bad_status_transition" };
   }

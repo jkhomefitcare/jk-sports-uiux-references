@@ -250,11 +250,13 @@ export default function JobPage() {
               setScanOpen(false);
               setBusy(true);
               try {
-                await scanBookingStart(b.id, token);
+                await scanBookingStart(b.id, token.trim());
                 await s.refresh?.();
                 toast("QR verified · timer started");
-              } catch {
-                toast("QR token mismatch — check the customer’s screen");
+              } catch (e) {
+                // Surface the server's actual reason (wrong booking's QR,
+                // session expired, network…) instead of blaming the token.
+                toast(e instanceof Error && e.message ? e.message : "QR token mismatch — check the customer’s screen");
               } finally {
                 setBusy(false);
               }

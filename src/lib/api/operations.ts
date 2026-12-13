@@ -1642,7 +1642,7 @@ export async function scanBookingStart(bookingId: string, token: string): Promis
 
   }
 
-  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/scan", { token });
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/scan", { token: token.trim() });
 
 }
 
