@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
 import { Avatar, Drawer, Stars, StatusBadge, toast } from "./ui";
-import { assignTrainer, cancelBooking, confirmBooking, markPaid, updateBookingPlan, useAdminData } from "@/lib/api";
+import { assignTrainer, cancelBooking, confirmBooking, dataMode, markPaid, updateBookingPlan, useAdminData } from "@/lib/api";
 import { MODE_LABEL, TRAINERS } from "@/lib/data";
 import { bookingTotal, getTrainer, serviceOf, trainerStatus, useNow } from "@/lib/store";
 import { cn, fmtClock, fmtDate, fmtSlot, fmtTime, inr, whatsappLink } from "@/lib/utils";
@@ -71,10 +71,22 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
   }
   if (!b) return <Drawer open={false} onClose={onClose} title="">{null}</Drawer>;
   const sv = serviceOf(b.service);
-  const tr = getTrainer(b.trainerId);
-  const cands = TRAINERS.filter((t) => t.services.includes(b.service))
-    .map((t) => ({ t, st: trainerStatus(s, t.id), pref: b.therapistPref === "any" || (b.therapistPref === "female") === (t.gender === "f") }))
-    .sort((a, c) => Number(c.pref) - Number(a.pref) || (a.st === "available" ? -1 : 1) - (c.st === "available" ? -1 : 1));
+  const trRaw = s.trainers.find((x) => x.id === b.trainerId) ?? getTrainer(b.trainerId);
+  const tr = trRaw ? { ...trRaw, color: (trRaw as { color?: string }).color ?? "#2f7563" } : undefined;
+  const candSource = dataMode() === "http"
+    ? s.trainers.filter((t) => t.status === "approved").map((t) => ({
+        id: t.id, name: t.name, gender: t.gender, services: t.services, exp: t.exp,
+        rating: t.rating ?? 0, reviews: t.reviews ?? 0, area: t.areas?.[0] ?? "Rourkela",
+        areas: t.areas ?? [], color: "#2f7563", photo: t.photo,
+      }))
+    : TRAINERS.map((t) => ({ ...t, areas: [t.area] }));
+  const cands = candSource.filter((t) => t.services.includes(b.service))
+    .map((t) => {
+      const load = s.bookings.filter((x) => x.trainerId === t.id && x.date === b.date && ["assigned", "arrived", "in_service"].includes(x.status)).length;
+      const areaMatch = (t.areas ?? []).includes(b.area);
+      return { t, st: trainerStatus(s, t.id), pref: b.therapistPref === "any" || (b.therapistPref === "female") === (t.gender === "f"), load, areaMatch };
+    })
+    .sort((a, c) => Number(c.pref) - Number(a.pref) || Number(c.areaMatch) - Number(a.areaMatch) || (a.st === "available" ? 0 : 1) - (c.st === "available" ? 0 : 1) || a.load - c.load || c.t.rating - a.t.rating);
   const live = ["arrived", "in_service", "completed"].includes(b.status);
 
   const stPill = (st: "available" | "on_job" | "off") =>
@@ -139,7 +151,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
             <p className="mb-3 font-headline-sm text-headline-sm text-on-surface">{b.status === "confirmed" ? "Step 2 · Assign a trainer" : "Reassign trainer"}</p>
             <p className="-mt-2 mb-3 font-body-sm text-body-sm text-on-surface-variant">Trainers who offer {sv.name}. Best matches first.</p>
             <div className="space-y-3">
-              {cands.map(({ t, st, pref }) => (
+              {cands.map(({ t, st, pref, load, areaMatch }) => (
                 <div key={t.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition-colors hover:border-primary-fixed-dim hover:bg-surface-container-low/40">
                   <div className="flex items-start gap-3.5">
                     <Avatar name={t.name} color={t.color} size={40} />
@@ -154,7 +166,8 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
                         <StatusPill className={stPill(st)}>{stLabel(st)}</StatusPill>
                         {!pref && <StatusPill className="bg-secondary-fixed text-on-secondary-fixed-variant">pref. mismatch</StatusPill>}
-                        <span className="text-on-surface-variant">· {t.exp} yrs · {t.reviews} reviews</span>
+                        {areaMatch && <StatusPill className="bg-primary-fixed text-on-primary-fixed-variant">Same area</StatusPill>}
+                        <span className="text-on-surface-variant">· {t.exp} yrs · {t.reviews} reviews · {load} job{load === 1 ? "" : "s"} that day</span>
                       </div>
                       <div className="mt-2.5 flex justify-end">
                         <button className="rounded-lg bg-primary-container px-3.5 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" disabled={st === "off"} onClick={() => { assignTrainer(b.id, t.id); setReassign(false); toast(`${t.name} assigned · appears in their app now`); }}>Assign</button>

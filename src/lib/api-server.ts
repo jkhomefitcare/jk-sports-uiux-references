@@ -143,7 +143,19 @@ export async function requireApiStaff(): Promise<ApiSession | null> {
 export async function requireRoleGate(
   required: "owner" | "trainer" | "staff",
 ): Promise<{ session: ApiSession | null; response: NextResponse | null }> {
-  const session = await apiSession();
+  let session: ApiSession | null;
+  try {
+    session = await apiSession();
+  } catch (e) {
+    // Clerk backend failure (e.g. wrong/missing CLERK_SECRET_KEY in the
+    // deployment env) — surface a clean 500 instead of an unhandled throw,
+    // which Next renders as an HTML error page the client can't parse.
+    console.error("[requireRoleGate] Clerk session lookup failed", e);
+    return {
+      session: null,
+      response: err("internal_error", "Authentication service unavailable. Please try again later.", 500),
+    };
+  }
   if (!session) {
     const message =
       required === "staff" ? "Login required" : `${required === "owner" ? "Owner" : "Trainer"} login required`;

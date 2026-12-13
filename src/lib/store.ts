@@ -139,6 +139,17 @@ export interface TrainerProfile {
   status: "applied" | "approved" | "rejected";
   notice?: string;
   joinedAt: number;
+  // DB-backed profile extras (http mode; optional in demo)
+  listed?: boolean;
+  clerkUserId?: string | null;
+  workingHours?: string;
+  payoutUpi?: string | null;
+  offDuty?: boolean;
+  rating?: number;
+  reviews?: number;
+  commissionPct?: number;
+  credentials?: string[];
+  refCode?: string;
 }
 
 export interface Like {

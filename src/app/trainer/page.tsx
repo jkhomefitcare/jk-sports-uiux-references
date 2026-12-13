@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { StatusBadge } from "@/components/ui";
-import { useAdminData } from "@/lib/api";
+import { StatusBadge, toast } from "@/components/ui";
+import { dataMode, toggleTrainerOff, updateTrainerProfile, useAdminData } from "@/lib/api";
 import { MODE_LABEL } from "@/lib/data";
 import { Booking, getTrainer, serviceOf } from "@/lib/store";
 import { cn, fmtDate, fmtSlot, ymd } from "@/lib/utils";
+import { useTrainerLang } from "./lang";
 
 function NextVisitCard({ b }: { b: Booking }) {
+  const { t } = useTrainerLang();
   const sv = serviceOf(b.service);
   return (
     <section aria-label="Next Visit" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="font-label-sm text-label-sm text-on-surface-variant">NEXT VISIT</span>
+        <span className="font-label-sm text-label-sm text-on-surface-variant">{t("nextVisit")}</span>
         <StatusBadge status={b.status} />
       </div>
       <div className="mb-4">
@@ -52,16 +54,16 @@ function NextVisitCard({ b }: { b: Booking }) {
             rel="noreferrer"
           >
             <span className="material-symbols-outlined text-[20px] text-primary">directions</span>
-            Navigate
+            {t("navigate")}
           </a>
           <a className="flex h-14 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]" href={`tel:${b.phone.replace(/\s/g, "")}`}>
             <span className="material-symbols-outlined text-[20px] text-primary">call</span>
-            Call
+            {t("call")}
           </a>
         </div>
         <Link href={`/trainer/job/${b.id}`} className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary shadow-sm transition-all hover:bg-primary active:scale-[0.98]">
           <span className="material-symbols-outlined text-[20px]">pin</span>
-          {b.status === "assigned" ? "Arrived — Enter OTP" : "Continue job"}
+          {b.status === "assigned" ? t("arrivedOtp") : t("continueJob")}
         </Link>
       </div>
     </section>
@@ -86,9 +88,26 @@ function JobRow({ b }: { b: Booking }) {
 }
 
 export default function TrainerHome() {
+  const { t } = useTrainerLang();
   const s = useAdminData();
   const today = ymd(new Date());
+  const prof = s.trainers.find((x) => x.id === s.activeTrainerId) ?? getTrainer(s.activeTrainerId);
+  const isOff = prof?.offDuty ?? s.offTrainers.includes(s.activeTrainerId);
   const [available, setAvailable] = useState(true);
+  const [prevOff, setPrevOff] = useState(isOff);
+  if (isOff !== prevOff) { setPrevOff(isOff); setAvailable(!isOff); }
+
+  const toggleAvail = async () => {
+    const next = !available;
+    setAvailable(next);
+    try {
+      if (dataMode() === "demo") await toggleTrainerOff(s.activeTrainerId);
+      else await updateTrainerProfile(s.activeTrainerId, { offDuty: !next });
+    } catch {
+      setAvailable(!next);
+      toast("Could not update availability — try again");
+    }
+  };
 
   const mine = s.bookings.filter((b) => b.trainerId === s.activeTrainerId);
   const active = mine.filter((b) => ["arrived", "in_service", "completed"].includes(b.status));
@@ -102,15 +121,15 @@ export default function TrainerHome() {
       <div className="flex items-center justify-between">
         <div>
           <p className="font-label-sm text-label-sm text-on-surface-variant">Today · {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</p>
-          <h1 className="mt-0.5 font-headline-lg-mobile text-headline-lg-mobile tracking-tight text-on-surface">{getTrainer(s.activeTrainerId)?.name ?? "Trainer"}</h1>
+          <h1 className="mt-0.5 font-headline-lg-mobile text-headline-lg-mobile tracking-tight text-on-surface">{prof?.name ?? getTrainer(s.activeTrainerId)?.name ?? "Trainer"}</h1>
         </div>
         <button
           aria-pressed={available}
-          onClick={() => setAvailable(!available)}
+          onClick={() => void toggleAvail()}
           className={cn("flex items-center gap-2 rounded-full px-3 py-1.5 shadow-sm transition-all active:scale-95", available ? "bg-primary-container text-on-primary" : "bg-surface-container-high text-on-surface-variant")}
         >
           <span className={cn("h-2.5 w-2.5 rounded-full", available ? "animate-pulse bg-primary-fixed" : "bg-outline")} />
-          <span className="font-label-sm text-label-sm">{available ? "Available" : "Offline"}</span>
+          <span className="font-label-sm text-label-sm">{available ? t("available") : t("offline")}</span>
         </button>
       </div>
 
@@ -119,15 +138,15 @@ export default function TrainerHome() {
       ) : (
         <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
           <span className="material-symbols-outlined text-[40px] text-surface-variant">event_available</span>
-          <p className="mt-2 font-headline-sm text-headline-sm text-on-surface">No jobs yet</p>
-          <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">When the owner assigns a booking, it appears here instantly.</p>
+          <p className="mt-2 font-headline-sm text-headline-sm text-on-surface">{t("noJobsYet")}</p>
+          <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{t("noJobsSub")}</p>
         </div>
       )}
 
       {rest.length > 0 && (
         <section aria-label="Upcoming Visits" className="space-y-3">
           <div className="flex items-center justify-between px-0.5">
-            <h3 className="font-headline-sm text-headline-sm text-on-surface">Upcoming Today</h3>
+            <h3 className="font-headline-sm text-headline-sm text-on-surface">{t("upcomingToday")}</h3>
             <span className="font-label-sm text-label-sm text-on-surface-variant">{rest.length} visit{rest.length > 1 ? "s" : ""} left</span>
           </div>
           <div className="space-y-3">{rest.map((b) => <JobRow key={b.id} b={b} />)}</div>

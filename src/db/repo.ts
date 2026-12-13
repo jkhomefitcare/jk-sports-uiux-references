@@ -2,6 +2,7 @@ import { and, count, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } 
 import { createHash, randomUUID } from "crypto";
 import { db } from "./index";
 import {
+  adminAuditLog as adminAuditLogTable,
   activity as activityTable,
   appSettings as appSettingsTable,
   bookingTimeline as bookingTimelineTable,
@@ -38,6 +39,59 @@ import {
 import { hashPassword, verifyPassword } from "@/lib/api-server";
 
 /* ---------------------------------- helpers ---------------------------------- */
+
+/** Append-only admin audit trail (access changes, payouts, decisions). */
+export async function logAdminAction(input: {
+  actorClerkId?: string | null;
+  actorEmail?: string | null;
+  action: string;
+  target?: string | null;
+  detail?: string | null;
+}) {
+  try {
+    await db.insert(adminAuditLogTable).values({
+      actorClerkId: input.actorClerkId ?? null,
+      actorEmail: input.actorEmail ?? null,
+      action: input.action,
+      target: input.target ?? null,
+      detail: input.detail ?? null,
+    });
+  } catch {
+    // Audit logging must never break the underlying admin action.
+  }
+}
+
+/** Completed-jobs count + average rating per trainer (uuid-keyed). */
+function trainerStats(
+  bookings: { id: string; trainerId: string | null; status: string | null }[],
+  reviews: { bookingId: string; rating: number }[],
+) {
+  const done = new Map<string, number>();
+  const bookingTrainer = new Map<string, string>();
+  for (const b of bookings) {
+    if (!b.trainerId) continue;
+    bookingTrainer.set(b.id, b.trainerId);
+    if (b.status === "departed" || b.status === "completed") {
+      done.set(b.trainerId, (done.get(b.trainerId) ?? 0) + 1);
+    }
+  }
+  const ratingSum = new Map<string, number>();
+  const ratingCount = new Map<string, number>();
+  for (const r of reviews) {
+    const tid = bookingTrainer.get(r.bookingId);
+    if (!tid) continue;
+    ratingSum.set(tid, (ratingSum.get(tid) ?? 0) + r.rating);
+    ratingCount.set(tid, (ratingCount.get(tid) ?? 0) + 1);
+  }
+  return (trainerUuid: string) => {
+    const c = ratingCount.get(trainerUuid) ?? 0;
+    return {
+      jobsDone: done.get(trainerUuid) ?? 0,
+      reviews: c,
+      rating: c ? Math.round(((ratingSum.get(trainerUuid) ?? 0) / c) * 10) / 10 : undefined as number | undefined,
+    };
+  };
+}
 
 const now = () => Date.now();
 const ts = (d: Date | null | undefined) => (d ? new Date(d).getTime() : undefined);
@@ -873,7 +927,7 @@ export async function nextTrainerCode() {
 export async function createTrainerApplication(input: {
   name: string; email: string; phone: string; password: string; role: string;
   specialties: string[]; services: string[]; exp: number; languages: string[];
-  areas: string[]; bio: string; gender: "m" | "f"; photo?: string;
+  areas: string[]; bio: string; gender: "m" | "f"; photo?: string; refCode?: string;
 }) {
   const code = await nextTrainerCode();
   const [app] = await db.insert(trainerApplicationsTable).values({
@@ -891,6 +945,7 @@ export async function createTrainerApplication(input: {
     bio: input.bio,
     gender: input.gender,
     photo: input.photo ?? null,
+    refCode: input.refCode ?? null,
     status: "applied",
   }).returning();
   await pushActivity(`New trainer application · ${input.name} · ${input.role}`, "gallery");
@@ -921,6 +976,9 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
         phone: app.phone,
         color: "#2f7563",
         bio: app.bio,
+        photo: app.photo ?? null,
+        areas: app.areas ?? [],
+        listed: true,
         clerkUserId: app.clerkUserId ?? null,
       });
     }
@@ -933,6 +991,9 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
 export async function updateTrainerApplication(id: string, patch: {
   name?: string; role?: string; specialties?: string[]; services?: string[];
   exp?: number; languages?: string[]; areas?: string[]; bio?: string; photo?: string;
+  phone?: string;
+  listed?: boolean; workingHours?: string; payoutUpi?: string; offDuty?: boolean;
+  commissionPct?: number; credentials?: string[];
   clerkUserId?: string;
 }) {
   const [app] = await db.update(trainerApplicationsTable)
@@ -946,22 +1007,59 @@ export async function updateTrainerApplication(id: string, patch: {
       areas: patch.areas,
       bio: patch.bio,
       photo: patch.photo,
+      phone: patch.phone,
       clerkUserId: patch.clerkUserId ?? undefined,
     })
     .where(eq(trainerApplicationsTable.code, id))
     .returning();
-  if (!app) return false;
+  if (!app) {
+    // No application row (e.g. seeded trainer t1–t10) — update the
+    // trainers row directly so admin edits still work for seeded profiles.
+    const [row] = await db.update(trainersTable)
+      .set({
+        name: patch.name,
+        phone: patch.phone,
+        role: patch.role,
+        specialties: patch.specialties,
+        serviceSlugs: patch.services,
+        experienceYears: patch.exp,
+        languages: patch.languages,
+        areas: patch.areas,
+        area: (patch.areas ?? [])[0] ?? undefined,
+        bio: patch.bio,
+        photo: patch.photo,
+        listed: patch.listed,
+        workingHours: patch.workingHours,
+        payoutUpi: patch.payoutUpi,
+        offDuty: patch.offDuty,
+        commissionPct: patch.commissionPct != null ? String(patch.commissionPct) : undefined,
+        credentials: patch.credentials,
+        clerkUserId: patch.clerkUserId ?? undefined,
+      })
+      .where(sql`${trainersTable.code} = ${id}`)
+      .returning();
+    return Boolean(row);
+  }
   // keep the promoted trainer row in sync
   await db.update(trainersTable)
     .set({
       name: patch.name,
+      phone: patch.phone,
       role: patch.role,
       specialties: patch.specialties,
       serviceSlugs: patch.services,
       experienceYears: patch.exp,
       languages: patch.languages,
       area: (patch.areas ?? app.areas ?? [])[0] ?? null,
+      areas: patch.areas,
       bio: patch.bio,
+      photo: patch.photo,
+      listed: patch.listed,
+      workingHours: patch.workingHours,
+      payoutUpi: patch.payoutUpi,
+      offDuty: patch.offDuty,
+      commissionPct: patch.commissionPct != null ? String(patch.commissionPct) : undefined,
+      credentials: patch.credentials,
     })
     .where(sql`${trainersTable.code} = ${app.code}`);
   await pushActivity(`Trainer profile updated · ${id}`, "gallery");
@@ -1012,6 +1110,7 @@ export async function buildAdminState() {
 
   const timelines = await db.select().from(bookingTimelineTable);
   const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
+  const statsFor = trainerStats(bookings, reviewRows);
 
   return {
     ready: true,
@@ -1115,7 +1214,7 @@ export async function buildAdminState() {
       addedAt: ts(g.addedAt) ?? now(),
       source: g.source === "seed" ? "seed" : "upload",
     })),
-    trainers: applications.map((a) => ({
+    trainers: [...applications.map((a) => ({
       id: a.code ?? a.id,
       name: a.name,
       email: a.email,
@@ -1133,9 +1232,296 @@ export async function buildAdminState() {
       status: a.status as "applied" | "approved" | "rejected",
       notice: a.notice ?? undefined,
       joinedAt: ts(a.joinedAt) ?? now(),
+      listed: allTrainers.find((t) => t.code === a.code)?.listed ?? true,
+      clerkUserId: a.clerkUserId ?? null,
+      refCode: a.refCode ?? undefined,
+      commissionPct: Number(allTrainers.find((t) => t.code === a.code)?.commissionPct ?? 60),
+      credentials: allTrainers.find((t) => t.code === a.code)?.credentials ?? [],
+      rating: (() => { const r = allTrainers.find((t) => t.code === a.code); const st = r ? statsFor(r.id) : undefined; return st?.rating ?? (r ? Number(r.rating ?? 0) || undefined : undefined); })(),
+      reviews: (() => { const r = allTrainers.find((t) => t.code === a.code); const st = r ? statsFor(r.id) : undefined; return Math.max(r?.reviewCount ?? 0, st?.reviews ?? 0); })(),
     })),
+    // Seeded/direct trainer rows with no application (t1–t10) — unified so
+    // the admin directory edits real DB rows, not the static demo list.
+    ...allTrainers.filter((t) => !applications.some((a) => a.code === t.code)).map((t) => {
+      const m = mapTrainerRow(t);
+      const st = statsFor(t.id);
+      return { ...m, rating: st.rating ?? m.rating, reviews: Math.max(m.reviews ?? 0, st.reviews) };
+    }),
+    ],
     offTrainers: allTrainers.filter((t) => t.offDuty).map((t) => t.code ?? t.id),
   };
+}
+
+/* ------------------------------ trainer app ------------------------------ */
+
+type TrainerRow = typeof trainersTable.$inferSelect;
+
+/** Map a trainers-table row to the shared TrainerProfile shape. */
+function mapTrainerRow(t: TrainerRow) {
+  return {
+    id: t.code ?? t.id,
+    name: t.name,
+    email: "",
+    phone: t.phone,
+    password: "",
+    role: t.role,
+    specialties: t.specialties ?? [],
+    services: t.serviceSlugs,
+    exp: t.experienceYears ?? 0,
+    languages: t.languages ?? [],
+    areas: t.areas?.length ? t.areas : t.area ? [t.area] : [],
+    bio: t.bio ?? "",
+    gender: (t.gender as "m" | "f") ?? "m",
+    photo: t.photo ?? undefined,
+    status: "approved" as const,
+    joinedAt: now(),
+    listed: t.listed,
+    clerkUserId: t.clerkUserId ?? null,
+    workingHours: t.workingHours,
+    payoutUpi: t.payoutUpi ?? null,
+    offDuty: t.offDuty,
+    rating: Number(t.rating ?? 0) || undefined,
+    reviews: t.reviewCount ?? 0,
+    commissionPct: Number(t.commissionPct ?? 60),
+    credentials: t.credentials ?? [],
+  };
+}
+
+/** Public (listed) trainers for the Care Team page + booking surfaces. */
+export async function listPublicTrainers() {
+  const rows = await db.select().from(trainersTable).where(eq(trainersTable.listed, true));
+  const [bookingStats, reviewStats] = await Promise.all([
+    db.select({ id: bookingsTable.id, trainerId: bookingsTable.trainerId, status: bookingsTable.status }).from(bookingsTable),
+    db.select({ bookingId: reviewsTable.bookingId, rating: reviewsTable.rating }).from(reviewsTable),
+  ]);
+  const statsFor = trainerStats(bookingStats, reviewStats);
+  return rows
+    .map((t) => {
+      const st = statsFor(t.id);
+      return {
+      id: t.code ?? t.id,
+      code: t.code ?? t.id,
+      name: t.name,
+      gender: (t.gender as "m" | "f") ?? "m",
+      role: t.role,
+      specialties: t.specialties ?? [],
+      services: t.serviceSlugs,
+      serviceSlugs: t.serviceSlugs,
+      exp: t.experienceYears ?? 0,
+      experienceYears: t.experienceYears ?? 0,
+      rating: st.rating ?? Number(t.rating ?? 0),
+      reviews: Math.max(t.reviewCount ?? 0, st.reviews),
+      reviewCount: Math.max(t.reviewCount ?? 0, st.reviews),
+      languages: t.languages ?? [],
+      area: t.area ?? (t.areas?.[0] ?? ""),
+      areas: t.areas?.length ? t.areas : t.area ? [t.area] : [],
+      phone: t.phone,
+      jobsDone: st.jobsDone > 0 ? st.jobsDone : (t.jobsDone ?? 0),
+      offDuty: t.offDuty,
+      color: t.color ?? "#2f7563",
+      bio: t.bio ?? "",
+      photo: t.photo ?? undefined,
+      listed: t.listed,
+      };
+    })
+    .sort((a, b) => b.rating - a.rating || b.jobsDone - a.jobsDone);
+}
+
+/**
+ * Resolve the trainers-table row for a signed-in Clerk user.
+ * Chain: trainers.clerk_user_id → approved application link → application
+ * email match (self-heals the link for post-approval sign-ups).
+ */
+export async function resolveTrainerRowForClerk(clerkUserId: string, email?: string | null) {
+  const [byClerk] = await db.select().from(trainersTable)
+    .where(eq(trainersTable.clerkUserId, clerkUserId)).limit(1);
+  if (byClerk) return byClerk;
+
+  const [appByClerk] = await db.select().from(trainerApplicationsTable)
+    .where(and(eq(trainerApplicationsTable.clerkUserId, clerkUserId), eq(trainerApplicationsTable.status, "approved")))
+    .limit(1);
+  if (appByClerk?.code) {
+    const [row] = await db.select().from(trainersTable)
+      .where(sql`${trainersTable.code} = ${appByClerk.code}`).limit(1);
+    if (row) return row;
+  }
+
+  if (email) {
+    const [appByEmail] = await db.select().from(trainerApplicationsTable)
+      .where(and(eq(trainerApplicationsTable.email, email), eq(trainerApplicationsTable.status, "approved")))
+      .limit(1);
+    if (appByEmail?.code) {
+      const [row] = await db.update(trainersTable)
+        .set({ clerkUserId })
+        .where(sql`${trainersTable.code} = ${appByEmail.code}`)
+        .returning();
+      if (row) return row;
+      const [fresh] = await db.select().from(trainersTable)
+        .where(sql`${trainersTable.code} = ${appByEmail.code}`).limit(1);
+      return fresh ?? null;
+    }
+  }
+  return null;
+}
+
+/** Scoped state bundle for the trainer app: own profile + own bookings only. */
+export async function buildTrainerState(code: string) {
+  const [row] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${code}`).limit(1);
+  if (!row) return null;
+
+  const [allServices, bookingRows, reviewRows] = await Promise.all([
+    db.select().from(servicesTable),
+    db.select().from(bookingsTable)
+      .where(eq(bookingsTable.trainerId, row.id))
+      .orderBy(desc(bookingsTable.createdAt)),
+    db.select().from(reviewsTable),
+  ]);
+  const serviceByUuid = new Map(allServices.map((s) => [s.id, s.slug]));
+  const bookingIds = bookingRows.map((b) => b.id);
+  const timelines = bookingIds.length
+    ? await db.select().from(bookingTimelineTable)
+    : [];
+  const customerIds = [...new Set(bookingRows.map((b) => b.customerId).filter(Boolean))] as string[];
+  const customerRows = customerIds.length
+    ? await db.select().from(customersTable)
+    : [];
+  const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
+
+  // Open confirmed jobs this trainer can claim (privacy: no phone/address until claimed).
+  const claimableRows = await db.select().from(bookingsTable)
+    .where(and(eq(bookingsTable.status, "confirmed"), isNull(bookingsTable.trainerId)))
+    .orderBy(desc(bookingsTable.createdAt)).limit(20);
+  const claimable = claimableRows.map((b) => ({
+    id: b.bookingNo,
+    service: serviceByUuid.get(b.serviceId) ?? b.serviceId,
+    customerId: "",
+    name: b.customerName,
+    phone: "",
+    address: "",
+    area: b.area,
+    mode: b.mode,
+    date: b.date,
+    time: b.time.slice(0, 5),
+    duration: b.durationMin,
+    price: RUB(b.pricePaise),
+    discount: RUB(b.discountPaise ?? 0),
+    coupon: b.couponCode ?? undefined,
+    therapistPref: b.therapistPref,
+    sameDay: b.sameDay,
+    notes: "",
+    painAreas: [] as string[],
+    source: b.source,
+    status: b.status,
+    trainerId: undefined,
+    createdAt: ts(b.createdAt) ?? now(),
+    timeline: [] as { at: number; label: string }[],
+    arrivedAt: undefined,
+    startedAt: undefined,
+    completedAt: undefined,
+    departedAt: undefined,
+    report: undefined,
+    plan: [] as { title: string; detail?: string }[],
+    review: undefined,
+    payment: { status: b.paymentStatus, mode: b.paymentMethod },
+  }));
+  const ownStats = trainerStats(bookingRows, reviewRows)(row.id);
+
+  return {
+    ready: true,
+    activeTrainerId: code,
+    customers: customerRows
+      .filter((c) => customerIds.includes(c.id))
+      .map((c) => ({
+        id: c.code ?? c.id,
+        name: c.name,
+        phone: c.phoneE164,
+        area: c.area ?? "",
+        address: c.address ?? "",
+        notes: c.notes ?? "",
+        joined: ts(c.joinedAt) ?? now(),
+      })),
+    bookings: [...bookingRows.map((b) => {
+      const tl = timelines.filter((t) => t.bookingId === b.id).sort((a, x) => new Date(a.at ?? 0).getTime() - new Date(x.at ?? 0).getTime());
+      const rv = reviewByBooking.get(b.id);
+      return {
+        id: b.bookingNo,
+        service: serviceByUuid.get(b.serviceId) ?? b.serviceId,
+        customerId: b.customerId ?? "",
+        name: b.customerName,
+        phone: b.customerPhone,
+        address: b.address,
+        area: b.area,
+        mode: b.mode,
+        date: b.date,
+        time: b.time.slice(0, 5),
+        duration: b.durationMin,
+        price: RUB(b.pricePaise),
+        discount: RUB(b.discountPaise ?? 0),
+        coupon: b.couponCode ?? undefined,
+        therapistPref: b.therapistPref,
+        sameDay: b.sameDay,
+        notes: b.notes ?? "",
+        painAreas: b.painAreas ?? [],
+        source: b.source,
+        status: b.status,
+        trainerId: code,
+        createdAt: ts(b.createdAt) ?? now(),
+        timeline: tl.map((t) => ({ at: ts(t.at) ?? now(), label: t.label })),
+        arrivedAt: ts(b.arrivedAt),
+        startedAt: ts(b.startedAt),
+        completedAt: ts(b.completedAt),
+        departedAt: ts(b.departedAt),
+        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
+        plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+        review: rv
+          ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
+          : undefined,
+        payment: { status: b.paymentStatus, mode: b.paymentMethod },
+      };
+    }), ...claimable],
+    complaints: [],
+    registrations: [],
+    orders: [],
+    campaigns: [],
+    activity: [],
+    gallery: [],
+    trainers: [{ ...mapTrainerRow(row), rating: ownStats.rating ?? mapTrainerRow(row).rating, reviews: Math.max(mapTrainerRow(row).reviews ?? 0, ownStats.reviews) }],
+    offTrainers: row.offDuty ? [code] : [],
+  };
+}
+
+/** Trainer self-claims an open confirmed job (service must match profile). */
+export async function claimTrainerJob(bookingId: string, code: string) {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) throw new Error("not_found");
+  const [tr] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${code}`).limit(1);
+  if (!tr) throw new Error("trainer_not_found");
+  if (b.status !== "confirmed" || b.trainerId) throw new Error("job_unavailable");
+  const [svc] = await db.select({ slug: servicesTable.slug }).from(servicesTable)
+    .where(eq(servicesTable.id, b.serviceId)).limit(1);
+  const slug = svc?.slug ?? b.serviceId;
+  if (tr.serviceSlugs?.length && !tr.serviceSlugs.includes(slug)) throw new Error("service_mismatch");
+  await assignTrainer(b.bookingNo, code);
+  return true;
+}
+
+/** Mark all of a trainer's completed-but-unpaid jobs as paid out. */
+export async function markTrainerPaid(code: string) {
+  const [tr] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${code}`).limit(1);
+  if (!tr) throw new Error("trainer_not_found");
+  const rows = await db.select().from(bookingsTable)
+    .where(and(eq(bookingsTable.trainerId, tr.id), eq(bookingsTable.status, "departed")));
+  const payable = rows.filter((b) => b.paymentStatus !== "paid");
+  let totalPaise = 0;
+  for (const b of payable) {
+    await updateBooking(b.id, { paymentStatus: "paid" });
+    totalPaise += b.pricePaise - (b.discountPaise ?? 0);
+  }
+  await pushActivity(`Payout marked · ${tr.name} · ${payable.length} jobs · ₹${Math.round(totalPaise / 100)}`, "payment");
+  return { count: payable.length, totalRupees: Math.round(totalPaise / 100) };
 }
 
 /* ---------------------------------- offers ---------------------------------- */

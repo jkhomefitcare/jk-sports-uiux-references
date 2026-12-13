@@ -56,6 +56,13 @@ export const trainers = pgTable("trainers", {
   offDuty: boolean("off_duty").default(false),
   color: text("color"),
   bio: text("bio"),
+  photo: text("photo"),
+  listed: boolean("listed").notNull().default(true),
+  workingHours: text("working_hours").notNull().default("Mon-Sat 07:00-20:00"),
+  areas: text("areas").array().notNull().default([]),
+  payoutUpi: text("payout_upi"),
+  commissionPct: numeric("commission_pct").notNull().default("60"),
+  credentials: text("credentials").array().notNull().default([]),
   // Clerk user ID (text, e.g. "user_…") — identity lives in Clerk, not Supabase Auth.
   clerkUserId: text("clerk_user_id"),
 }, (t) => [
@@ -292,9 +299,20 @@ export const trainerApplications = pgTable("trainer_applications", {
   gender: text("gender"),
   photo: text("photo"),
   clerkUserId: text("clerk_user_id"),
+  refCode: text("ref_code"),
   status: trainerApplicationStatus("status").default("applied"),
   notice: text("notice"),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow(),
+});
+
+export const adminAuditLog = pgTable("admin_audit_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorClerkId: text("actor_clerk_id"),
+  actorEmail: text("actor_email"),
+  action: text("action").notNull(),
+  target: text("target"),
+  detail: text("detail"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const offers = pgTable("offers", {  id: uuid("id").primaryKey().defaultRandom(),

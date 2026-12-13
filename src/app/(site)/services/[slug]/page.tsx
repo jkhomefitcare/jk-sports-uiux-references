@@ -42,7 +42,23 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
   const { slug } = await params;
   const s = SERVICES.find((x) => x.id === slug);
   if (!s) notFound();
-  const team = TRAINERS.filter((t) => t.services.includes(s.id)).slice(0, 4);
+  // Real DB profiles first; static demo list only as fallback.
+  let team: typeof TRAINERS = TRAINERS.filter((t) => t.services.includes(s.id)).slice(0, 4);
+  try {
+    const { listPublicTrainers } = await import("@/db/repo");
+    const rows = await listPublicTrainers();
+    const dbTeam = rows
+      .filter((t) => t.services.includes(s.id))
+      .slice(0, 4)
+      .map((t) => ({
+        id: t.id, name: t.name, gender: t.gender, role: t.role,
+        specialties: t.specialties, services: t.services, exp: t.exp,
+        rating: t.rating, reviews: t.reviews, languages: t.languages,
+        area: t.area, phone: t.phone, jobsDone: t.jobsDone,
+        color: t.color, bio: t.bio, photo: t.photo,
+      }));
+    if (dbTeam.length) team = dbTeam as typeof team;
+  } catch { /* keep static fallback */ }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
@@ -111,7 +127,12 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {team.map((t) => (
               <div key={t.id} className="card flex items-center gap-4 p-4">
-                <Avatar name={t.name} color={t.color} size={52} />
+                {t.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={t.photo} alt={t.name} className="h-[52px] w-[52px] shrink-0 rounded-full border-2 border-primary-fixed object-cover" />
+                ) : (
+                  <Avatar name={t.name} color={t.color} size={52} />
+                )}
                 <div className="min-w-0">
                   <p className="font-semibold">{t.name}</p>
                   <p className="text-xs text-sage-600">{t.role} · {t.exp} yrs</p>

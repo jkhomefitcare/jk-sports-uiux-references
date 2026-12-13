@@ -56,6 +56,12 @@ export interface Trainer {
   offDuty: boolean;
   color: string;
   bio: string;
+  photo?: string;
+  areas?: string[];
+  listed?: boolean;
+  // Aliases present on public/DB trainer payloads
+  services?: string[];
+  exp?: number;
 }
 
 export type TrainerAvailability = "available" | "on_job" | "off";

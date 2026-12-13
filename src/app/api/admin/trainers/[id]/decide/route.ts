@@ -5,9 +5,9 @@ import {
   trainerApplications as trainerApplicationsTable,
   trainers as trainersTable,
 } from "@/db/schema";
-import { decideTrainerApplication } from "@/db/repo";
+import { decideTrainerApplication, logAdminAction } from "@/db/repo";
 import { err, ok, readJson, unpackError } from "@/lib/api-server";
-import { getCurrentUserRole } from "@/lib/auth-server";
+import { getCurrentUser, getCurrentUserRole } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +70,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
     }
 
+    const me = await getCurrentUser().catch(() => null);
+    await logAdminAction({
+      actorClerkId: me?.id ?? null,
+      actorEmail: me?.email ?? null,
+      action: `trainer.application.${status}`,
+      target: id,
+      detail: typeof notice === "string" ? notice : null,
+    });
     return ok({ ok: true, status });
   } catch (e) {
     return unpackError(e);

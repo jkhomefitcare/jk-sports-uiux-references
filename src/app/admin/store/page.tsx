@@ -17,6 +17,7 @@ const ORDER_TONE: Record<Order["status"], string> = {
 };
 
 const EMPTY_FORM = { name: "", category: "Fitness", price: "", mrp: "", emoji: "🛍️", stock: "0", blurb: "" };
+const PREBUILT_CATEGORIES = ["Fitness", "Strength", "Recovery", "Sports", "Rehab"];
 
 export default function AdminStore() {
   const s = useAdminData();
@@ -29,6 +30,16 @@ export default function AdminStore() {
   const [editFile, setEditFile] = useState<File | null>(null);
   const [editBusy, setEditBusy] = useState(false);
   const editFileRef = useRef<HTMLInputElement>(null);
+  const [addFile, setAddFile] = useState<File | null>(null);
+  const addFileRef = useRef<HTMLInputElement>(null);
+  const [editRemoveImage, setEditRemoveImage] = useState(false);
+
+  // Prebuilt categories + any custom categories already used by products.
+  // Typing a new name in the category field creates a new category (free text).
+  const categoryOptions = Array.from(new Set([
+    ...PREBUILT_CATEGORIES,
+    ...(products ?? []).map((p) => p.category).filter(Boolean),
+  ]));
 
   const load = useCallback(() => {
     listAdminProducts()
@@ -65,21 +76,24 @@ export default function AdminStore() {
     if (!form.name.trim() || !form.price.trim()) return toast("Name and price are required");
     setBusy(true);
     try {
+      const imageUrl = addFile ? await uploadToStorage(addFile, "products") : undefined;
       await createProduct({
         name: form.name.trim(),
-        category: form.category,
+        category: form.category.trim() || "Fitness",
         pricePaise: Math.round(parseFloat(form.price) * 100),
         mrpPaise: Math.round(parseFloat(form.mrp || form.price) * 100),
         emoji: form.emoji || "🛍️",
+        imageUrl,
         stock: Math.max(0, parseInt(form.stock) || 0),
         blurb: form.blurb.trim() || undefined,
       });
       toast("Product added");
       setOpen(false);
       setForm(EMPTY_FORM);
+      setAddFile(null);
       load();
-    } catch {
-      toast("Save failed — try again");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Save failed — try again");
     } finally {
       setBusy(false);
     }
@@ -97,6 +111,7 @@ export default function AdminStore() {
       blurb: p.blurb ?? "",
     });
     setEditFile(null);
+    setEditRemoveImage(false);
   };
 
   const saveEdit = async () => {
@@ -104,13 +119,13 @@ export default function AdminStore() {
     if (!editForm.name.trim() || !editForm.price.trim()) return toast("Name and price are required");
     setEditBusy(true);
     try {
-      let imageUrl: string | null = edit.imageUrl ?? null;
+      let imageUrl: string | null = editRemoveImage ? null : (edit.imageUrl ?? null);
       if (editFile) {
         imageUrl = await uploadToStorage(editFile, "products");
       }
       await updateProduct(edit.id, {
         name: editForm.name.trim(),
-        category: editForm.category,
+        category: editForm.category.trim() || "Fitness",
         pricePaise: Math.round(parseFloat(editForm.price) * 100),
         mrpPaise: Math.round(parseFloat(editForm.mrp || editForm.price) * 100),
         emoji: editForm.emoji || "🛍️",
@@ -201,6 +216,10 @@ export default function AdminStore() {
         </div>
       </div>
 
+      <datalist id="product-categories">
+        {categoryOptions.map((c) => <option key={c} value={c} />)}
+      </datalist>
+
       {open && (
         <div className="fixed inset-0 z-[70]">
           <div className="absolute inset-0 bg-on-surface/45 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
@@ -210,9 +229,26 @@ export default function AdminStore() {
               <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setOpen(false)} aria-label="Close"><span className="material-symbols-outlined">close</span></button>
             </div>
             <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                {addFile ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={URL.createObjectURL(addFile)} alt="" className="h-16 w-16 rounded-xl border border-outline-variant object-cover" />
+                ) : (
+                  <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-surface-container text-3xl">{form.emoji || "🛍️"}</span>
+                )}
+                <div>
+                  <input ref={addFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setAddFile(f); }} />
+                  <button className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => addFileRef.current?.click()}>
+                    <span className="material-symbols-outlined mr-1 align-middle text-[16px]">add_a_photo</span>
+                    {addFile ? "Change image" : "Upload image"}
+                  </button>
+                  {addFile && <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{addFile.name}</p>}
+                  <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Photo shown on the store page; emoji is the fallback.</p>
+                </div>
+              </div>
               <div><label className={label} htmlFor="pd-name">Name *</label><input id="pd-name" className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Premium Yoga Mat 6mm" /></div>
               <div className="grid grid-cols-2 gap-4">
-                <div><label className={label} htmlFor="pd-cat">Category</label><select id="pd-cat" className={input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Fitness</option><option>Strength</option><option>Recovery</option><option>Sports</option><option>Rehab</option></select></div>
+                <div><label className={label} htmlFor="pd-cat">Category</label><input id="pd-cat" className={input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} list="product-categories" placeholder="e.g. Fitness" /><p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Pick existing or type a new name to create a category.</p></div>
                 <div><label className={label} htmlFor="pd-emoji">Emoji</label><input id="pd-emoji" className={input} value={form.emoji} onChange={(e) => setForm({ ...form, emoji: e.target.value })} maxLength={8} /></div>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -245,7 +281,7 @@ export default function AdminStore() {
                 {editFile ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={URL.createObjectURL(editFile)} alt="" className="h-16 w-16 rounded-xl border border-outline-variant object-cover" />
-                ) : edit.imageUrl ? (
+                ) : !editRemoveImage && edit.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={edit.imageUrl} alt="" className="h-16 w-16 rounded-xl border border-outline-variant object-cover" />
                 ) : (
@@ -258,11 +294,17 @@ export default function AdminStore() {
                     {editFile ? "Change image" : edit.imageUrl ? "Replace image" : "Upload image"}
                   </button>
                   {editFile && <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{editFile.name}</p>}
+                  {(editFile || (!editRemoveImage && edit.imageUrl)) && (
+                    <button className="mt-2 rounded-lg border border-error/40 px-3 py-1.5 font-label-sm text-label-sm text-error transition-colors hover:bg-error-container/40" onClick={() => { setEditFile(null); setEditRemoveImage(true); }}>
+                      Remove image
+                    </button>
+                  )}
+                  {editRemoveImage && !editFile && <p className="mt-1 font-body-sm text-body-sm text-error">Image will be removed on save.</p>}
                 </div>
               </div>
               <div><label className={label} htmlFor="pe-name">Name *</label><input id="pe-name" className={input} value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
               <div className="grid grid-cols-2 gap-4">
-                <div><label className={label} htmlFor="pe-cat">Category</label><select id="pe-cat" className={input} value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}><option>Fitness</option><option>Strength</option><option>Recovery</option><option>Sports</option><option>Rehab</option></select></div>
+                <div><label className={label} htmlFor="pe-cat">Category</label><input id="pe-cat" className={input} value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value })} list="product-categories" placeholder="e.g. Fitness" /><p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Pick existing or type a new name to create a category.</p></div>
                 <div><label className={label} htmlFor="pe-emoji">Emoji</label><input id="pe-emoji" className={input} value={editForm.emoji} onChange={(e) => setEditForm({ ...editForm, emoji: e.target.value })} maxLength={8} /></div>
               </div>
               <div className="grid grid-cols-2 gap-4">

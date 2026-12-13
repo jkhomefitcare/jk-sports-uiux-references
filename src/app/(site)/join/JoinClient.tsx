@@ -20,6 +20,7 @@ const SPECIALTIES = ["Sports rehab", "Back pain", "Post-op care", "Mobility", "D
 
 export function JoinClient() {
   const { user: clerkUser } = useUser();
+  const refCode = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("ref") ?? undefined : undefined;
   const signedInEmail = clerkUser?.primaryEmailAddress?.emailAddress ?? null;
   const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -88,10 +89,13 @@ export function JoinClient() {
         bio: bio.trim(),
         gender,
         photo: photoUrl ?? undefined,
+        refCode,
       });
       setDone(true);
-    } catch {
-      toast("Could not submit your application — please try again.");
+    } catch (e) {
+      // Surface the server's own message (validation / rate limit / login
+      // required) instead of hiding every failure behind one generic toast.
+      toast(e instanceof Error && e.message ? e.message : "Could not submit your application — please try again.");
     } finally {
       setBusy(false);
     }

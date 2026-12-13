@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin";
 import { Avatar, Drawer, Stars, toast } from "@/components/ui";
-import { decideTrainer, toggleTrainerOff, updateTrainerProfile, useAdminData } from "@/lib/api";
-import { AREAS, TRAINERS } from "@/lib/data";
+import { decideTrainer, markTrainerPaid, setTrainerAccess, toggleTrainerOff, updateTrainerProfile, useAdminData } from "@/lib/api";
+import { AREAS } from "@/lib/data";
+import { uploadToStorage } from "@/lib/supabase";
 import { trainerStatus } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn, whatsappLink } from "@/lib/utils";
 
 const ROLES = [
   { key: "physiotherapy", label: "Physiotherapist", services: ["physiotherapy", "rehab-program", "hospital-care"] },
@@ -34,27 +35,50 @@ export default function TrainersPage() {
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectNotice, setRejectNotice] = useState("");
   const [editDraft, setEditDraft] = useState<{
+    name: string; phone: string; photo?: string; listed: boolean;
     role: string; specialties: string[]; services: string[]; exp: number;
-    languages: string[]; areas: string[]; bio: string;
+    languages: string[]; areas: string[]; bio: string; commissionPct: number;
   } | null>(null);
+  const [accessBusy, setAccessBusy] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const applied = s.trainers.filter((t) => t.status === "applied");
   const onboarded = s.trainers.filter((t) => t.status === "approved");
 
   const rows = useMemo(() => {
-    const base = TRAINERS.map((t) => ({ id: t.id, name: t.name, role: t.role, area: t.area, services: t.services, specialties: t.specialties, photo: t.photo, color: t.color, exp: t.exp, rating: t.rating, reviews: t.reviews, bio: t.bio, source: "static" as const }));
-    const extra = onboarded.map((t) => ({ id: t.id, name: t.name, role: t.role, area: t.areas[0] ?? "Rourkela", services: t.services, specialties: t.specialties, photo: t.photo, color: "#2f7563", exp: t.exp, rating: 4.8, reviews: 0, bio: t.bio, languages: t.languages, areas: t.areas, source: "onboarded" as const }));
-    const all = [...base, ...extra];
+    // DB-backed directory only (applications approved + seeded trainer rows).
+    // Demo-mode: s.trainers comes from the demo store, so this still works there.
+    const all = onboarded.map((t) => ({
+      id: t.id, name: t.name, role: t.role, area: t.areas[0] ?? "Rourkela",
+      services: t.services, specialties: t.specialties, photo: t.photo, color: "#2f7563",
+      exp: t.exp, rating: t.rating ?? 0, reviews: t.reviews ?? 0, bio: t.bio, languages: t.languages, areas: t.areas,
+      phone: t.phone, listed: t.listed ?? true, clerkUserId: t.clerkUserId ?? null, commissionPct: t.commissionPct ?? 60,
+      source: "onboarded" as const,
+    }));
     const c = CATS.find((x) => x.key === cat)!;
     return all.filter((t) => c.match(t.services) && `${t.name} ${t.role} ${t.area}`.toLowerCase().includes(q.toLowerCase()));
   }, [cat, q, onboarded]);
 
-  const activeToday = TRAINERS.filter((t) => trainerStatus(s, t.id) !== "off").length + onboarded.length;
-  const avgRating = ((TRAINERS.reduce((a, t) => a + t.rating, 0) + onboarded.reduce((a) => a + 4.8, 0)) / (TRAINERS.length + onboarded.length)).toFixed(1);
-  const sectors = new Set([...TRAINERS.map((t) => t.area), ...onboarded.map((t) => t.areas[0])].filter(Boolean)).size;
+  const activeToday = onboarded.filter((t) => trainerStatus(s, t.id) !== "off").length;
+  const rated = onboarded.filter((t) => (t as { rating?: number }).rating);
+  const avgRating = rated.length
+    ? (rated.reduce((a, t) => a + Number((t as { rating?: number }).rating ?? 0), 0) / rated.length).toFixed(1)
+    : "—";
+  const sectors = new Set(onboarded.flatMap((t) => t.areas ?? [])).size;
 
-  const sel = [...TRAINERS, ...onboarded.map((t) => ({ id: t.id, name: t.name, role: t.role, rating: 4.8, reviews: 0, area: t.areas[0] ?? "Rourkela", specialties: t.specialties, bio: t.bio, color: "#2f7563", photo: t.photo }))].find((t) => t.id === profile);
+  const sel = onboarded.find((t) => t.id === profile);
+
+  const runAccess = async (id: string, action: Parameters<typeof setTrainerAccess>[1], label: string) => {
+    setAccessBusy(true);
+    try {
+      await setTrainerAccess(id, action);
+      toast(label);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Access change failed");
+    } finally {
+      setAccessBusy(false);
+    }
+  };
   const selLoad = sel ? s.bookings.filter((b) => b.trainerId === sel.id && ["assigned", "arrived", "in_service", "completed"].includes(b.status)).length : 0;
 
   const pill = (active: boolean) =>
@@ -106,9 +130,11 @@ export default function TrainersPage() {
                     <span key={sp} className="rounded-full bg-surface-container px-2.5 py-0.5 font-label-sm text-label-sm text-on-surface-variant">{sp}</span>
                   ))}
                   <span className="rounded-full bg-surface-container px-2.5 py-0.5 font-label-sm text-label-sm text-on-surface-variant">{t.areas[0]}</span>
+                  {t.refCode && <span className="rounded-full bg-secondary-fixed px-2.5 py-0.5 font-label-sm text-label-sm text-on-secondary-fixed-variant">referred by {t.refCode}</span>}
                 </div>
                 <p className="mt-3 line-clamp-2 font-body-sm text-body-sm text-on-surface-variant">{t.bio}</p>
                 <div className="mt-4 flex gap-2 border-t border-outline-variant/60 pt-4">
+                  <a className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" target="_blank" rel="noreferrer" href={whatsappLink(t.phone, `Hi ${t.name.split(" ")[0]}, we received your trainer application at JK Home Fitcare and are reviewing it. Our owner will confirm here shortly. — JK Home Fitcare`)}>WhatsApp</a>
                   <button className="flex-1 rounded-lg bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" onClick={() => { decideTrainer(t.id, "approved"); toast(`${t.name} approved — can sign in now`); }}>
                     Approve
                   </button>
@@ -154,7 +180,7 @@ export default function TrainersPage() {
 
       <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="flex items-start justify-between rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
-          <div><p className="font-label-lg text-label-lg text-on-surface-variant">Total Specialists</p><p className="mt-2 font-price-tabular text-price-tabular text-on-surface tabular-nums">{TRAINERS.length + onboarded.length}</p><p className="mt-1 font-body-sm text-body-sm text-primary">Full-time, visiting &amp; onboarded</p></div>
+          <div><p className="font-label-lg text-label-lg text-on-surface-variant">Total Specialists</p><p className="mt-2 font-price-tabular text-price-tabular text-on-surface tabular-nums">{onboarded.length}</p><p className="mt-1 font-body-sm text-body-sm text-primary">Full-time, visiting &amp; onboarded</p></div>
           <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-fixed text-on-primary-fixed"><span className="material-symbols-outlined">clinical_notes</span></div>
         </div>
         <div className="flex items-start justify-between rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
@@ -174,7 +200,7 @@ export default function TrainersPage() {
       <section className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
         <div className="flex items-center justify-between border-b border-outline-variant px-6 py-4">
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Specialist Directory</h2>
-          <span className="font-label-sm text-label-sm text-on-surface-variant">Showing {rows.length} of {TRAINERS.length + s.trainers.filter((x) => x.status === "approved").length} specialists</span>
+          <span className="font-label-sm text-label-sm text-on-surface-variant">Showing {rows.length} of {onboarded.length} specialists</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
@@ -228,15 +254,14 @@ export default function TrainersPage() {
                     <td className="px-6 py-4 text-right">
                       <div className="inline-flex items-center gap-2">
                         <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => setProfile(t.id)}>View Profile</button>
-                        {t.source === "onboarded" && (
-                          <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => {
-                            setEditId(t.id);
-                            setEditDraft({
-                              role: t.role, specialties: t.specialties, services: t.services, exp: t.exp,
-                              languages: t.languages, areas: t.areas, bio: t.bio,
-                            });
-                          }}>Edit</button>
-                        )}
+                        <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => {
+                          setEditId(t.id);
+                          setEditDraft({
+                            name: t.name, phone: t.phone ?? "", photo: t.photo, listed: t.listed ?? true,
+                            role: t.role, specialties: t.specialties, services: t.services, exp: t.exp,
+                            languages: t.languages, areas: t.areas, bio: t.bio, commissionPct: t.commissionPct ?? 60,
+                          });
+                        }}>Edit</button>
                         <button className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" onClick={() => { toggleTrainerOff(t.id); toast(`${t.name} marked ${st === "off" ? "available" : "off duty"}`); }}>{st === "off" ? "Set available" : "Set off duty"}</button>
                       </div>
                     </td>
@@ -257,11 +282,11 @@ export default function TrainersPage() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={sel.photo} alt="" className="h-14 w-14 shrink-0 rounded-full border-2 border-primary-fixed object-cover" />
               ) : (
-                <Avatar name={sel.name} color={sel.color} size={56} />
+                <Avatar name={sel.name} color="#2f7563" size={56} />
               )}
               <div>
                 <p className="font-headline-sm text-headline-sm text-on-surface">{sel.role}</p>
-                <div className="mt-1 flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface"><Stars value={sel.rating} size={12} /> {sel.rating} <span className="text-on-surface-variant">({sel.reviews} reviews)</span></div>
+                <div className="mt-1 flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface"><Stars value={sel.rating ?? 0} size={12} /> {sel.rating ?? "New"} <span className="text-on-surface-variant">({sel.reviews ?? 0} reviews)</span></div>
               </div>
             </div>
             <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4">
@@ -270,7 +295,7 @@ export default function TrainersPage() {
             </div>
             <div>
               <p className="font-label-sm text-label-sm text-on-surface-variant">Assigned Sector</p>
-              <p className="mt-1 font-body-md text-body-md text-on-surface">{sel.area}</p>
+              <p className="mt-1 font-body-md text-body-md text-on-surface">{sel.areas?.[0] ?? "Rourkela"}</p>
             </div>
             <div>
               <p className="font-label-sm text-label-sm text-on-surface-variant">Specialties</p>
@@ -279,6 +304,53 @@ export default function TrainersPage() {
             <div>
               <p className="font-label-sm text-label-sm text-on-surface-variant">About</p>
               <p className="mt-1 font-body-md text-body-md text-on-surface">{sel.bio}</p>
+            </div>
+            <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4">
+              <p className="font-label-sm text-label-sm text-on-surface-variant">Panel access &amp; visibility</p>
+              <p className="mt-2 font-body-sm text-body-sm text-on-surface">
+                Website listing: <strong>{sel.listed === false ? "Hidden" : "Visible"}</strong>
+                {" · "}Login linked: <strong>{sel.clerkUserId ? "Yes" : "No"}</strong>
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-sm text-label-sm disabled:opacity-45"
+                  disabled={accessBusy}
+                  onClick={async () => {
+                    try { await updateTrainerProfile(sel.id, { listed: sel.listed === false }); toast(sel.listed === false ? "Profile now visible on website" : "Profile hidden from website"); }
+                    catch (e) { toast(e instanceof Error ? e.message : "Update failed"); }
+                  }}
+                >
+                  {sel.listed === false ? "Show on website" : "Hide from website"}
+                </button>
+                <a className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-sm text-label-sm" target="_blank" rel="noreferrer" href={whatsappLink(sel.phone, `Hi ${sel.name.split(" ")[0]}, this is JK Home Fitcare. Please open your Trainer App for your next assignment. — JK Home Fitcare`)}>WhatsApp trainer</a>
+                <button
+                  className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary disabled:opacity-45"
+                  disabled={accessBusy}
+                  onClick={async () => {
+                    setAccessBusy(true);
+                    try {
+                      const r = await markTrainerPaid(sel.id);
+                      toast(r.count ? `Paid out ${r.count} jobs · ₹${r.totalRupees} marked paid` : "No unpaid completed jobs");
+                    } catch (e) {
+                      toast(e instanceof Error ? e.message : "Payout failed");
+                    } finally { setAccessBusy(false); }
+                  }}
+                >
+                  Mark earnings paid
+                </button>
+                {sel.clerkUserId ? (
+                  <>
+                    <button className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-sm text-label-sm disabled:opacity-45" disabled={accessBusy} onClick={() => void runAccess(sel.id, "trainer-on", `${sel.name} can now use the trainer app`)}>Trainer app: On</button>
+                    <button className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-sm text-label-sm disabled:opacity-45" disabled={accessBusy} onClick={() => void runAccess(sel.id, "trainer-off", `${sel.name}'s trainer app access revoked`)}>Trainer app: Off</button>
+                    <button className="rounded-lg border border-error/40 px-3 py-1.5 font-label-sm text-label-sm text-error disabled:opacity-45" disabled={accessBusy} onClick={() => { if (window.confirm(`Suspend ${sel.name}'s login completely? They will not be able to sign in at all.`)) void runAccess(sel.id, "suspend", `${sel.name}'s login suspended`); }}>Suspend login</button>
+                    <button className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-sm text-label-sm disabled:opacity-45" disabled={accessBusy} onClick={() => void runAccess(sel.id, "unsuspend", `${sel.name}'s login restored`)}>Unsuspend</button>
+                    <button className="rounded-lg border border-tertiary/50 px-3 py-1.5 font-label-sm text-label-sm text-tertiary disabled:opacity-45" disabled={accessBusy} onClick={() => { if (window.confirm(`Grant ${sel.name} full ADMIN panel access? This is powerful — only do this for trusted people.`)) void runAccess(sel.id, "admin-grant", `${sel.name} now has admin panel access`); }}>Grant admin panel</button>
+                    <button className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-sm text-label-sm disabled:opacity-45" disabled={accessBusy} onClick={() => void runAccess(sel.id, "admin-revoke", `${sel.name}'s admin access revoked`)}>Revoke admin</button>
+                  </>
+                ) : (
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">No login linked yet — trainer access buttons unlock after they sign up with their application email (linking is automatic).</p>
+                )}
+              </div>
             </div>
             <div className="flex gap-2 border-t border-outline-variant pt-5">
               <Link href={`/trainer?as=${sel.id}`} className="flex-1 rounded-lg bg-primary-container py-2.5 text-center font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">Open in Trainer App</Link>
@@ -291,6 +363,50 @@ export default function TrainersPage() {
       <Drawer open={!!editId} onClose={() => setEditId(null)} title="Edit trainer profile" width="max-w-lg">
         {editDraft && (
           <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="edit-name">Full name</label>
+                <input id="edit-name" className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container" value={editDraft.name} onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })} />
+              </div>
+              <div>
+                <label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="edit-phone">Phone</label>
+                <input id="edit-phone" className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container" value={editDraft.phone} onChange={(e) => setEditDraft({ ...editDraft, phone: e.target.value })} />
+              </div>
+            </div>
+            <div>
+              <p className="mb-1.5 font-label-lg text-label-lg text-on-surface">Profile photo</p>
+              <div className="flex items-center gap-3">
+                {editDraft.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={editDraft.photo} alt="" className="h-14 w-14 rounded-full border-2 border-primary-fixed object-cover" />
+                ) : (
+                  <Avatar name={editDraft.name || "?"} color="#2f7563" size={56} />
+                )}
+                <label className="cursor-pointer rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm hover:bg-surface-container-low">
+                  Upload photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        const url = await uploadToStorage(f, "trainers");
+                        setEditDraft({ ...editDraft, photo: url });
+                        toast("Photo uploaded — remember to Save");
+                      } catch (err) {
+                        toast(err instanceof Error ? err.message : "Upload failed");
+                      }
+                    }}
+                  />
+                </label>
+                <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface">
+                  <input type="checkbox" checked={editDraft.listed} onChange={(e) => setEditDraft({ ...editDraft, listed: e.target.checked })} />
+                  Listed on website
+                </label>
+              </div>
+            </div>
             <div>
               <p className="mb-1.5 font-label-lg text-label-lg text-on-surface">Role</p>
               <div className="flex flex-wrap gap-2">
@@ -328,6 +444,11 @@ export default function TrainersPage() {
               </div>
             </div>
             <div>
+              <label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="edit-commission">Commission share (%)</label>
+              <input id="edit-commission" type="number" min={0} max={100} className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container" value={editDraft.commissionPct} onChange={(e) => setEditDraft({ ...editDraft, commissionPct: Number(e.target.value) })} />
+              <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Trainer earns this % of each completed job’s billed amount.</p>
+            </div>
+            <div>
               <p className="mb-1.5 font-label-lg text-label-lg text-on-surface">Service areas</p>
               <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
                 {AREAS.map((a) => (
@@ -344,10 +465,15 @@ export default function TrainersPage() {
             <div className="flex gap-2 border-t border-outline-variant pt-5">
               <button className="flex-1 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary disabled:opacity-45" disabled={saving} onClick={async () => {
                 setSaving(true);
-                await updateTrainerProfile(editId!, editDraft);
-                setSaving(false);
-                setEditId(null);
-                toast("Trainer profile updated");
+                try {
+                  await updateTrainerProfile(editId!, editDraft);
+                  setEditId(null);
+                  toast("Trainer profile updated");
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : "Save failed");
+                } finally {
+                  setSaving(false);
+                }
               }}>
                 Save changes
               </button>

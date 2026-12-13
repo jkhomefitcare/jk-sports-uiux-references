@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dataMode } from "./mode";
-import { getAdminState } from "./operations";
+import { getAdminState, getTrainerState } from "./operations";
 import type { AdminState } from "./operations";
 import { getSession } from "@/lib/auth";
 import { getTrainer, useDemo } from "@/lib/store";
@@ -91,21 +91,30 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[] = []): UseA
  * Demo mode: the prototype store (cross-tab sync, seeded data).
  * HTTP mode: fetches /api/admin/state and exposes the same bundle shape.
  */
-export function useAdminData(): AdminState & { ready: boolean; refresh?: () => Promise<void> } {
+export function useAdminData(): AdminState & { ready: boolean; refresh?: () => Promise<void>; error: Error | null } {
   // Hooks must be called unconditionally (same order every render) — mount
   // both the demo subscription and the HTTP hook, then pick per mode.
   const demo = useDemo();
-  const http = useApi<AdminState>(() => getAdminState(), []);
+  // Owner → admin bundle. Trainer → admin bundle 403s, fall back to the
+  // scoped trainer bundle (identity resolved server-side from the session).
+  const http = useApi<AdminState>(async () => {
+    try {
+      return await getAdminState();
+    } catch (e) {
+      if ((e as { status?: number })?.status === 403) return getTrainerState();
+      throw e;
+    }
+  }, []);
 
   if (dataMode() === "demo") {
     // When a trainer is signed in, the trainer app should follow that
     // trainer (including onboarded trainers) rather than the store default.
     const session = typeof window !== "undefined" ? getSession() : null;
     if (session?.role === "trainer" && session.trainerId && getTrainer(session.trainerId)) {
-      return { ...demo, activeTrainerId: session.trainerId };
+      return { ...demo, activeTrainerId: session.trainerId, error: null };
     }
-    return demo;
+    return { ...demo, error: null };
   }
 
-  return { ...(http.data ?? { ready: false, activeTrainerId: "", customers: [], bookings: [], complaints: [], registrations: [], orders: [], campaigns: [], activity: [], offTrainers: [], gallery: [], trainers: [], likes: [] }), refresh: http.refresh };
+  return { ...(http.data ?? { ready: false, activeTrainerId: "", customers: [], bookings: [], complaints: [], registrations: [], orders: [], campaigns: [], activity: [], offTrainers: [], gallery: [], trainers: [], likes: [] }), refresh: http.refresh, error: http.error };
 }

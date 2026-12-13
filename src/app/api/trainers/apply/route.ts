@@ -33,6 +33,7 @@ export async function POST(request: Request) {
       languages: (b.languages as string[]) ?? [],
       areas: (b.areas as string[]) ?? [],
       bio: String(b.bio),
+      refCode: typeof b.refCode === "string" ? b.refCode.slice(0, 32) : undefined,
       gender: b.gender === "f" ? "f" : "m",
       // Only accept public storage URLs or data URLs for the photo (never raw paths).
       photo:
@@ -42,13 +43,21 @@ export async function POST(request: Request) {
           ? b.photo
           : undefined,
     });
-    // Link the Clerk user ID to the application (only when signed in)
+    // Link the Clerk user ID to the application (only when signed in).
+    // Best-effort: a linking failure must not fail an otherwise-created
+    // application (the owner can still review the unlinked row).
     if (!app.code) return err("internal_error", "Failed to create application", 500);
-    const user = await getCurrentUser();
-    if (user) {
-      await updateTrainerApplication(app.code, { clerkUserId: user.id });
+    let linked = false;
+    try {
+      const user = await getCurrentUser();
+      if (user) {
+        await updateTrainerApplication(app.code, { clerkUserId: user.id });
+        linked = true;
+      }
+    } catch (e) {
+      console.error("[trainers/apply] Clerk link failed", e);
     }
-    return ok({ id: app.code, status: app.status, linked: Boolean(user) }, 201);
+    return ok({ id: app.code, status: app.status, linked }, 201);
   } catch (e) {
     return unpackError(e);
   }

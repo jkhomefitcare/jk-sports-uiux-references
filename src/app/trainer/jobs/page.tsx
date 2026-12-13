@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { assignTrainer, useAdminData } from "@/lib/api";
+import { assignTrainer, claimJob, dataMode, useAdminData } from "@/lib/api";
 import { serviceOf } from "@/lib/store";
 import { cn, fmtDate, fmtSlot, inr } from "@/lib/utils";
+import { useTrainerLang } from "../lang";
 
 type Filter = "all" | "assigned" | "available" | "completed";
 
@@ -14,13 +15,14 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export default function TrainerJobs() {
+  const { t } = useTrainerLang();
   const s = useAdminData();
   const [filter, setFilter] = useState<Filter>("all");
   const [toast, setToast] = useState<string | null>(null);
 
   const mine = s.bookings.filter((b) => b.trainerId === s.activeTrainerId);
   const claimable = s.bookings.filter(
-    (b) => b.status === "confirmed" && serviceOf(b.service).id && b.trainerId === null
+    (b) => b.status === "confirmed" && serviceOf(b.service).id && !b.trainerId
   );
   const assigned = mine.filter((b) => b.status === "assigned");
   const completed = mine.filter((b) => b.status === "departed" || b.status === "completed");
@@ -34,12 +36,13 @@ export default function TrainerJobs() {
 
   const accept = async (b: (typeof s.bookings)[number]) => {
     try {
-      await assignTrainer(b.id, s.activeTrainerId);
+      if (dataMode() === "demo") await assignTrainer(b.id, s.activeTrainerId);
+      else await claimJob(b.id, s.activeTrainerId);
       setToast("Job accepted and moved to Assigned");
       setTimeout(() => setToast(null), 2400);
-    } catch {
-      setToast("Could not accept job right now");
-      setTimeout(() => setToast(null), 2400);
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "Could not accept job right now");
+      setTimeout(() => setToast(null), 3000);
     }
   };
 
@@ -52,7 +55,7 @@ export default function TrainerJobs() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="font-label-sm text-label-sm uppercase tracking-wider text-primary">JK Home Fitcare</p>
-            <h1 className="mt-0.5 font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Jobs</h1>
+            <h1 className="mt-0.5 font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{t("jobs")}</h1>
           </div>
           <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-2">
             <span className="h-2 w-2 rounded-full bg-primary-container" />
@@ -62,9 +65,9 @@ export default function TrainerJobs() {
         <div aria-label="Job filters" className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 pt-4" role="tablist">
           {([
             ["all", `All (${count("all")})`],
-            ["assigned", "Assigned"],
-            ["available", "Available to Claim"],
-            ["completed", "Completed"],
+            ["assigned", t("assigned")],
+            ["available", t("availableToClaim")],
+            ["completed", t("completed")],
           ] as [Filter, string][]).map(([f, label]) => (
             <button
               key={f}
@@ -83,13 +86,14 @@ export default function TrainerJobs() {
         {visible.length === 0 && (
           <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
             <span className="material-symbols-outlined text-[40px] text-surface-variant">work_off</span>
-            <p className="mt-2 font-headline-sm text-headline-sm text-on-surface">No jobs here</p>
-            <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Try another filter.</p>
+            <p className="mt-2 font-headline-sm text-headline-sm text-on-surface">{t("noJobsHere")}</p>
+            <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{t("tryAnother")}</p>
           </div>
         )}
         {visible.map(({ key, status, b }) => {
           const sv = serviceOf(b.service);
-          const payout = Math.round((b.price - b.discount) * 0.6);
+          const myProf = s.trainers.find((x) => x.id === s.activeTrainerId) as { commissionPct?: number } | undefined;
+          const payout = Math.round((b.price - b.discount) * ((myProf?.commissionPct ?? 60) / 100));
           return (
             <article key={key} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-[0_8px_24px_rgba(25,53,47,0.04)]">
               <div className="flex items-start justify-between gap-3">
@@ -97,7 +101,7 @@ export default function TrainerJobs() {
                   <div className="flex items-center gap-2">
                     <span className="font-label-sm text-label-sm tabular-nums text-on-surface-variant">{b.id}</span>
                     <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 font-label-sm text-label-sm", status === "available" ? "bg-tertiary-fixed text-on-tertiary-fixed-variant" : STATUS_BADGE[status])}>
-                      {status === "available" ? "Available to Claim" : status === "assigned" ? "Assigned" : "Completed"}
+                      {status === "available" ? t("availableToClaim") : status === "assigned" ? t("assigned") : t("completed")}
                     </span>
                   </div>
                   <h2 className="mt-1.5 font-headline-sm text-headline-sm text-on-surface">{sv.name}</h2>
@@ -126,7 +130,7 @@ export default function TrainerJobs() {
                   <>
                     <button onClick={() => accept(b)} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary active:scale-[0.98]">
                       <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                      Accept Job
+                      {t("acceptJob")}
                     </button>
                     <Link href={`/trainer/job/${b.id}`} className="inline-flex items-center justify-center rounded-lg border border-outline-variant bg-transparent px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors duration-200 hover:bg-surface-container-low active:scale-[0.98]">View Details</Link>
                   </>

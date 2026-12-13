@@ -13,9 +13,12 @@ export default clerkMiddleware(async (auth, req) => {
   const { userId } = await auth();
   const path = req.nextUrl.pathname;
 
-  const protectedUi =
-    path.startsWith("/admin") || path.startsWith("/trainer") || path.startsWith("/dashboard");
-  const protectedApi = path.startsWith("/api/admin") || path.startsWith("/api/trainer");
+  // Segment-aware prefix checks: "/api/trainers/apply" is PUBLIC (guest
+  // trainer applications) and must not be caught by the "/api/trainer"
+  // staff prefix — a plain startsWith("/api/trainer") matches "trainers".
+  const inSegment = (seg: string) => path === seg || path.startsWith(`${seg}/`);
+  const protectedUi = inSegment("/admin") || inSegment("/trainer") || inSegment("/dashboard");
+  const protectedApi = inSegment("/api/admin") || inSegment("/api/trainer");
 
   if (!userId && protectedApi) {
     return NextResponse.json(

@@ -504,6 +504,57 @@ export async function getTrainers(): Promise<Trainer[]> {
 
 }
 
+/** Public listed trainers for the Care Team page (no auth). */
+export async function getPublicTrainers(): Promise<Trainer[]> {
+  if (dataMode() === "demo") {
+    return TRAINERS.map((t) => ({
+      ...(t as unknown as Trainer),
+      code: t.id,
+      serviceSlugs: t.services,
+      experienceYears: t.exp,
+      reviewCount: t.reviews,
+      areas: [t.area],
+      listed: true,
+    })) as Trainer[];
+  }
+  return httpGet<Trainer[]>("/api/trainers");
+}
+
+/** Scoped trainer-app state (own bookings/profile only). */
+export async function getTrainerState(): Promise<AdminState> {
+  if (dataMode() === "demo") {
+    const { getSnapshotState } = await import("@/lib/store");
+    return getSnapshotState();
+  }
+  return httpGet<AdminState>("/api/trainer/state");
+}
+
+/** Trainer self-claims an open job (http) or takes it via demo assign. */
+export async function claimJob(bookingId: string, trainerId?: string): Promise<void> {
+  if (dataMode() === "demo") {
+    if (!trainerId) return;
+    const { assignTrainer: demoAssign } = await import("@/lib/store");
+    demoAssign(bookingId, trainerId);
+    return;
+  }
+  await httpPost("/api/trainer/claim", { bookingId });
+}
+
+/** Owner marks a trainer's completed unpaid jobs as paid out. */
+export async function markTrainerPaid(id: string): Promise<{ count: number; totalRupees: number }> {
+  if (dataMode() === "demo") return { count: 0, totalRupees: 0 };
+  return httpPost<{ count: number; totalRupees: number }>("/api/admin/trainers/" + encodeURIComponent(id) + "/payout", {});
+}
+
+/** Owner-only panel-access toggles for a trainer's linked Clerk login. */
+export async function setTrainerAccess(
+  id: string,
+  action: "trainer-on" | "trainer-off" | "admin-grant" | "admin-revoke" | "suspend" | "unsuspend",
+): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPost("/api/admin/trainers/" + encodeURIComponent(id) + "/access", { action });
+}
+
 
 
 /* ---------- Admin state bundle (dashboard + list pages) ---------- */
@@ -690,7 +741,7 @@ export async function listAdminProducts(): Promise<AdminProductRow[]> {
   return httpGet<AdminProductRow[]>("/api/admin/products");
 }
 
-export async function createProduct(input: { name: string; category: string; pricePaise: number; mrpPaise: number; emoji?: string; stock?: number; blurb?: string }): Promise<AdminProductRow> {
+export async function createProduct(input: { name: string; category: string; pricePaise: number; mrpPaise: number; emoji?: string; imageUrl?: string; stock?: number; blurb?: string }): Promise<AdminProductRow> {
   if (dataMode() === "demo") {
     const now = Date.now();
     return {
@@ -701,6 +752,7 @@ export async function createProduct(input: { name: string; category: string; pri
       pricePaise: input.pricePaise,
       mrpPaise: input.mrpPaise,
       emoji: input.emoji ?? "",
+      imageUrl: input.imageUrl ?? null,
       stock: input.stock ?? 0,
       blurb: input.blurb ?? null,
       active: true,
@@ -976,7 +1028,7 @@ export async function applyAsTrainer(input: {
 
   specialties: string[]; services: string[]; exp: number; languages: string[];
 
-  areas: string[]; bio: string; gender: "m" | "f"; photo?: string;
+  areas: string[]; bio: string; gender: "m" | "f"; photo?: string; refCode?: string;
 
 }): Promise<void> {
 
@@ -1019,6 +1071,10 @@ export async function updateTrainerProfile(id: string, patch: {
   name?: string; role?: string; specialties?: string[]; services?: string[];
 
   exp?: number; languages?: string[]; areas?: string[]; bio?: string; photo?: string;
+
+  phone?: string; listed?: boolean; workingHours?: string; payoutUpi?: string; offDuty?: boolean;
+
+  commissionPct?: number; credentials?: string[];
 
 }): Promise<void> {
 

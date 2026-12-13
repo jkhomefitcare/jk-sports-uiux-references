@@ -8,6 +8,7 @@ const productSchema = z.object({
   pricePaise: z.coerce.number().int().min(0),
   mrpPaise: z.coerce.number().int().min(0),
   emoji: z.string().max(16).optional().default(""),
+  imageUrl: z.string().trim().max(600).optional().transform((v) => (v && v.startsWith("https://") ? v : undefined)),
   stock: z.coerce.number().int().min(0).optional().default(0),
   blurb: z.string().max(200).optional(),
 });
