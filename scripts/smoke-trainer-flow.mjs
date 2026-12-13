@@ -75,5 +75,13 @@ await check("trainer claim signed-out is 401", async () => {
   if (res.status !== 401) throw new Error(`expected 401, got ${res.status}`);
 });
 
+await check("phone booking lookup returns array (no crash)", async () => {
+  const res = await fetch(`${base}/api/bookings?phone=9876543210`);
+  if (!res.ok) throw new Error(`status ${res.status}`);
+  const body = await res.json();
+  const list = Array.isArray(body) ? body : body.data;
+  if (!Array.isArray(list)) throw new Error("not an array");
+});
+
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll trainer-flow smoke checks passed");
 process.exit(failures ? 1 : 0);

@@ -337,6 +337,11 @@ function BookingCard({ b }: { b: Booking }) {
   );
 }
 
+/** Full detail view for a single booking (used by /my-bookings/[bookingNo]). */
+export function BookingDetailView({ b }: { b: Booking }) {
+  return <BookingCard b={b} />;
+}
+
 interface MyBookingsProps {
   bookings: Booking[];
   user: { id: string; email: string | null; phone: string | null; name?: string | null };
@@ -426,7 +431,7 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
               </div>
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
-                  href={`/my-bookings/${upcoming.bookingNo}`}
+                  href={`/my-bookings/${upcoming.bookingNo}${user.phone ? `?phone=${encodeURIComponent(user.phone.replace(/\D/g, "").slice(-10))}` : ""}`}
                   className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors duration-200"
                 >
                   View Booking Details
@@ -440,6 +445,15 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
                   <span className="font-label-sm text-label-sm text-on-surface-variant">Arrival Verification</span>
                   <span className="material-symbols-outlined text-primary">shield_person</span>
                 </div>
+                {upcoming.visitToken && (
+                  <div className="text-center">
+                    <div className="mx-auto w-fit rounded-xl border border-outline-variant bg-white p-3">
+                      <VisitQr value={upcoming.visitToken} size={150} />
+                    </div>
+                    <p className="mt-2 font-label-lg text-label-lg text-on-surface">Show this QR to your trainer</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">Trainer scans it at arrival — the session starts automatically.</p>
+                  </div>
+                )}
                 <div className="bg-surface-container-lowest border border-outline-variant rounded-lg px-5 py-4 flex items-center justify-between">
                   <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
                   <span className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums">
@@ -512,8 +526,23 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
           </span>
           <h2 className="font-headline-md text-headline-md text-on-surface">No bookings yet</h2>
           <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
-            You haven&apos;t booked any sessions with JK Home Fitcare yet.
+            Already booked? Enter the mobile number you booked with to see your
+            sessions, arrival QR code and training history.
           </p>
+          <form method="get" action="/my-bookings" className="mx-auto mt-5 flex max-w-md gap-2">
+            <input
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              required
+              aria-label="Mobile number used for booking"
+              placeholder="98XXX XXXXX"
+              className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container"
+            />
+            <button type="submit" className="shrink-0 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
+              Show my sessions
+            </button>
+          </form>
           <Link href="/book" className={PRIMARY_BTN + " mt-6 inline-block"}>
             <span className="material-symbols-outlined text-[18px]">add_circle</span>
             <span>Book Your First Session</span>

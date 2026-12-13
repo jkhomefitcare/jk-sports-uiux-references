@@ -177,8 +177,9 @@ export function hashOtp(otp: string): string {
   return createHash("sha256").update(otp).digest("hex");
 }
 
-/** Legacy plaintext values are accepted; new bookings store a hash. */
-export function otpMatches(b: { otpHash: string | null }, otp: string): boolean {
+/** Legacy plaintext values are accepted; new bookings store hash + plain (plain is what the customer sees). */
+export function otpMatches(b: { otpHash: string | null; otp?: string | null }, otp: string): boolean {
+  if (b.otp && b.otp === otp) return true;
   return b.otpHash === otp || b.otpHash === hashOtp(otp);
 }
 
@@ -430,6 +431,7 @@ export async function createBooking(input: {
       whatsappOptIn: input.whatsappOptIn,
     });
     const bookingNo = await nextBookingNo();
+    const plainOtp = String(1000 + Math.floor(Math.random() * 8999));
     const disc = input.coupon && COUPONS[input.coupon.toUpperCase()]
       ? Math.round(svc.pricePaise * COUPONS[input.coupon.toUpperCase()])
       : 0;
@@ -455,7 +457,8 @@ export async function createBooking(input: {
       painAreas: input.painAreas ?? [],
       source: "website",
       status: "new",
-      otpHash: hashOtp(String(1000 + Math.floor(Math.random() * 8999))),
+      otp: plainOtp,
+      otpHash: hashOtp(plainOtp),
       otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
       visitToken: randomUUID(),
       planSteps: [],
@@ -531,6 +534,7 @@ export async function getBookingDto(bookingNo: string, opts: { includeSensitive?
     paymentMethod: b.paymentMethod,
     plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
     visitToken: includeSensitive ? (b.visitToken ?? undefined) : undefined,
+    otp: includeSensitive ? (b.otp ?? undefined) : undefined,
     timeline: timelines.map((t) => ({ at: t.at ? t.at.toISOString() : undefined, label: t.label })),
   };
 }

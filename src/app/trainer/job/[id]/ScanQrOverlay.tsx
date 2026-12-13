@@ -90,7 +90,7 @@ export default function ScanQrOverlay({ onScan, onClose }: { onScan: (token: str
         </div>
 
         <p className={cn("mt-3 text-center font-body-sm text-body-sm text-on-surface-variant")}>
-          Scan the QR on the customer’s booking screen — the timer starts immediately.
+          Ask the customer to open <strong>My Bookings</strong> (or their Dashboard) and show the Arrival QR — the timer starts immediately. No QR? Use their 4-digit OTP instead.
         </p>
       </div>
     </div>

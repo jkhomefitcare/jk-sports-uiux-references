@@ -106,6 +106,7 @@ export const bookings = pgTable("bookings", {
   status: bookingStatus("status").default("new"),
   trainerId: uuid("trainer_id").references(() => trainers.id, { onDelete: "set null" }),
   otpHash: text("otp_hash"),
+  otp: text("otp"),
   otpExpiresAt: timestamp("otp_expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   arrivedAt: timestamp("arrived_at", { withTimezone: true }),

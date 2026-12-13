@@ -4,6 +4,7 @@ import { bookings as bookingsTable } from "@/db/schema";
 import { track } from "@/lib/posthog-server";
 import { createBookingSchema } from "@/lib/validation";
 import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
+import { getCurrentUser } from "@/lib/auth-server";
 
 /* GET lookups are unauthenticated — share a stricter per-IP budget. */
 const LOOKUP_LIMIT = 30;
@@ -71,8 +72,19 @@ export async function GET(request: Request) {
   }
   const rows = await db.select().from(bookingsTable);
   const matches = rows.filter((b) => b.customerPhone.replace(/\D/g, "").slice(-10) === digits);
-  // NEVER include sensitive fields (address, notes, pain areas, report, visitToken)
-  // on this unauthenticated lookup path.
-  const list = await Promise.all(matches.map((b) => getBookingDto(b.bookingNo, { includeSensitive: false })));
+  // Unauthenticated lookup stays sanitized, EXCEPT the visit QR token for
+  // upcoming bookings (the customer needs it to show the trainer; scanning
+  // it still requires an authenticated trainer session). A signed-in session
+  // whose linked phone matches gets the full sensitive DTO (OTP, address…).
+  const me = await getCurrentUser().catch(() => null);
+  const authed = Boolean(me?.phone && me.phone.replace(/\D/g, "").slice(-10) === digits);
+  const list = await Promise.all(matches.map(async (b) => {
+    const dto = await getBookingDto(b.bookingNo, { includeSensitive: authed });
+    if (!dto) return null;
+    if (!authed && ["new", "confirmed", "assigned", "arrived", "in_service"].includes(b.status ?? "")) {
+      return { ...dto, visitToken: b.visitToken ?? undefined };
+    }
+    return dto;
+  }));
   return ok(list.filter(Boolean));
 }

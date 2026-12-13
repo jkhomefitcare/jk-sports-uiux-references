@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AuthGate } from "@/components/AuthGate";
+import VisitQr from "@/components/VisitQr";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { completeWorkoutItem, dataMode, getBookingsByPhone, getCustomerWorkouts, type Booking, type CustomerWorkout } from "@/lib/api";
 import { EVENTS, PRODUCTS, SERVICES, TRAINERS } from "@/lib/data";
@@ -78,7 +79,13 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
   const reduce = useReducedMotion();
 
-  const phone = user.phone || (dataMode() === "demo" ? DEMO_DEFAULT_PHONE : null);
+  const [savedPhone, setSavedPhone] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    try { return window.localStorage.getItem("jk-customer-phone"); } catch { return null; }
+  });
+  const [phoneInput, setPhoneInput] = useState("");
+
+  const phone = user.phone || savedPhone || (dataMode() === "demo" ? DEMO_DEFAULT_PHONE : null);
 
   useEffect(() => {
     let mounted = true;
@@ -200,7 +207,39 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
         )}
 
         <div className="space-y-8">
-          {/* 1. Welcome header */}
+          {/* Link booking phone (Google sign-in users have no phone on their profile) */}
+      {!phone && dataMode() === "http" && (
+        <section className="rounded-xl border border-primary/30 bg-primary-fixed/40 p-5">
+          <h2 className="font-headline-sm text-headline-sm text-on-surface">Link your booking number</h2>
+          <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+            Enter the mobile number you booked with to see your sessions, arrival QR code and history on this device.
+          </p>
+          <form
+            className="mt-3 flex max-w-md gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const d = phoneInput.replace(/\D/g, "").slice(-10);
+              if (d.length !== 10) return;
+              try { window.localStorage.setItem("jk-customer-phone", d); } catch { /* ignore */ }
+              setSavedPhone(d);
+            }}
+          >
+            <input
+              inputMode="tel"
+              aria-label="Booking mobile number"
+              placeholder="98XXX XXXXX"
+              className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container"
+              value={phoneInput}
+              onChange={(e) => setPhoneInput(e.target.value)}
+            />
+            <button type="submit" className="shrink-0 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
+              Show my sessions
+            </button>
+          </form>
+        </section>
+      )}
+
+      {/* 1. Welcome header */}
           <section className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
@@ -289,24 +328,35 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                   </div>
                 </div>
 
-                {upcoming.otp && (
+                {(upcoming.visitToken || upcoming.otp) && (
                   <div className="lg:col-span-5">
                     <div className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-6">
                       <div className="flex items-center justify-between">
                         <span className="font-label-sm text-label-sm text-on-surface-variant">Arrival Verification</span>
                         <span className="material-symbols-outlined text-primary">shield_person</span>
                       </div>
-                      <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-4">
-                        <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
-                        <motion.span
-                          className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums"
-                          initial={{ opacity: 0, scale: reduce ? 1 : 0.85 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.25, duration: 0.55, delay: 0.15 }}
-                        >
-                          {upcoming.otp}
-                        </motion.span>
-                      </div>
+                      {upcoming.visitToken && (
+                        <div className="text-center">
+                          <div className="mx-auto w-fit rounded-xl border border-outline-variant bg-white p-3">
+                            <VisitQr value={upcoming.visitToken} size={150} />
+                          </div>
+                          <p className="mt-2 font-label-lg text-label-lg text-on-surface">Show this QR to your trainer</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">Trainer scans it at arrival — the session starts automatically.</p>
+                        </div>
+                      )}
+                      {upcoming.otp && (
+                        <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-4">
+                          <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
+                          <motion.span
+                            className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums"
+                            initial={{ opacity: 0, scale: reduce ? 1 : 0.85 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.25, duration: 0.55, delay: 0.15 }}
+                          >
+                            {upcoming.otp}
+                          </motion.span>
+                        </div>
+                      )}
                       <p className="font-body-sm text-body-sm text-on-surface-variant">
                         Share this code with your therapist at your door to begin the session.
                       </p>
