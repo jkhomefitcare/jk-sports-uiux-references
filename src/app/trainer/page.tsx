@@ -111,7 +111,8 @@ export default function TrainerHome() {
 
   const mine = s.bookings.filter((b) => b.trainerId === s.activeTrainerId);
   const active = mine.filter((b) => ["arrived", "in_service", "completed"].includes(b.status));
-  const queued = mine.filter((b) => b.status === "assigned" && b.date === today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  // Next upcoming assigned jobs: today onward (not only today), soonest first.
+  const queued = mine.filter((b) => b.status === "assigned" && b.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const next = active[0] ?? queued[0];
   const rest = queued.filter((b) => b.id !== next?.id);
 
@@ -146,7 +147,7 @@ export default function TrainerHome() {
       {rest.length > 0 && (
         <section aria-label="Upcoming Visits" className="space-y-3">
           <div className="flex items-center justify-between px-0.5">
-            <h3 className="font-headline-sm text-headline-sm text-on-surface">{t("upcomingToday")}</h3>
+            <h3 className="font-headline-sm text-headline-sm text-on-surface">{next?.date === today ? t("upcomingToday") : t("comingUp")}</h3>
             <span className="font-label-sm text-label-sm text-on-surface-variant">{rest.length} visit{rest.length > 1 ? "s" : ""} left</span>
           </div>
           <div className="space-y-3">{rest.map((b) => <JobRow key={b.id} b={b} />)}</div>
