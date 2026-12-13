@@ -6,7 +6,7 @@ import ServiceRating from "@/components/ServiceRating";
 import { Avatar, Stars, VerifiedBadge } from "@/components/ui";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { IconBolt } from "@/components/icons";
-import { MODE_LABEL, SERVICES, TRAINERS } from "@/lib/data";
+import { MODE_LABEL, SERVICES } from "@/lib/data";
 import { inr } from "@/lib/utils";
 
 import { SITE_URL } from "@/lib/site";
@@ -42,12 +42,16 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
   const { slug } = await params;
   const s = SERVICES.find((x) => x.id === slug);
   if (!s) notFound();
-  // Real DB profiles first; static demo list only as fallback.
-  let team: typeof TRAINERS = TRAINERS.filter((t) => t.services.includes(s.id)).slice(0, 4);
+  // Real DB profiles only — dummy demo trainers were removed; no static fallback.
+  let team: {
+    id: string; name: string; gender: string; role: string; specialties: string[];
+    services: string[]; exp: number; rating: number; reviews: number; languages: string[];
+    area: string; phone: string; jobsDone: number; color: string; bio: string; photo?: string;
+  }[] = [];
   try {
     const { listPublicTrainers } = await import("@/db/repo");
     const rows = await listPublicTrainers();
-    const dbTeam = rows
+    team = rows
       .filter((t) => t.services.includes(s.id))
       .slice(0, 4)
       .map((t) => ({
@@ -57,8 +61,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
         area: t.area, phone: t.phone, jobsDone: t.jobsDone,
         color: t.color, bio: t.bio, photo: t.photo,
       }));
-    if (dbTeam.length) team = dbTeam as typeof team;
-  } catch { /* keep static fallback */ }
+  } catch { team = []; }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
@@ -123,6 +126,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
             </div>
           </div>
 
+          {team.length > 0 && (<>
           <h3 className="font-display mt-10 text-2xl font-semibold">Therapists for this service</h3>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {team.map((t) => (
@@ -142,6 +146,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
               </div>
             ))}
           </div>
+          </>)}
         </div>
 
         <aside>
