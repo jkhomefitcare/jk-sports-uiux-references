@@ -85,6 +85,12 @@ export default function BookingWizard() {
         name: name.trim(), phone, address: address.trim(), area,
         notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid, whatsappOptIn,
       });
+      // Remember the booking number on this device so the dashboard and
+      // My Bookings find this session without re-typing the phone.
+      try {
+        const bookPhone = booking.customerPhone.replace(/\D/g, "").slice(-10);
+        if (bookPhone.length === 10) window.localStorage.setItem("jk-customer-phone", bookPhone);
+      } catch { /* storage unavailable */ }
       if (paid && razorpayOrderId && keyId) {
         // Real gateway: stash booking + order, open checkout.
         setPendingOnline({ booking, orderId: razorpayOrderId, keyId });
@@ -305,7 +311,7 @@ export default function BookingWizard() {
                         serviceId === s.id ? "border-primary-container bg-primary-fixed text-on-primary-fixed ring-2 ring-primary-fixed-dim" : "border-outline-variant bg-surface-container-lowest hover:border-primary")}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={s.image} alt="" className="h-16 w-16 rounded-xl object-cover" />
+                      <img src={s.image} alt={s.name} className="h-16 w-16 rounded-xl object-cover" />
                       <span className="min-w-0 flex-1">
                         <span className="block font-headline-sm text-headline-sm text-on-surface">{s.emoji} {s.name}</span>
                         <span className="block font-body-sm text-body-sm text-on-surface-variant">{s.duration} min · {inr(s.price)}</span>

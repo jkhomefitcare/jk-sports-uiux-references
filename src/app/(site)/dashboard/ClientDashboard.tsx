@@ -50,7 +50,7 @@ const todayStr = () => {
 
 const svcName = (id: string) => SERVICES.find((s) => s.id === id)?.name ?? id;
 
-const UPCOMING_STATUSES = ["confirmed", "assigned", "arrived", "in_service"];
+const UPCOMING_STATUSES = ["new", "confirmed", "assigned", "arrived", "in_service"];
 const DONE_STATUSES = ["completed", "departed"];
 
 /** Eased count-up for numbers (compositor-free, rAF-based). */
@@ -85,7 +85,10 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
   });
   const [phoneInput, setPhoneInput] = useState("");
 
-  const phone = user.phone || savedPhone || (dataMode() === "demo" ? DEMO_DEFAULT_PHONE : null);
+  // An explicitly linked booking number (saved on this device at checkout or
+  // via the prompt below) wins over the Clerk profile phone — customers often
+  // book with a different number than the one on their sign-in profile.
+  const phone = savedPhone || user.phone || (dataMode() === "demo" ? DEMO_DEFAULT_PHONE : null);
 
   useEffect(() => {
     let mounted = true;
@@ -207,12 +210,13 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
         )}
 
         <div className="space-y-8">
-          {/* Link booking phone (Google sign-in users have no phone on their profile) */}
-      {!phone && dataMode() === "http" && (
+          {/* Link booking phone (no phone on profile, or none of the bookings
+              found for the current number — booked with a different number) */}
+      {(!phone || bookings.length === 0) && dataMode() === "http" && (
         <section className="rounded-xl border border-primary/30 bg-primary-fixed/40 p-5">
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Link your booking number</h2>
           <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
-            Enter the mobile number you booked with to see your sessions, arrival QR code and history on this device.
+            Not seeing your session? Enter the mobile number you booked with to see your sessions, arrival QR code and history on this device.
           </p>
           <form
             className="mt-3 flex max-w-md gap-2"
