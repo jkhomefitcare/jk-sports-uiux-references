@@ -20,7 +20,7 @@
 
 import { dataMode } from "./mode";
 
-import { httpGet, httpPost, httpPatch, httpDelete } from "./http";
+import { httpGet, httpPost, httpPatch, httpPut, httpDelete } from "./http";
 
 import type {
 
@@ -544,6 +544,98 @@ export async function claimJob(bookingId: string, trainerId?: string): Promise<v
 export async function markTrainerPaid(id: string): Promise<{ count: number; totalRupees: number }> {
   if (dataMode() === "demo") return { count: 0, totalRupees: 0 };
   return httpPost<{ count: number; totalRupees: number }>("/api/admin/trainers/" + encodeURIComponent(id) + "/payout", {});
+}
+
+/* ------------------------------ workouts ------------------------------ */
+
+export interface ExerciseRow {
+  id: string;
+  slug?: string | null;
+  name: string;
+  category: string;
+  subcategory?: string | null;
+  targetAreas: string[];
+  description?: string | null;
+  cues?: string | null;
+  commonErrors: string[];
+  difficulty: string;
+  mediaUrl?: string | null;
+  active: boolean;
+}
+
+const DEMO_EXERCISES: ExerciseRow[] = [
+  { id: "demo-1", name: "March in Place", category: "Warmup", subcategory: "General", targetAreas: ["Legs"], cues: "Stand tall, swing arms", commonErrors: ["Slouching"], difficulty: "beginner", active: true },
+  { id: "demo-2", name: "Suryanamaskar Sequence", category: "Warmup", subcategory: "Suryanamaskar", targetAreas: ["Full body"], cues: "Move step by step with breath", commonErrors: ["Rushing steps"], difficulty: "intermediate", active: true },
+  { id: "demo-3", name: "Wall Push-up", category: "Pushup", subcategory: "Wall", targetAreas: ["Chest", "Shoulders"], cues: "Straight line head to heels", commonErrors: ["Elbows flaring"], difficulty: "beginner", active: true },
+  { id: "demo-4", name: "Standard Push-up", category: "Pushup", subcategory: "Standard", targetAreas: ["Chest", "Core"], cues: "Straight plank line", commonErrors: ["Sagging hips", "Half reps"], difficulty: "intermediate", active: true },
+  { id: "demo-5", name: "Bodyweight Squat", category: "Strength", subcategory: "Squat", targetAreas: ["Legs", "Glutes"], cues: "Knees track over toes", commonErrors: ["Knees caving inward"], difficulty: "beginner", active: true },
+  { id: "demo-6", name: "Glute Bridge", category: "Strength", subcategory: "Hip", targetAreas: ["Glutes"], cues: "Squeeze at top", commonErrors: ["Lower-back arch"], difficulty: "beginner", active: true },
+];
+
+export async function listExercises(opts: { category?: string } = {}): Promise<ExerciseRow[]> {
+  if (dataMode() === "demo") {
+    return opts.category ? DEMO_EXERCISES.filter((e) => e.category === opts.category) : DEMO_EXERCISES;
+  }
+  const qs = opts.category ? `?category=${encodeURIComponent(opts.category)}` : "";
+  return httpGet<ExerciseRow[]>(`/api/admin/exercises${qs}`);
+}
+
+export async function createExercise(input: {
+  name: string; category: string; subcategory?: string; targetAreas?: string[];
+  description?: string; cues?: string; commonErrors?: string[]; difficulty?: string; mediaUrl?: string;
+}): Promise<ExerciseRow> {
+  if (dataMode() === "demo") {
+    return { id: `demo-${Date.now()}`, name: input.name, category: input.category, targetAreas: input.targetAreas ?? [], commonErrors: input.commonErrors ?? [], difficulty: input.difficulty ?? "beginner", active: true };
+  }
+  return httpPost<ExerciseRow>("/api/admin/exercises", input);
+}
+
+export async function updateExerciseRow(id: string, patch: Partial<ExerciseRow>): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPatch(`/api/admin/exercises/${encodeURIComponent(id)}`, patch);
+}
+
+export async function deactivateExercise(id: string): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpDelete(`/api/admin/exercises/${encodeURIComponent(id)}`);
+}
+
+export async function getBookingWorkout(bookingId: string): Promise<import("@/lib/store").WorkoutDto | null> {
+  if (dataMode() === "demo") return null;
+  return httpGet<import("@/lib/store").WorkoutDto | null>(`/api/admin/bookings/${encodeURIComponent(bookingId)}/workout`);
+}
+
+export async function upsertBookingWorkout(
+  bookingId: string,
+  payload: {
+    title?: string; scheduledDate?: string | null;
+    items: { exerciseId?: string; name?: string; category?: string; subcategory?: string; sets?: number | null; reps?: number | null; durationSec?: number | null; restSec?: number | null; cues?: string | null; targetAreas?: string[] }[];
+  },
+): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPut(`/api/admin/bookings/${encodeURIComponent(bookingId)}/workout`, payload);
+}
+
+export async function completeWorkoutItem(itemId: string, as: "trainer" | "customer"): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPost(`/api/workouts/items/${encodeURIComponent(itemId)}/complete`, { as });
+}
+
+export async function addWorkoutError(
+  itemId: string,
+  payload: { tags: string[]; severity: "minor" | "moderate" | "major"; notes?: string },
+): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPost(`/api/workouts/items/${encodeURIComponent(itemId)}/errors`, payload);
+}
+
+export type CustomerWorkout = import("@/lib/store").WorkoutDto & {
+  bookingId: string; bookingStatus: string; date: string; service: string;
+};
+
+export async function getCustomerWorkouts(): Promise<CustomerWorkout[]> {
+  if (dataMode() === "demo") return [];
+  return httpGet<CustomerWorkout[]>("/api/customer/workouts");
 }
 
 /** Owner-only panel-access toggles for a trainer's linked Clerk login. */

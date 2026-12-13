@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
 import { Avatar, Drawer, Stars, StatusBadge, toast } from "./ui";
-import { assignTrainer, cancelBooking, confirmBooking, dataMode, markPaid, updateBookingPlan, useAdminData } from "@/lib/api";
+import { assignTrainer, cancelBooking, confirmBooking, dataMode, listExercises, markPaid, updateBookingPlan, upsertBookingWorkout, useAdminData, type ExerciseRow } from "@/lib/api";
+import { rankTrainerCandidates } from "@/lib/trainer-candidates";
 import { MODE_LABEL, TRAINERS } from "@/lib/data";
 import { bookingTotal, getTrainer, serviceOf, trainerStatus, useNow } from "@/lib/store";
 import { cn, fmtClock, fmtDate, fmtSlot, fmtTime, inr, whatsappLink } from "@/lib/utils";
@@ -65,10 +66,35 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
   // Sync the plan draft when the selected booking changes (adjust state during
   // render — avoids a setState-in-effect cascade).
   const [prevBookingId, setPrevBookingId] = useState(b?.id);
+  type WorkoutDraftItem = { exerciseId?: string; name: string; sets: string; reps: string; durationSec: string; restSec: string; cues: string };
+  const [workoutDraft, setWorkoutDraft] = useState<WorkoutDraftItem[]>([]);
+  const [workoutBusy, setWorkoutBusy] = useState(false);
+  const [library, setLibrary] = useState<ExerciseRow[]>([]);
+  const [pickId, setPickId] = useState("");
+  useEffect(() => {
+    if (!id) return;
+    let alive = true;
+    listExercises().then((rows) => { if (alive) setLibrary(rows); }).catch(() => {});
+    return () => { alive = false; };
+  }, [id]);
   if (prevBookingId !== b?.id) {
     setPrevBookingId(b?.id);
     setPlanDraft(b?.plan ?? []);
+    setWorkoutDraft(
+      b?.workout?.items?.length
+        ? b.workout.items.map((i) => ({
+            exerciseId: i.exerciseId ?? undefined,
+            name: i.name,
+            sets: i.sets != null ? String(i.sets) : "",
+            reps: i.reps != null ? String(i.reps) : "",
+            durationSec: i.durationSec != null ? String(i.durationSec) : "",
+            restSec: i.restSec != null ? String(i.restSec) : "",
+            cues: i.cues ?? "",
+          }))
+        : (b?.plan ?? []).map((p) => ({ name: p.title, sets: "", reps: "", durationSec: "", restSec: "", cues: p.detail ?? "" })),
+    );
   }
+  const workoutLocked = Boolean(b?.workout?.items?.some((i) => i.trainerDoneAt || i.customerDoneAt));
   if (!b) return <Drawer open={false} onClose={onClose} title="">{null}</Drawer>;
   const sv = serviceOf(b.service);
   const trRaw = s.trainers.find((x) => x.id === b.trainerId) ?? getTrainer(b.trainerId);
@@ -80,13 +106,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
         areas: t.areas ?? [], color: "#2f7563", photo: t.photo,
       }))
     : TRAINERS.map((t) => ({ ...t, areas: [t.area] }));
-  const cands = candSource.filter((t) => t.services.includes(b.service))
-    .map((t) => {
-      const load = s.bookings.filter((x) => x.trainerId === t.id && x.date === b.date && ["assigned", "arrived", "in_service"].includes(x.status)).length;
-      const areaMatch = (t.areas ?? []).includes(b.area);
-      return { t, st: trainerStatus(s, t.id), pref: b.therapistPref === "any" || (b.therapistPref === "female") === (t.gender === "f"), load, areaMatch };
-    })
-    .sort((a, c) => Number(c.pref) - Number(a.pref) || Number(c.areaMatch) - Number(a.areaMatch) || (a.st === "available" ? 0 : 1) - (c.st === "available" ? 0 : 1) || a.load - c.load || c.t.rating - a.t.rating);
+  const cands = rankTrainerCandidates(b, candSource, s.bookings, s.offTrainers);
   const live = ["arrived", "in_service", "completed"].includes(b.status);
 
   const stPill = (st: "available" | "on_job" | "off") =>
@@ -154,7 +174,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
               {cands.map(({ t, st, pref, load, areaMatch }) => (
                 <div key={t.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition-colors hover:border-primary-fixed-dim hover:bg-surface-container-low/40">
                   <div className="flex items-start gap-3.5">
-                    <Avatar name={t.name} color={t.color} size={40} />
+                    <Avatar name={t.name} color={t.color ?? "#2f7563"} size={40} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-label-lg text-label-lg text-on-surface">{t.name} <span className="font-body-sm text-body-sm font-normal text-on-surface-variant">· {t.area}</span></p>
@@ -187,13 +207,106 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
               <div><p className="font-label-sm text-label-sm text-on-surface-variant">Assigned trainer</p><p className="font-label-lg text-label-lg text-on-surface">{tr.name}</p><p className="font-body-sm text-body-sm text-on-surface-variant tabular-nums">{tr.phone}</p></div>
             </div>
             <div className="flex gap-2">
+              <a className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" target="_blank" rel="noreferrer" href={whatsappLink(tr.phone, `Hi ${tr.name.split(" ")[0]}, a new job has been assigned to you on JK Home Fitcare (booking ${b.id}). Open your Trainer App > Today for visit details. — JK Home Fitcare`)}>
+                <span className="material-symbols-outlined mr-1 align-[-4px] text-[16px]">chat</span>WhatsApp trainer
+              </a>
               {b.status === "assigned" && <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => setReassign(!reassign)}>Reassign</button>}
               {["assigned", "arrived", "in_service", "completed"].includes(b.status) && <Link href={`/trainer?as=${tr.id}`} className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary">Open in Trainer App →</Link>}
             </div>
           </div>
         )}
 
-        {b && ["assigned", "arrived", "in_service"].includes(b.status) && (
+        {["confirmed", "assigned", "arrived", "in_service"].includes(b.status) && (
+          <div className="card p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="font-semibold">Workout routine</p>
+              <span className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm tabular-nums text-primary">{workoutDraft.length} exercises{b.workout ? ` · form score ${b.workout.score.formScore}/100` : ""}</span>
+            </div>
+            <p className="mb-3 text-sm text-sage-600">Build the routine from the exercise library — sets/reps/duration/cues the trainer and customer will check off together. Saving converts any legacy session plan.</p>
+            {workoutLocked && (
+              <p className="mb-3 rounded-lg bg-tertiary-fixed/60 px-3 py-2 text-sm text-on-tertiary-fixed-variant">Workout already started (items checked off) — edits are locked.</p>
+            )}
+            <div className="space-y-2">
+              {workoutDraft.map((item, i) => (
+                <div key={i} className="rounded-xl border border-sage-100 p-3">
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-fixed font-label-sm text-label-sm text-primary">{i + 1}</span>
+                    <input className="input flex-1" value={item.name} disabled={workoutLocked} onChange={(e) => setWorkoutDraft(workoutDraft.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Exercise name" />
+                    {!workoutLocked && (
+                      <>
+                        <button className="btn btn-ghost btn-sm" aria-label="Move up" onClick={() => { if (i === 0) return; const n = [...workoutDraft]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setWorkoutDraft(n); }}>↑</button>
+                        <button className="btn btn-ghost btn-sm" aria-label="Move down" onClick={() => { if (i === workoutDraft.length - 1) return; const n = [...workoutDraft]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; setWorkoutDraft(n); }}>↓</button>
+                        <button className="btn btn-ghost btn-sm" aria-label="Remove exercise" onClick={() => setWorkoutDraft(workoutDraft.filter((_, j) => j !== i))}>✕</button>
+                      </>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {([["sets", "Sets"], ["reps", "Reps"], ["durationSec", "Dur (s)"], ["restSec", "Rest (s)"]] as const).map(([k, label]) => (
+                      <label key={k} className="text-xs text-sage-600">{label}
+                        <input type="number" min={0} className="input mt-1" disabled={workoutLocked} value={item[k]} onChange={(e) => setWorkoutDraft(workoutDraft.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />
+                      </label>
+                    ))}
+                  </div>
+                  <input className="input mt-2" value={item.cues} disabled={workoutLocked} placeholder="Postural cues (optional)" onChange={(e) => setWorkoutDraft(workoutDraft.map((x, j) => (j === i ? { ...x, cues: e.target.value } : x)))} />
+                </div>
+              ))}
+              {workoutDraft.length === 0 && <p className="text-sm text-sage-600">No exercises yet — add from the library below.</p>}
+            </div>
+            {!workoutLocked && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <select className="input max-w-xs flex-1" value={pickId} onChange={(e) => setPickId(e.target.value)} aria-label="Pick exercise from library">
+                  <option value="">Pick from exercise library…</option>
+                  {library.map((ex) => <option key={ex.id} value={ex.id}>{ex.category} · {ex.name}</option>)}
+                </select>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    const ex = library.find((e) => e.id === pickId);
+                    if (!ex) return toast("Pick an exercise first");
+                    setWorkoutDraft([...workoutDraft, { exerciseId: ex.id, name: ex.name, sets: "", reps: "", durationSec: "", restSec: "", cues: ex.cues ?? "" }]);
+                    setPickId("");
+                  }}
+                >
+                  + Add exercise
+                </button>
+              </div>
+            )}
+            {!workoutLocked && (
+              <div className="mt-3 flex gap-2">
+                <button
+                  className="btn btn-primary btn-sm flex-1"
+                  disabled={workoutBusy}
+                  onClick={async () => {
+                    const items = workoutDraft.filter((x) => x.name.trim()).map((x) => ({
+                      exerciseId: x.exerciseId || undefined,
+                      name: x.name.trim(),
+                      sets: x.sets ? Number(x.sets) : null,
+                      reps: x.reps ? Number(x.reps) : null,
+                      durationSec: x.durationSec ? Number(x.durationSec) : null,
+                      restSec: x.restSec ? Number(x.restSec) : null,
+                      cues: x.cues.trim() || undefined,
+                    }));
+                    if (!items.length) return toast("Add at least one exercise");
+                    setWorkoutBusy(true);
+                    try {
+                      await upsertBookingWorkout(b.id, { title: "Session workout", items });
+                      toast("Workout saved — visible in trainer + customer apps");
+                      await s.refresh?.();
+                    } catch (e) {
+                      toast(e instanceof Error ? e.message : "Could not save workout");
+                    } finally {
+                      setWorkoutBusy(false);
+                    }
+                  }}
+                >
+                  {workoutBusy ? "Saving…" : "Save workout"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {b && ["assigned", "arrived", "in_service"].includes(b.status) && !b.workout && (
           <div className="card p-5">
             <div className="mb-3 flex items-center justify-between">
               <p className="font-semibold">Session plan · command lines</p>

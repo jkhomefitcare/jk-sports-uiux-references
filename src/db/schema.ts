@@ -357,6 +357,75 @@ export const sessionEvents = pgTable("session_events", {
   index("session_events_booking_at_idx").on(t.bookingId, t.at),
 ]);
 
+/* ------------------------------ workouts ------------------------------ */
+
+export const exercises = pgTable("exercises", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").unique(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  subcategory: text("subcategory"),
+  targetAreas: text("target_areas").array().notNull().default(sql`'{}'::text[]`),
+  description: text("description"),
+  cues: text("cues"),
+  commonErrors: text("common_errors").array().notNull().default(sql`'{}'::text[]`),
+  difficulty: text("difficulty").notNull().default("beginner"),
+  mediaUrl: text("media_url"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const workoutAssignments = pgTable("workout_assignments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  trainerId: uuid("trainer_id").references(() => trainers.id, { onDelete: "set null" }),
+  title: text("title").notNull().default("Session workout"),
+  status: text("status").notNull().default("draft"),
+  scheduledDate: date("scheduled_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  unique("workout_assignments_booking_uidx").on(t.bookingId),
+]);
+
+export const workoutItems = pgTable("workout_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  assignmentId: uuid("assignment_id").notNull().references(() => workoutAssignments.id, { onDelete: "cascade" }),
+  exerciseId: uuid("exercise_id").references(() => exercises.id, { onDelete: "set null" }),
+  position: integer("position").notNull().default(0),
+  name: text("name").notNull(),
+  category: text("category").notNull().default("General"),
+  subcategory: text("subcategory"),
+  sets: integer("sets"),
+  reps: integer("reps"),
+  durationSec: integer("duration_sec"),
+  restSec: integer("rest_sec"),
+  cues: text("cues"),
+  targetAreas: text("target_areas").array().notNull().default(sql`'{}'::text[]`),
+  trainerDoneAt: timestamp("trainer_done_at", { withTimezone: true }),
+  trainerDoneBy: text("trainer_done_by"),
+  customerDoneAt: timestamp("customer_done_at", { withTimezone: true }),
+  customerDoneBy: text("customer_done_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index("workout_items_assignment_idx").on(t.assignmentId, t.position),
+]);
+
+export const workoutErrors = pgTable("workout_errors", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  itemId: uuid("item_id").notNull().references(() => workoutItems.id, { onDelete: "cascade" }),
+  bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+  trainerId: uuid("trainer_id").references(() => trainers.id, { onDelete: "set null" }),
+  tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+  severity: text("severity").notNull().default("minor"),
+  deduction: integer("deduction").notNull().default(0),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
 /* App-level preferences (e.g. promo broadcast toggle). */
 export const appSettings = pgTable("app_settings", {
   key: text("key").primaryKey(),

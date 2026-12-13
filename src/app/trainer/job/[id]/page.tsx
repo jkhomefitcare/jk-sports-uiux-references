@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LiveTimer } from "@/components/admin";
 import { toast } from "@/components/ui";
-import { completePlanStep, completeService, markArrived, markDeparted, markPaid, scanBookingStart, startService, useAdminData } from "@/lib/api";
+import { addWorkoutError, completePlanStep, completeService, completeWorkoutItem, markArrived, markDeparted, markPaid, scanBookingStart, startService, useAdminData } from "@/lib/api";
+import type { WorkoutErrorRow } from "@/lib/store";
 import { MODE_LABEL } from "@/lib/data";
 import { serviceOf } from "@/lib/store";
 import { cn, fmtDate, fmtSlot, inr } from "@/lib/utils";
@@ -82,13 +83,25 @@ export default function JobPage() {
   const [scanOpen, setScanOpen] = useState(false);
   const [stepsDone, setStepsDone] = useState<boolean[]>([]);
 
+  const [loggedErrors, setLoggedErrors] = useState<WorkoutErrorRow[]>([]);
+  const [trainerDoneLocal, setTrainerDoneLocal] = useState<Record<string, boolean>>({});
+  const [errTags, setErrTags] = useState<Record<string, string[]>>({});
+  const [errSev, setErrSev] = useState<Record<string, string>>({});
+
   // Reset per-job progress when the job id changes (adjust state during render —
   // avoids a setState-in-effect cascade).
   const [prevJobId, setPrevJobId] = useState(id);
   if (prevJobId !== id) {
     setPrevJobId(id);
     setStepsDone([]);
+    setLoggedErrors(b?.workout?.errors ?? []);
+    setTrainerDoneLocal(Object.fromEntries((b?.workout?.items ?? []).map((i) => [i.id, Boolean(i.trainerDoneAt)])));
+    setErrTags({});
+    setErrSev({});
   }
+
+  const PRESET_ERROR_TAGS = ["Knees caving inward", "Rounded back", "Half reps", "Too fast", "Holding breath", "Poor posture", "Sagging hips", "Elbows flaring"];
+  const SEVERITY_POINTS: Record<string, number> = { minor: 2, moderate: 5, major: 10 };
 
   if (!b) return <div className="p-10 text-center text-on-surface-variant">Job not found. <Link href="/trainer/jobs" className="underline text-primary">Back</Link></div>;
   const sv = serviceOf(b.service);
@@ -224,39 +237,149 @@ export default function JobPage() {
           </section>
           <section aria-label="Session Plan" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-headline-sm text-headline-sm text-on-surface">Session plan</h2>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface">{b.workout ? "Workout routine" : "Session plan"}</h2>
               <span className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm tabular-nums text-primary">
-                {stepsDone.filter(Boolean).length} / {(b.plan ?? []).length} done
+                {b.workout?.items?.length
+                  ? `${b.workout.items.filter((i) => (trainerDoneLocal[i.id] ?? Boolean(i.trainerDoneAt)) && i.customerDoneAt).length}/${b.workout.items.length} dual-verified · Form ${Math.max(0, 100 - loggedErrors.reduce((a, e) => a + (e.deduction ?? 0), 0))}/100`
+                  : `${stepsDone.filter(Boolean).length} / ${(b.plan ?? []).length} done`}
               </span>
             </div>
-            <div className="flex flex-col gap-2.5">
-              {(b.plan ?? []).map((s, i) => {
-                const done = stepsDone[i];
-                return (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      const next = [...stepsDone];
-                      next[i] = !next[i];
-                      setStepsDone(next);
-                      if (!done) void completePlanStep(b.id, i, s.title);
-                    }}
-                    className={cn(
-                      "flex w-full items-start gap-3 rounded-lg border p-3.5 text-left transition-colors",
-                      done ? "border-primary-container bg-primary-fixed/40" : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low"
-                    )}
-                  >
-                    <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-label-sm text-label-sm", done ? "bg-primary-container text-on-primary" : "border border-outline-variant text-on-surface-variant")}>
-                      {done ? <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>check</span> : i + 1}
-                    </span>
-                    <span>
-                      <span className="block font-label-lg text-label-lg text-on-surface">{s.title}</span>
-                      {s.detail && <span className="mt-0.5 block font-body-sm text-body-sm text-on-surface-variant">{s.detail}</span>}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {b.workout?.items?.length ? (
+              <div className="flex flex-col gap-3">
+                {b.workout.items.map((item, i) => {
+                  const trainerDone = trainerDoneLocal[item.id] ?? Boolean(item.trainerDoneAt);
+                  const itemErrors = loggedErrors.filter((e) => e.itemId === item.id);
+                  const params = [
+                    item.sets ? `${item.sets} sets` : null,
+                    item.reps ? `${item.reps} reps` : null,
+                    item.durationSec ? `${item.durationSec}s` : null,
+                    item.restSec ? `rest ${item.restSec}s` : null,
+                  ].filter(Boolean).join(" · ");
+                  return (
+                    <div key={item.id} className={cn("rounded-lg border p-3.5", trainerDone ? "border-primary-container bg-primary-fixed/40" : "border-outline-variant")}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-label-lg text-label-lg text-on-surface">{i + 1}. {item.name}</p>
+                          <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
+                            {item.category}{item.subcategory ? ` · ${item.subcategory}` : ""}{params ? ` · ${params}` : ""}
+                          </p>
+                          {item.cues && <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Cues: {item.cues}</p>}
+                          {item.targetAreas?.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {item.targetAreas.map((t) => <span key={t} className="rounded-full bg-surface-container px-2 py-0.5 font-label-sm text-label-sm text-on-surface-variant">{t}</span>)}
+                            </div>
+                          )}
+                          <p className="mt-1.5 font-body-sm text-body-sm text-on-surface-variant">
+                            Trainer {trainerDone ? "✓ done" : "— pending"} · Customer {item.customerDoneAt ? "✓ done" : "— pending"}
+                          </p>
+                        </div>
+                        <button
+                          disabled={trainerDone}
+                          onClick={async () => {
+                            setTrainerDoneLocal((m) => ({ ...m, [item.id]: true }));
+                            try {
+                              await completeWorkoutItem(item.id, "trainer");
+                            } catch (e) {
+                              setTrainerDoneLocal((m) => ({ ...m, [item.id]: false }));
+                              toast(e instanceof Error ? e.message : "Could not mark done");
+                            }
+                          }}
+                          className={cn("shrink-0 rounded-lg px-3 py-2 font-label-sm text-label-sm transition-colors", trainerDone ? "bg-primary-container text-on-primary" : "border border-outline-variant text-on-surface hover:bg-surface-container-low")}
+                        >
+                          {trainerDone ? "Done ✓" : "Mark done"}
+                        </button>
+                      </div>
+                      <div className="mt-3 border-t border-outline-variant/60 pt-2.5">
+                        <p className="font-label-sm text-label-sm text-on-surface-variant">Form errors</p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {PRESET_ERROR_TAGS.map((tag) => {
+                            const on = (errTags[item.id] ?? []).includes(tag);
+                            return (
+                              <button
+                                key={tag}
+                                onClick={() => setErrTags((m) => ({ ...m, [item.id]: on ? (m[item.id] ?? []).filter((x) => x !== tag) : [...(m[item.id] ?? []), tag] }))}
+                                className={cn("rounded-full px-2.5 py-1 font-label-sm text-label-sm transition-colors", on ? "bg-tertiary-fixed text-on-tertiary-fixed-variant" : "border border-outline-variant text-on-surface-variant hover:bg-surface-container-low")}
+                              >
+                                {tag}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="mt-2 flex items-center gap-2">
+                          <select
+                            aria-label="Error severity"
+                            className="rounded-lg border border-outline-variant bg-surface-container-lowest px-2 py-1.5 font-body-sm text-body-sm"
+                            value={errSev[item.id] ?? "minor"}
+                            onChange={(e) => setErrSev((m) => ({ ...m, [item.id]: e.target.value }))}
+                          >
+                            <option value="minor">Minor −{SEVERITY_POINTS.minor}</option>
+                            <option value="moderate">Moderate −{SEVERITY_POINTS.moderate}</option>
+                            <option value="major">Major −{SEVERITY_POINTS.major}</option>
+                          </select>
+                          <button
+                            className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm hover:bg-surface-container-low disabled:opacity-45"
+                            disabled={!(errTags[item.id]?.length)}
+                            onClick={async () => {
+                              const severity = (errSev[item.id] ?? "minor") as "minor" | "moderate" | "major";
+                              const tags = errTags[item.id] ?? [];
+                              try {
+                                await addWorkoutError(item.id, { tags, severity });
+                                setLoggedErrors((list) => [...list, { id: `local-${Date.now()}`, itemId: item.id, tags, severity, deduction: SEVERITY_POINTS[severity] ?? 2 }]);
+                                setErrTags((m) => ({ ...m, [item.id]: [] }));
+                                toast("Error logged");
+                              } catch (e) {
+                                toast(e instanceof Error ? e.message : "Could not log error");
+                              }
+                            }}
+                          >
+                            Log error
+                          </button>
+                        </div>
+                        {itemErrors.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {itemErrors.map((e) => (
+                              <span key={e.id} className="rounded-full bg-tertiary-fixed px-2.5 py-0.5 font-label-sm text-label-sm text-on-tertiary-fixed-variant">
+                                {e.tags.join(", ")} · {e.severity} −{e.deduction}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {(b.plan ?? []).map((s, i) => {
+                  const done = stepsDone[i];
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => {
+                        const next = [...stepsDone];
+                        next[i] = !next[i];
+                        setStepsDone(next);
+                        if (!done) void completePlanStep(b.id, i, s.title);
+                      }}
+                      className={cn(
+                        "flex w-full items-start gap-3 rounded-lg border p-3.5 text-left transition-colors",
+                        done ? "border-primary-container bg-primary-fixed/40" : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low"
+                      )}
+                    >
+                      <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-label-sm text-label-sm", done ? "bg-primary-container text-on-primary" : "border border-outline-variant text-on-surface-variant")}>
+                        {done ? <span className="material-symbols-outlined text-[14px]">check</span> : i + 1}
+                      </span>
+                      <span>
+                        <span className="block font-label-lg text-label-lg text-on-surface">{s.title}</span>
+                        {s.detail && <span className="mt-0.5 block font-body-sm text-body-sm text-on-surface-variant">{s.detail}</span>}
+                      </span>
+                    </button>
+                  );
+                })}
+                {(b.plan ?? []).length === 0 && <p className="font-body-sm text-body-sm text-on-surface-variant">No plan set for this session yet.</p>}
+              </div>
+            )}
           </section>
 
           <section className="flex flex-col gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-on-surface">

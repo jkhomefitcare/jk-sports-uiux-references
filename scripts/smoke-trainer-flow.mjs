@@ -56,5 +56,24 @@ await check("admin state signed-out is 401", async () => {
   if (res.status !== 401) throw new Error(`expected 401, got ${res.status}`);
 });
 
+await check("admin exercises signed-out is 401", async () => {
+  const res = await fetch(`${base}/api/admin/exercises`);
+  if (res.status !== 401) throw new Error(`expected 401, got ${res.status}`);
+});
+
+await check("customer workouts signed-out is 401", async () => {
+  const res = await fetch(`${base}/api/customer/workouts`);
+  if (res.status !== 401) throw new Error(`expected 401, got ${res.status}`);
+});
+
+await check("trainer claim signed-out is 401", async () => {
+  const res = await fetch(`${base}/api/trainer/claim`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bookingId: "nope" }),
+  });
+  if (res.status !== 401) throw new Error(`expected 401, got ${res.status}`);
+});
+
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll trainer-flow smoke checks passed");
 process.exit(failures ? 1 : 0);

@@ -47,6 +47,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { href: "/admin/live", label: "Schedule", icon: "calendar_month", badge: liveCount },
     { href: "/admin/customers", label: "Customers", icon: "person" },
     { href: "/admin/trainers", label: "Trainers", icon: "groups" },
+    { href: "/admin/workouts", label: "Workouts", icon: "fitness_center" },
     { href: "/admin/feedback", label: "Complaints", icon: "report_problem", badge: openComplaints, errorBadge: true },
     { href: "/admin/events", label: "Events", icon: "celebration" },
     { href: "/admin/gallery", label: "Gallery", icon: "photo_library" },

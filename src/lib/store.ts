@@ -57,6 +57,45 @@ export interface Booking {
   payment: { status: "pending" | "paid"; mode: "cash" | "upi" | "online" | "none" };
   plan?: { title: string; detail?: string }[];
   visitToken?: string;
+  workout?: WorkoutDto | null;
+}
+
+export interface WorkoutItemRow {
+  id: string;
+  exerciseId?: string | null;
+  name: string;
+  category: string;
+  subcategory?: string | null;
+  position: number;
+  sets?: number | null;
+  reps?: number | null;
+  durationSec?: number | null;
+  restSec?: number | null;
+  cues?: string | null;
+  targetAreas: string[];
+  trainerDoneAt?: number | null;
+  customerDoneAt?: number | null;
+  status: "pending" | "trainer_done" | "customer_done" | "dual_verified";
+}
+
+export interface WorkoutErrorRow {
+  id: string;
+  itemId: string;
+  tags: string[];
+  severity: string;
+  deduction: number;
+  notes?: string | null;
+  createdAt?: number;
+}
+
+export interface WorkoutDto {
+  id: string;
+  title: string;
+  status: string;
+  scheduledDate?: string | null;
+  items: WorkoutItemRow[];
+  errors: WorkoutErrorRow[];
+  score: { formScore: number; adherencePct: number; totalDeduction: number; dualDone: number; total: number };
 }
 
 export interface Complaint {

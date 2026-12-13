@@ -13,6 +13,10 @@ import {
   customers as customersTable,
   eventRegistrations as eventRegistrationsTable,
   events as eventsTable,
+  exercises as exercisesTable,
+  workoutAssignments as workoutAssignmentsTable,
+  workoutErrors as workoutErrorsTable,
+  workoutItems as workoutItemsTable,
   galleryItems as galleryItemsTable,
   likes as likesTable,
   offers as offersTable,
@@ -703,6 +707,371 @@ export async function updateBookingPlan(id: string, steps: { title: string; deta
   return true;
 }
 
+/* ---------------------------------- workouts ---------------------------------- */
+
+export const WORKOUT_SEVERITY_DEDUCTION: Record<string, number> = { minor: 2, moderate: 5, major: 10 };
+
+export interface WorkoutItemInput {
+  exerciseId?: string;
+  name?: string;
+  category?: string;
+  subcategory?: string;
+  sets?: number | null;
+  reps?: number | null;
+  durationSec?: number | null;
+  restSec?: number | null;
+  cues?: string | null;
+  targetAreas?: string[];
+}
+
+function workoutItemStatus(r: { trainerDoneAt: Date | null; customerDoneAt: Date | null }) {
+  if (r.trainerDoneAt && r.customerDoneAt) return "dual_verified" as const;
+  if (r.trainerDoneAt) return "trainer_done" as const;
+  if (r.customerDoneAt) return "customer_done" as const;
+  return "pending" as const;
+}
+
+function computeWorkoutScore(
+  items: { trainerDoneAt: Date | null; customerDoneAt: Date | null }[],
+  errors: { deduction: number }[],
+) {
+  const totalDeduction = errors.reduce((a, e) => a + (e.deduction ?? 0), 0);
+  const dualDone = items.filter((i) => i.trainerDoneAt && i.customerDoneAt).length;
+  return {
+    formScore: Math.max(0, 100 - totalDeduction),
+    adherencePct: items.length ? Math.round((dualDone / items.length) * 100) : 0,
+    totalDeduction,
+    dualDone,
+    total: items.length,
+  };
+}
+
+type WorkoutAssignmentRow = typeof workoutAssignmentsTable.$inferSelect;
+type WorkoutItemRowDb = typeof workoutItemsTable.$inferSelect;
+type WorkoutErrorRowDb = typeof workoutErrorsTable.$inferSelect;
+
+function mapWorkoutDto(assignment: WorkoutAssignmentRow, items: WorkoutItemRowDb[], errors: WorkoutErrorRowDb[]) {
+  return {
+    id: assignment.id,
+    title: assignment.title,
+    status: assignment.status,
+    scheduledDate: assignment.scheduledDate ?? null,
+    items: items.map((i) => ({
+      id: i.id,
+      exerciseId: i.exerciseId ?? null,
+      name: i.name,
+      category: i.category,
+      subcategory: i.subcategory ?? null,
+      position: i.position,
+      sets: i.sets ?? null,
+      reps: i.reps ?? null,
+      durationSec: i.durationSec ?? null,
+      restSec: i.restSec ?? null,
+      cues: i.cues ?? null,
+      targetAreas: i.targetAreas ?? [],
+      trainerDoneAt: ts(i.trainerDoneAt) ?? null,
+      customerDoneAt: ts(i.customerDoneAt) ?? null,
+      status: workoutItemStatus(i),
+    })),
+    errors: errors.map((e) => ({
+      id: e.id,
+      itemId: e.itemId,
+      tags: e.tags ?? [],
+      severity: e.severity,
+      deduction: e.deduction,
+      notes: e.notes ?? null,
+      createdAt: ts(e.createdAt),
+    })),
+    score: computeWorkoutScore(items, errors),
+  };
+}
+
+/** Group workout DTOs by booking uuid (persisted assignments only). */
+async function fetchWorkoutMaps(bookingUuids: string[]) {
+  const out = new Map<string, ReturnType<typeof mapWorkoutDto>>();
+  if (!bookingUuids.length) return out;
+  const assignments = await db.select().from(workoutAssignmentsTable)
+    .where(inArray(workoutAssignmentsTable.bookingId, bookingUuids));
+  if (!assignments.length) return out;
+  const items = await db.select().from(workoutItemsTable)
+    .where(inArray(workoutItemsTable.assignmentId, assignments.map((a) => a.id)))
+    .orderBy(asc(workoutItemsTable.position));
+  const itemIds = items.map((i) => i.id);
+  const errors = itemIds.length
+    ? await db.select().from(workoutErrorsTable).where(inArray(workoutErrorsTable.itemId, itemIds))
+    : [];
+  const itemsBy = new Map<string, WorkoutItemRowDb[]>();
+  for (const i of items) {
+    const list = itemsBy.get(i.assignmentId) ?? [];
+    list.push(i);
+    itemsBy.set(i.assignmentId, list);
+  }
+  const errorsByItem = new Map<string, WorkoutErrorRowDb[]>();
+  for (const e of errors) {
+    const list = errorsByItem.get(e.itemId) ?? [];
+    list.push(e);
+    errorsByItem.set(e.itemId, list);
+  }
+  for (const a of assignments) {
+    if (!a.bookingId) continue;
+    const aItems = itemsBy.get(a.id) ?? [];
+    out.set(a.bookingId, mapWorkoutDto(a, aItems, aItems.flatMap((i) => errorsByItem.get(i.id) ?? [])));
+  }
+  return out;
+}
+
+/** In-memory DTO for legacy planSteps bookings (admin display; not persisted). */
+function synthesizeLegacyWorkout(booking: typeof bookingsTable.$inferSelect) {
+  const steps = (booking.planSteps as { title: string; detail?: string }[] | null) ?? [];
+  if (!steps.length) return null;
+  const items: WorkoutItemRowDb[] = steps.map((s, i) => ({
+    id: `legacy-${booking.id}-${i}`,
+    assignmentId: "",
+    exerciseId: null,
+    position: i,
+    name: s.title,
+    category: "General",
+    subcategory: null,
+    sets: null, reps: null, durationSec: null, restSec: null,
+    cues: s.detail ?? null,
+    targetAreas: [],
+    trainerDoneAt: null, trainerDoneBy: null,
+    customerDoneAt: null, customerDoneBy: null,
+    createdAt: booking.createdAt ?? new Date(),
+  }));
+  return mapWorkoutDto(
+    {
+      id: `legacy-${booking.id}`, bookingId: booking.id, customerId: booking.customerId,
+      trainerId: booking.trainerId, title: "Session workout", status: "assigned",
+      scheduledDate: booking.date, notes: null,
+      createdAt: booking.createdAt ?? new Date(), updatedAt: booking.createdAt ?? new Date(),
+    } as WorkoutAssignmentRow,
+    items,
+    [],
+  );
+}
+
+/** Persist a workout from legacy planSteps the first time it is needed. */
+async function ensureWorkoutFromPlan(booking: typeof bookingsTable.$inferSelect) {
+  const steps = (booking.planSteps as { title: string; detail?: string }[] | null) ?? [];
+  if (!steps.length) return null;
+  const [existing] = await db.select().from(workoutAssignmentsTable)
+    .where(eq(workoutAssignmentsTable.bookingId, booking.id)).limit(1);
+  if (existing) return existing;
+  const [assignment] = await db.insert(workoutAssignmentsTable).values({
+    bookingId: booking.id,
+    customerId: booking.customerId ?? null,
+    trainerId: booking.trainerId ?? null,
+    title: "Session workout",
+    status: booking.trainerId ? "assigned" : "draft",
+    scheduledDate: booking.date,
+  }).returning();
+  if (steps.length) {
+    await db.insert(workoutItemsTable).values(steps.map((s, i) => ({
+      assignmentId: assignment.id,
+      position: i,
+      name: s.title,
+      category: "General",
+      cues: s.detail ?? null,
+      targetAreas: [],
+    })));
+  }
+  return assignment;
+}
+
+export async function getWorkoutForBooking(bookingNo: string) {
+  const b = await getBookingByNoOrId(bookingNo);
+  if (!b) return null;
+  await ensureWorkoutFromPlan(b);
+  const map = await fetchWorkoutMaps([b.id]);
+  const dto = map.get(b.id);
+  return dto ? { ...dto, bookingId: b.bookingNo } : null;
+}
+
+export async function upsertBookingWorkout(
+  bookingNo: string,
+  input: { title?: string; scheduledDate?: string | null; items: WorkoutItemInput[] },
+) {
+  const b = await getBookingByNoOrId(bookingNo);
+  if (!b) throw new Error("not_found");
+  const [existing] = await db.select().from(workoutAssignmentsTable)
+    .where(eq(workoutAssignmentsTable.bookingId, b.id)).limit(1);
+  if (existing) {
+    const existingItems = await db.select({ id: workoutItemsTable.id, trainerDoneAt: workoutItemsTable.trainerDoneAt, customerDoneAt: workoutItemsTable.customerDoneAt })
+      .from(workoutItemsTable).where(eq(workoutItemsTable.assignmentId, existing.id));
+    const started = existingItems.some((i) => i.trainerDoneAt || i.customerDoneAt);
+    if (started) throw new Error("workout_locked");
+    if (existingItems.length) {
+      await db.delete(workoutItemsTable).where(eq(workoutItemsTable.assignmentId, existing.id));
+    }
+  }
+  // Resolve snapshots from the library where exerciseId is given.
+  const exIds = [...new Set(input.items.map((i) => i.exerciseId).filter(Boolean))] as string[];
+  const exRows = exIds.length
+    ? await db.select().from(exercisesTable).where(inArray(exercisesTable.id, exIds))
+    : [];
+  const exById = new Map(exRows.map((e) => [e.id, e]));
+
+  const resolved = input.items.map((i, idx) => {
+    const ex = i.exerciseId ? exById.get(i.exerciseId) : undefined;
+    const name = (i.name?.trim() || ex?.name || "").trim();
+    if (!name) throw new Error("validation: every workout item needs an exercise");
+    return {
+      exerciseId: ex?.id ?? null,
+      position: idx,
+      name,
+      category: i.category?.trim() || ex?.category || "General",
+      subcategory: i.subcategory?.trim() || ex?.subcategory || null,
+      sets: i.sets ?? null,
+      reps: i.reps ?? null,
+      durationSec: i.durationSec ?? null,
+      restSec: i.restSec ?? null,
+      cues: i.cues?.trim() || ex?.cues || null,
+      targetAreas: i.targetAreas?.length ? i.targetAreas : (ex?.targetAreas ?? []),
+    };
+  });
+
+  let assignment = existing ?? null;
+  if (!assignment) {
+    [assignment] = await db.insert(workoutAssignmentsTable).values({
+      bookingId: b.id,
+      customerId: b.customerId ?? null,
+      trainerId: b.trainerId ?? null,
+      title: input.title?.trim() || "Session workout",
+      status: b.trainerId ? "assigned" : "draft",
+      scheduledDate: input.scheduledDate ?? b.date,
+    }).returning();
+  } else {
+    [assignment] = await db.update(workoutAssignmentsTable)
+      .set({
+        title: input.title?.trim() || assignment.title,
+        trainerId: b.trainerId ?? assignment.trainerId,
+        customerId: b.customerId ?? assignment.customerId,
+        scheduledDate: input.scheduledDate ?? assignment.scheduledDate ?? b.date,
+        status: b.trainerId ? "assigned" : assignment.status,
+        updatedAt: new Date(),
+      })
+      .where(eq(workoutAssignmentsTable.id, assignment.id))
+      .returning();
+  }
+  if (resolved.length) {
+    await db.insert(workoutItemsTable).values(resolved.map((r) => ({ ...r, assignmentId: assignment!.id })));
+  }
+  await addTimeline(b.id, `Workout routine saved · ${resolved.length} exercises`, "owner");
+  return getWorkoutForBooking(b.bookingNo);
+}
+
+export async function completeWorkoutItem(itemId: string, side: "trainer" | "customer", actorLabel: string) {
+  const [item] = await db.select().from(workoutItemsTable).where(eq(workoutItemsTable.id, itemId)).limit(1);
+  if (!item) throw new Error("not_found");
+  const patch = side === "trainer"
+    ? { trainerDoneAt: item.trainerDoneAt ?? new Date(), trainerDoneBy: actorLabel }
+    : { customerDoneAt: item.customerDoneAt ?? new Date(), customerDoneBy: actorLabel };
+  const [row] = await db.update(workoutItemsTable).set(patch).where(eq(workoutItemsTable.id, itemId)).returning();
+  return row;
+}
+
+export async function addWorkoutError(
+  itemId: string,
+  trainerUuid: string | null,
+  input: { tags: string[]; severity: string; notes?: string },
+) {
+  const [item] = await db.select().from(workoutItemsTable).where(eq(workoutItemsTable.id, itemId)).limit(1);
+  if (!item) throw new Error("not_found");
+  const [assignment] = await db.select().from(workoutAssignmentsTable)
+    .where(eq(workoutAssignmentsTable.id, item.assignmentId)).limit(1);
+  const severity = (input.severity || "minor").toLowerCase();
+  const deduction = WORKOUT_SEVERITY_DEDUCTION[severity] ?? 2;
+  const [row] = await db.insert(workoutErrorsTable).values({
+    itemId,
+    bookingId: assignment?.bookingId ?? null,
+    trainerId: trainerUuid,
+    tags: input.tags.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim()).slice(0, 12),
+    severity,
+    deduction,
+    notes: input.notes?.trim() || null,
+  }).returning();
+  return row;
+}
+
+/** All workouts for a customer phone (portal history + reports). */
+export async function getWorkoutsByPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (digits.length !== 10) return [];
+  const rows = await db.select().from(bookingsTable)
+    .where(sql`right(${bookingsTable.customerPhone}, 10) = ${digits}`)
+    .orderBy(desc(bookingsTable.createdAt))
+    .limit(100);
+  if (!rows.length) return [];
+  await Promise.all(rows.map((b) => ensureWorkoutFromPlan(b)));
+  const map = await fetchWorkoutMaps(rows.map((b) => b.id));
+  const svcRows = await db.select({ id: servicesTable.id, slug: servicesTable.slug }).from(servicesTable);
+  const svcByUuid = new Map(svcRows.map((s) => [s.id, s.slug]));
+  return rows.flatMap((b) => {
+    const dto = map.get(b.id);
+    return dto ? [{ ...dto, bookingId: b.bookingNo, bookingStatus: b.status, date: b.date, service: svcByUuid.get(b.serviceId) ?? b.serviceId }] : [];
+  });
+}
+
+/* ------------------------------ exercise library ------------------------------ */
+
+export async function listExercises(opts: { category?: string; activeOnly?: boolean } = {}) {
+  const rows = opts.activeOnly
+    ? await db.select().from(exercisesTable).where(eq(exercisesTable.active, true)).orderBy(asc(exercisesTable.category), asc(exercisesTable.name))
+    : await db.select().from(exercisesTable).orderBy(asc(exercisesTable.category), asc(exercisesTable.name));
+  return opts.category ? rows.filter((r) => r.category === opts.category) : rows;
+}
+
+export async function createExercise(input: {
+  name: string; category: string; subcategory?: string; targetAreas?: string[];
+  description?: string; cues?: string; commonErrors?: string[]; difficulty?: string; mediaUrl?: string;
+}) {
+  const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "exercise";
+  const existing = await db.select({ slug: exercisesTable.slug }).from(exercisesTable);
+  const slugs = new Set(existing.map((e) => e.slug));
+  let slug = base;
+  let i = 2;
+  while (slugs.has(slug)) slug = `${base}-${i++}`;
+  const [row] = await db.insert(exercisesTable).values({
+    slug,
+    name: input.name.trim(),
+    category: input.category.trim(),
+    subcategory: input.subcategory?.trim() || null,
+    targetAreas: input.targetAreas ?? [],
+    description: input.description?.trim() || null,
+    cues: input.cues?.trim() || null,
+    commonErrors: input.commonErrors ?? [],
+    difficulty: (input.difficulty || "beginner").toLowerCase(),
+    mediaUrl: input.mediaUrl?.trim() || null,
+  }).returning();
+  return row;
+}
+
+export async function updateExercise(id: string, patch: Partial<{
+  name: string; category: string; subcategory: string | null; targetAreas: string[];
+  description: string | null; cues: string | null; commonErrors: string[]; difficulty: string; mediaUrl: string | null; active: boolean;
+}>) {
+  const [row] = await db.update(exercisesTable)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(exercisesTable.id, id))
+    .returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
+/** Resolve item → assignment → booking for authz-aware workout mutations. */
+export async function getWorkoutItemContext(itemId: string) {
+  const [item] = await db.select().from(workoutItemsTable).where(eq(workoutItemsTable.id, itemId)).limit(1);
+  if (!item) return null;
+  const [assignment] = await db.select().from(workoutAssignmentsTable)
+    .where(eq(workoutAssignmentsTable.id, item.assignmentId)).limit(1);
+  if (!assignment) return null;
+  const booking = assignment.bookingId
+    ? (await db.select().from(bookingsTable).where(eq(bookingsTable.id, assignment.bookingId)).limit(1))[0] ?? null
+    : null;
+  return { item, assignment, booking };
+}
+
 /* ---------------------------------- live sessions board ---------------------------------- */
 
 export interface LiveSessionRow {
@@ -1111,6 +1480,7 @@ export async function buildAdminState() {
   const timelines = await db.select().from(bookingTimelineTable);
   const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
   const statsFor = trainerStats(bookings, reviewRows);
+  const workoutMap = await fetchWorkoutMaps(bookings.map((b) => b.id));
 
   return {
     ready: true,
@@ -1157,6 +1527,7 @@ export async function buildAdminState() {
         departedAt: ts(b.departedAt),
         report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
         plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+        workout: workoutMap.get(b.id) ?? synthesizeLegacyWorkout(b),
         review: rv
           ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
           : undefined,
@@ -1396,10 +1767,10 @@ export async function buildTrainerState(code: string) {
     id: b.bookingNo,
     service: serviceByUuid.get(b.serviceId) ?? b.serviceId,
     customerId: "",
-    name: b.customerName,
+    name: "New request",
     phone: "",
     address: "",
-    area: b.area,
+    area: "Rourkela",
     mode: b.mode,
     date: b.date,
     time: b.time.slice(0, 5),
@@ -1426,6 +1797,8 @@ export async function buildTrainerState(code: string) {
     payment: { status: b.paymentStatus, mode: b.paymentMethod },
   }));
   const ownStats = trainerStats(bookingRows, reviewRows)(row.id);
+  await Promise.all(bookingRows.map((b) => ensureWorkoutFromPlan(b)));
+  const workoutMap = await fetchWorkoutMaps(bookingRows.map((b) => b.id));
 
   return {
     ready: true,
@@ -1474,6 +1847,7 @@ export async function buildTrainerState(code: string) {
         departedAt: ts(b.departedAt),
         report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
         plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+        workout: workoutMap.get(b.id) ?? null,
         review: rv
           ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
           : undefined,
