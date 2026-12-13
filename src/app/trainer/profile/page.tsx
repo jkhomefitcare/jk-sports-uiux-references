@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogoutButton } from "@/components/AuthGate";
 import { Avatar, Drawer, toast } from "@/components/ui";
 import { dataMode, toggleTrainerOff, updateTrainerProfile, useAdminData } from "@/lib/api";
@@ -13,11 +13,11 @@ import { useTrainerLang } from "../lang";
 const LANGS = ["Odia", "Hindi", "English", "Bengali"];
 const SPECIALTIES_ALL = ["Sports rehab", "Back pain", "Post-op care", "Mobility", "Deep tissue", "Elder care", "Yoga / breathwork", "Nutrition"];
 
-const SETTINGS = [
-  { icon: "workspace_premium", label: "Credentials & Certifications" },
-  { icon: "account_balance", label: "Payout Bank & UPI Details" },
-  { icon: "shield_lock", label: "Arrival OTP & Safety Guidelines" },
-  { icon: "support_agent", label: "Support & Clinic Desk" },
+const SETTINGS: { icon: string; label: string; anchor?: string; href?: string }[] = [
+  { icon: "workspace_premium", label: "Credentials & Certifications", anchor: "prof-sec-creds" },
+  { icon: "account_balance", label: "Payout Bank & UPI Details", anchor: "prof-sec-payout" },
+  { icon: "shield_lock", label: "Arrival OTP & Safety Guidelines", anchor: "prof-sec-safety" },
+  { icon: "support_agent", label: "Support & Clinic Desk", href: `https://wa.me/919876543200?text=${encodeURIComponent("Hi JK Home Fitcare clinic desk, I need trainer support.")}` },
 ];
 
 type Prof = {
@@ -60,7 +60,19 @@ export default function TrainerProfile() {
   const missing = completenessChecks.filter((c) => !c.ok).map((c) => c.label);
   const referralLink = `https://www.jkhomefitcare.in/join?ref=${prof.id}`;
 
-  const openEdit = () => {
+  const [pendingAnchor, setPendingAnchor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!editOpen || !pendingAnchor) return;
+    const target = pendingAnchor;
+    const timer = setTimeout(() => {
+      document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setPendingAnchor(null);
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [editOpen, pendingAnchor]);
+
+  const openEdit = (anchor?: string) => {
+    setPendingAnchor(anchor ?? null);
     setDraft({
       bio: prof.bio ?? "",
       photo: prof.photo,
@@ -122,13 +134,14 @@ export default function TrainerProfile() {
       {/* header */}
       <header className="sticky top-0 z-40 flex items-center justify-between bg-surface-container-low/95 px-5 py-4 backdrop-blur-sm">
         <h1 className="font-headline-lg-mobile text-headline-lg-mobile font-bold tracking-tight text-on-surface">{t("profile")}</h1>
-        <button onClick={openEdit} className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-lg text-label-lg text-primary transition-colors duration-200 hover:bg-surface-container active:scale-95">
+        <button onClick={() => openEdit()} className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-lg text-label-lg text-primary transition-colors duration-200 hover:bg-surface-container active:scale-95">
           <span className="material-symbols-outlined text-[18px]">edit</span>
           <span>{t("edit")}</span>
         </button>
       </header>
 
-      <main className="flex-1 space-y-5 px-5 pb-6 pt-2">
+      <main className="grid items-start gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-5">
         {/* profile card */}
         <section aria-label="Specialist Profile" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm">
           <div className="flex items-start gap-4">
@@ -180,7 +193,7 @@ export default function TrainerProfile() {
           ) : (
             <p className="mt-2.5 font-body-sm text-body-sm text-primary">Profile complete — great work!</p>
           )}
-          <button onClick={openEdit} className="mt-3 rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm hover:bg-surface-container-low">Complete profile</button>
+          <button onClick={() => openEdit()} className="mt-3 rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm hover:bg-surface-container-low">Complete profile</button>
         </section>
 
         {/* referral */}
@@ -201,6 +214,8 @@ export default function TrainerProfile() {
           </div>
         </section>
 
+        </div>
+        <div className="space-y-5 lg:col-span-7">
         {/* assigned sectors */}
         <section aria-label="Assigned Rourkela Sectors" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
           <div className="mb-3 flex items-center justify-between">
@@ -257,7 +272,7 @@ export default function TrainerProfile() {
         <section aria-label="Quick Settings" className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
           <div className="divide-y divide-outline-variant">
             {SETTINGS.map((item) => (
-              <button key={item.label} type="button" onClick={openEdit} className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors duration-150 hover:bg-surface-container-low">
+              <button key={item.label} type="button" onClick={() => (item.href ? window.open(item.href, "_blank", "noopener") : openEdit(item.anchor))} className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors duration-150 hover:bg-surface-container-low">
                 <div className="flex items-center gap-3.5">
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-container-low text-primary">
                     <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
@@ -275,12 +290,13 @@ export default function TrainerProfile() {
           <span className="material-symbols-outlined text-[20px]">logout</span>
           <span>{t("signOut")}</span>
         </LogoutButton>
+        </div>
       </main>
 
       {/* self edit */}
       <Drawer open={editOpen} onClose={() => setEditOpen(false)} title="Edit your profile" width="max-w-lg">
         <div className="space-y-5">
-          <div>
+          <div id="prof-sec-photo">
             <p className="mb-1.5 font-label-lg text-label-lg text-on-surface">Profile photo</p>
             <div className="flex items-center gap-3">
               {draft.photo ? (
@@ -311,12 +327,19 @@ export default function TrainerProfile() {
             </div>
           </div>
 
-          <div>
+          <div id="prof-sec-bio">
             <label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="prof-bio">About you</label>
             <textarea id="prof-bio" rows={4} className={fieldInput} value={draft.bio} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} />
           </div>
 
-          <div>
+          <div id="prof-sec-safety" className="rounded-lg bg-surface-container-low p-3">
+            <p className="font-label-lg text-label-lg text-on-surface">Arrival OTP &amp; safety</p>
+            <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+              Sessions start only after the customer shares their 4-digit arrival OTP (or scans their QR). Never share OTPs from your side, and escalate any unsafe situation to the clinic desk immediately.
+            </p>
+          </div>
+
+          <div id="prof-sec-areas">
             <p className="mb-1.5 font-label-lg text-label-lg text-on-surface">Service areas (Rourkela)</p>
             <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
               {AREAS.map((a) => (
@@ -354,13 +377,13 @@ export default function TrainerProfile() {
             </div>
           </div>
 
-          <div>
+          <div id="prof-sec-payout">
             <label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="prof-upi">Payout UPI ID</label>
             <input id="prof-upi" className={fieldInput} value={draft.payoutUpi} onChange={(e) => setDraft({ ...draft, payoutUpi: e.target.value })} placeholder="yourname@okaxis" />
             <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Earnings are paid to this UPI ID on payout day.</p>
           </div>
 
-          <div>
+          <div id="prof-sec-creds">
             <p className="mb-1.5 font-label-lg text-label-lg text-on-surface">Certificates &amp; credentials</p>
             <div className="space-y-1.5">
               {draft.credentials.map((url, i) => (

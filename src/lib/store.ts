@@ -52,7 +52,8 @@ export interface Booking {
   startedAt?: number;
   completedAt?: number;
   departedAt?: number;
-  report?: { checklist: string[]; notes: string };
+  report?: { checklist: string[]; notes: string; photos?: string[] };
+  stepsDoneIdx?: number[];
   review?: Review;
   payment: { status: "pending" | "paid"; mode: "cash" | "upi" | "online" | "none" };
   plan?: { title: string; detail?: string }[];

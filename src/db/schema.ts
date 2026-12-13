@@ -114,6 +114,7 @@ export const bookings = pgTable("bookings", {
   departedAt: timestamp("departed_at", { withTimezone: true }),
   reportChecklist: text("report_checklist").array(),
   reportNotes: text("report_notes"),
+  reportPhotos: text("report_photos").array().notNull().default(sql`'{}'::text[]`),
   paymentStatus: paymentStatus("payment_status").default("pending"),
   paymentMethod: paymentMethod("payment_method").default("none"),
   paymentRazorpayOrderId: text("payment_razorpay_order_id"),

@@ -5,7 +5,9 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LiveTimer } from "@/components/admin";
 import { toast } from "@/components/ui";
-import { addWorkoutError, completePlanStep, completeService, completeWorkoutItem, markArrived, markDeparted, markPaid, scanBookingStart, startService, useAdminData } from "@/lib/api";
+import { addWorkoutError, assignTrainer, claimJob, completePlanStep, completeService, completeWorkoutItem, dataMode, markArrived, markDeparted, markPaid, scanBookingStart, startService, useAdminData } from "@/lib/api";
+import { uploadToStorage } from "@/lib/supabase";
+import { useTrainerLang } from "../../lang";
 import type { WorkoutErrorRow } from "@/lib/store";
 import { MODE_LABEL } from "@/lib/data";
 import { serviceOf } from "@/lib/store";
@@ -53,7 +55,7 @@ function OtpDigits({ value, onChange, filled = false, label }: { value: string; 
 
 function BackBar({ title, step }: { title: string; step?: string }) {
   return (
-    <header className="sticky top-0 z-40 flex items-center justify-between bg-surface-container-low/95 px-5 py-4 backdrop-blur-sm">
+    <header className="flex items-center justify-between px-1 py-4">
       <div className="flex items-center gap-3">
         <Link href="/trainer/jobs" aria-label="Go back" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-on-surface transition-colors hover:bg-surface-container active:scale-95">
           <span className="material-symbols-outlined">arrow_back</span>
@@ -76,7 +78,24 @@ export default function JobPage() {
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState("");
   const [followup, setFollowup] = useState("3-days");
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const { t } = useTrainerLang();
+
+  const pickPhotos = async (files: FileList | null) => {
+    const list = Array.from(files ?? []);
+    if (!list.length) return;
+    setPhotoBusy(true);
+    for (const f of list) {
+      try {
+        const url = await uploadToStorage(f, "sessions");
+        setPhotos((p) => [...p, url]);
+      } catch (e) {
+        toast(e instanceof Error ? e.message : "Photo upload failed");
+      }
+    }
+    setPhotoBusy(false);
+  };
   const [payStatus, setPayStatus] = useState<"collected" | "pending">("collected");
   const [payMethod, setPayMethod] = useState<"cash" | "upi">("upi");
   const [busy, setBusy] = useState(false);
@@ -93,7 +112,8 @@ export default function JobPage() {
   const [prevJobId, setPrevJobId] = useState(id);
   if (prevJobId !== id) {
     setPrevJobId(id);
-    setStepsDone([]);
+    setStepsDone((b?.stepsDoneIdx ?? []).reduce<boolean[]>((acc, idx) => { acc[idx] = true; return acc; }, []));
+    setPhotos(b?.report?.photos ?? []);
     setLoggedErrors(b?.workout?.errors ?? []);
     setTrainerDoneLocal(Object.fromEntries((b?.workout?.items ?? []).map((i) => [i.id, Boolean(i.trainerDoneAt)])));
     setErrTags({});
@@ -106,13 +126,60 @@ export default function JobPage() {
   if (!b) return <div className="p-10 text-center text-on-surface-variant">Job not found. <Link href="/trainer/jobs" className="underline text-primary">Back</Link></div>;
   const sv = serviceOf(b.service);
   const pendingPay = b.payment.status === "pending" && !["new", "cancelled"].includes(b.status);
+  const payPct = (s.trainers.find((x) => x.id === s.activeTrainerId) as { commissionPct?: number } | undefined)?.commissionPct ?? 60;
+
+  /* ---------- claimable preview (confirmed, unassigned) ---------- */
+  if (b.status === "confirmed" && !b.trainerId) {
+    return (
+      <div className="pb-4">
+        <BackBar title={t("previewTitle")} step={t("availableToClaim")} />
+        <main className="mx-auto w-full max-w-2xl space-y-5 pt-2">
+          <section aria-label="Job request preview" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-label-sm text-label-sm uppercase tracking-wider text-primary">{t("previewTitle")}</p>
+                <h2 className="mt-1 font-headline-md text-headline-md text-on-surface">{sv.name} ({b.duration} min)</h2>
+                <p className="mt-1 font-body-md text-body-md text-on-surface-variant">{fmtDate(b.date)} · {fmtSlot(b.time)} · {MODE_LABEL[b.mode]}</p>
+              </div>
+              <span className="rounded-full bg-tertiary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-tertiary-fixed-variant">{t("availableToClaim")}</span>
+            </div>
+            <div className="mt-4 space-y-2 border-t border-outline-variant/60 pt-3.5 font-body-sm text-body-sm text-on-surface-variant">
+              <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[18px] text-primary">person</span>{b.name}</p>
+              <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[18px] text-primary">location_on</span>{b.area}, Rourkela — exact address revealed after you claim</p>
+              <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[18px] text-primary">payments</span>Your payout if completed: <strong className="text-on-surface">{inr(b.price - b.discount)}</strong> billed</p>
+            </div>
+            <button
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  if (dataMode() === "demo") await assignTrainer(b.id, s.activeTrainerId);
+                  else await claimJob(b.id, s.activeTrainerId);
+                  toast("Job claimed — details unlocked");
+                  await s.refresh?.();
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : "Could not claim this job");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary active:scale-[0.98] disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[20px]">check_circle</span>
+              {busy ? "Claiming…" : t("claimJob")}
+            </button>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   /* ---------- t3: arrival verification (assigned) ---------- */
   if (b.status === "assigned" && stage === "flow") {
     return (
-      <div className="flex min-h-screen flex-col justify-between px-5 pb-8 pt-4">
-        <BackBar title="Arrival Verification" />
-        <main className="my-4 flex flex-1 flex-col justify-center gap-5">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 pb-4">
+        <BackBar title={t("arrivalVerification")} />
+        <main className="flex flex-col gap-5">
           <div className="flex justify-center">
             <div className="inline-flex items-center gap-2 rounded-full bg-surface-container px-4 py-2 text-on-surface">
               <span className="h-2 w-2 shrink-0 rounded-full bg-primary-container" />
@@ -168,10 +235,10 @@ export default function JobPage() {
           </section>
 
           <div className="flex items-start gap-3 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
-            <span className="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-primary-container">my_location</span>
+            <span className="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-primary-container">shield</span>
             <div className="flex flex-col">
-              <span className="font-label-lg text-label-lg text-on-surface">GPS verified at {b.area}</span>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">Signal strong · Manual check-in available if indoors</span>
+              <span className="font-label-lg text-label-lg text-on-surface">OTP-verified arrival</span>
+              <span className="font-body-sm text-body-sm text-on-surface-variant">Ask the customer for their 4-digit code, or scan their session QR — the timer starts only after verification.</span>
             </div>
           </div>
         </main>
@@ -201,27 +268,10 @@ export default function JobPage() {
   /* ---------- t4: session timer (arrived / in_service) ---------- */
   if ((b.status === "arrived" || b.status === "in_service") && stage === "flow") {
     return (
-      <div className="flex min-h-screen flex-col bg-inverse-surface pb-28 text-inverse-on-surface">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-inverse-surface/95 px-5 pb-3 pt-4 backdrop-blur-sm">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link href="/trainer/jobs" aria-label="Go back" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-inverse-on-surface transition-all hover:bg-primary-container/40 active:scale-95">
-              <span className="material-symbols-outlined">arrow_back</span>
-            </Link>
-            <h1 className="truncate font-headline-sm text-headline-sm text-on-primary">Session in Progress</h1>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 font-label-sm text-label-sm text-primary">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-            In progress
-          </span>
-        </header>
-        <main className="flex flex-1 flex-col gap-6 px-5">
-          <div className="flex justify-center pt-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-inverse-primary/25 bg-primary-container/45 px-4 py-2 text-center font-body-sm text-body-sm text-inverse-on-surface">
-              <span className="material-symbols-outlined text-inverse-primary" style={{ fontSize: 16 }}>person</span>
-              <span>{b.name} · {sv.name} ({b.duration} min) · {b.area}</span>
-            </div>
-          </div>
-          <section aria-label="Session Timer" className="flex flex-col items-center py-5 text-center">
+      <div className="pb-4">
+        <BackBar title={t("sessionInProgress")} step={t("inProgress")} />
+        <main className="space-y-5">
+          <section aria-label="Session Timer" className="flex flex-col items-center rounded-xl bg-inverse-surface px-5 py-6 text-center text-inverse-on-surface">
             {b.status === "in_service" && b.startedAt ? (
               <LiveTimer startedAt={b.startedAt} planned={b.duration} />
             ) : (
@@ -235,9 +285,11 @@ export default function JobPage() {
               <span>Background-safe · Timer continues if locked</span>
             </div>
           </section>
+          <div className="grid items-start gap-5 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-7">
           <section aria-label="Session Plan" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-headline-sm text-headline-sm text-on-surface">{b.workout ? "Workout routine" : "Session plan"}</h2>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface">{b.workout ? t("workoutRoutine") : t("sessionPlan")}</h2>
               <span className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm tabular-nums text-primary">
                 {b.workout?.items?.length
                   ? `${b.workout.items.filter((i) => (trainerDoneLocal[i.id] ?? Boolean(i.trainerDoneAt)) && i.customerDoneAt).length}/${b.workout.items.length} dual-verified · Form ${Math.max(0, 100 - loggedErrors.reduce((a, e) => a + (e.deduction ?? 0), 0))}/100`
@@ -286,11 +338,11 @@ export default function JobPage() {
                           }}
                           className={cn("shrink-0 rounded-lg px-3 py-2 font-label-sm text-label-sm transition-colors", trainerDone ? "bg-primary-container text-on-primary" : "border border-outline-variant text-on-surface hover:bg-surface-container-low")}
                         >
-                          {trainerDone ? "Done ✓" : "Mark done"}
+                          {trainerDone ? t("done") + " ✓" : t("markDone")}
                         </button>
                       </div>
                       <div className="mt-3 border-t border-outline-variant/60 pt-2.5">
-                        <p className="font-label-sm text-label-sm text-on-surface-variant">Form errors</p>
+                        <p className="font-label-sm text-label-sm text-on-surface-variant">{t("formErrors")}</p>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {PRESET_ERROR_TAGS.map((tag) => {
                             const on = (errTags[item.id] ?? []).includes(tag);
@@ -332,7 +384,7 @@ export default function JobPage() {
                               }
                             }}
                           >
-                            Log error
+                            {t("logError")}
                           </button>
                         </div>
                         {itemErrors.length > 0 && (
@@ -382,9 +434,28 @@ export default function JobPage() {
             )}
           </section>
 
+          </div>
+          <div className="space-y-5 lg:col-span-5 lg:sticky lg:top-36">
+            <section aria-label="Customer Summary" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-fixed text-primary"><span className="material-symbols-outlined">person</span></span>
+                <div className="min-w-0">
+                  <p className="font-label-lg text-label-lg text-on-surface">{b.name}</p>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">{sv.name} ({b.duration} min) · {MODE_LABEL[b.mode]}</p>
+                </div>
+              </div>
+              <div className="mt-3 space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
+                <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[16px] text-primary">location_on</span>{b.address}</p>
+                <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[16px] text-primary">schedule</span>{fmtDate(b.date)} · {fmtSlot(b.time)}</p>
+                <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[16px] text-primary">payments</span>{b.payment.status === "paid" ? "Online Paid (UPI)" : "Pay after service"}</p>
+              </div>
+              <a href={`tel:${b.phone.replace(/\s/g, "")}`} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low">
+                <span className="material-symbols-outlined text-[16px] text-primary">call</span>Call customer
+              </a>
+            </section>
           <section className="flex flex-col gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-on-surface">
             <div className="flex items-center justify-between">
-              <h2 className="font-headline-sm text-headline-sm text-on-surface">Service Checklist</h2>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface">{t("serviceChecklist")}</h2>
               <span className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm tabular-nums text-primary">{checked.length} / {sv.checklist.length}</span>
             </div>
             <div className="flex flex-col divide-y divide-outline-variant/60">
@@ -404,19 +475,35 @@ export default function JobPage() {
               <label className="font-label-lg text-label-lg text-on-surface" htmlFor="session-notes">Session Notes</label>
               <input id="session-notes" className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container" placeholder="Add mobility observations or next-visit focus..." value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
-            <button className="flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-label-lg text-label-lg text-on-surface transition-all hover:bg-surface-container-low active:scale-[0.98]">
-              <span className="material-symbols-outlined text-primary" style={{ fontSize: 20 }}>photo_camera</span>
-              <span>Add Photo</span>
-            </button>
+            <div>
+              <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-label-lg text-label-lg text-on-surface transition-all hover:bg-surface-container-low active:scale-[0.98]">
+                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => void pickPhotos(e.target.files)} />
+                <span className="material-symbols-outlined text-primary" style={{ fontSize: 20 }}>photo_camera</span>
+                <span>{photoBusy ? "Uploading…" : t("addPhoto")}</span>
+              </label>
+              {photos.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {photos.map((url, i) => (
+                    <span key={`${url}-${i}`} className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="" className="h-16 w-16 rounded-lg border border-outline-variant object-cover" />
+                      <button aria-label="Remove photo" className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-inverse-surface text-[11px] text-inverse-on-surface" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>✕</button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
+          </div>
+          </div>
         </main>
         <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-inverse-primary/15 bg-inverse-surface/95 px-5 py-3 backdrop-blur-sm">
-          <div className="mx-auto max-w-md">
+          <div className="mx-auto max-w-[1400px]">
             <button
               className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98]"
               onClick={() => { if (b.status === "arrived") startService(b.id); setStage("report"); }}
             >
-              <span>Complete Session →</span>
+              <span>{t("completeSession")} →</span>
             </button>
           </div>
         </div>
@@ -427,8 +514,8 @@ export default function JobPage() {
   /* ---------- t5: complete & report (completed, report stage) ---------- */
   if (stage === "report") {
     return (
-      <div className="flex min-h-screen flex-col bg-surface">
-        <BackBar title="Complete & Report" step="Step 5 of 5" />
+      <div className="flex flex-col">
+        <BackBar title={t("completeReport")} step="Step 5 of 5" />
         <main className="flex-1 space-y-6 px-5 pb-28 pt-2">
           <section aria-label="Session Summary" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm">
             <div className="flex items-start justify-between gap-3">
@@ -493,14 +580,25 @@ export default function JobPage() {
             </div>
             <div className="pt-1">
               <label className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-dashed border-outline-variant bg-surface-container-low/60 px-4 py-3.5 transition-colors hover:bg-surface-container-low active:scale-[0.99]">
-                <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? null)} />
+                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => void pickPhotos(e.target.files)} />
                 <span className="material-symbols-outlined text-primary-container">add_a_photo</span>
-                <span className="font-label-lg text-label-lg text-on-surface">{photo ? `Photo attached: ${photo}` : "Add Session Photo"}</span>
+                <span className="font-label-lg text-label-lg text-on-surface">{photoBusy ? "Uploading…" : photos.length ? `${photos.length} photo(s) attached — tap to add more` : t("addPhoto")}</span>
               </label>
+              {photos.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {photos.map((url, i) => (
+                    <span key={`${url}-${i}`} className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="" className="h-16 w-16 rounded-lg border border-outline-variant object-cover" />
+                      <button aria-label="Remove photo" className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-inverse-surface text-[11px] text-inverse-on-surface" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>✕</button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
         </main>
-        <div className="fixed bottom-0 left-0 right-0 z-40 mx-auto max-w-md bg-surface/95 px-5 py-3.5 backdrop-blur-sm">
+        <div className="fixed bottom-0 left-0 right-0 z-40 mx-auto max-w-[1400px] bg-surface/95 px-5 py-3.5 backdrop-blur-sm">
           <button
             disabled={otp2.length !== 4 || checked.length === 0 || busy}
             onClick={async () => {
@@ -511,6 +609,7 @@ export default function JobPage() {
                   notes: notes || "Session completed without issues.",
                   otp: otp2,
                   collected: undefined,
+                  photos: photos.length ? photos : undefined,
                 });
                 setStage(pendingPay ? "pay" : "flow");
                 if (!pendingPay) await markDeparted(b.id);
@@ -535,8 +634,8 @@ export default function JobPage() {
   /* ---------- t6: payment collection (completed + pending) ---------- */
   if (stage === "pay" && pendingPay) {
     return (
-      <div className="flex min-h-screen flex-col bg-surface">
-        <BackBar title="Payment Collection" step="Step 6 of 6" />
+      <div className="flex flex-col">
+        <BackBar title={t("paymentCollection")} step="Step 6 of 6" />
         <main className="flex flex-1 flex-col gap-5 px-5 pb-28 pt-2">
           <section className="flex flex-col gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
             <div className="flex flex-col gap-1">
@@ -551,12 +650,12 @@ export default function JobPage() {
             </div>
             <div className="flex flex-col gap-2 rounded-lg bg-surface-container-low p-3.5">
               <div className="flex items-center justify-between">
-                <span className="font-body-sm text-body-sm text-on-surface-variant">Your Share (60%)</span>
-                <span className="font-label-lg text-label-lg font-bold tabular-nums text-primary">{inr(Math.round((b.price - b.discount) * 0.6))}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">Your Share ({payPct}%)</span>
+                <span className="font-label-lg text-label-lg font-bold tabular-nums text-primary">{inr(Math.round((b.price - b.discount) * (payPct / 100)))}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-body-sm text-body-sm text-on-surface-variant">Platform & Ops (40%)</span>
-                <span className="font-body-sm text-body-sm tabular-nums text-on-surface-variant">{inr(Math.round((b.price - b.discount) * 0.4))}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">Platform & Ops ({100 - payPct}%)</span>
+                <span className="font-body-sm text-body-sm tabular-nums text-on-surface-variant">{inr(Math.round((b.price - b.discount) * ((100 - payPct) / 100)))}</span>
               </div>
             </div>
           </section>
@@ -607,7 +706,7 @@ export default function JobPage() {
           </section>
         </main>
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 px-5 py-4 backdrop-blur-sm">
-          <div className="mx-auto max-w-md">
+          <div className="mx-auto max-w-[1400px]">
             <button
               disabled={busy}
               onClick={async () => {

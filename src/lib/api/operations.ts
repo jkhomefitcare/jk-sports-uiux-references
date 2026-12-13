@@ -282,7 +282,7 @@ export async function completeService(
 
   bookingId: string,
 
-  input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi" },
+  input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi"; photos?: string[] },
 
 ): Promise<void> {
 
@@ -526,7 +526,7 @@ export async function getTrainerState(): Promise<AdminState> {
     const { getSnapshotState } = await import("@/lib/store");
     return getSnapshotState();
   }
-  return httpGet<AdminState>("/api/trainer/state");
+  return cachedState("trainer", () => httpGet<AdminState>("/api/trainer/state"));
 }
 
 /** Trainer self-claims an open job (http) or takes it via demo assign. */
@@ -671,6 +671,22 @@ export type { AdminState };
 
 
 
+/* Shared in-flight cache: layout + pages mount separate useAdminData hooks,
+   but must share ONE fetch so pages never render demo-fallback data while a
+   second request is in flight. Invalidated on jk:data-changed (mutations). */
+let stateCache: { key: string; promise: Promise<AdminState>; at: number } | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("jk:data-changed", () => { stateCache = null; });
+}
+function cachedState(key: string, fetcher: () => Promise<AdminState>): Promise<AdminState> {
+  const now = Date.now();
+  if (stateCache && stateCache.key === key && now - stateCache.at < 8000) return stateCache.promise;
+  const promise = fetcher();
+  stateCache = { key, promise, at: now };
+  promise.catch(() => { if (stateCache?.promise === promise) stateCache = null; });
+  return promise;
+}
+
 export async function getAdminState(): Promise<AdminState> {
 
   if (dataMode() === "demo") {
@@ -681,7 +697,7 @@ export async function getAdminState(): Promise<AdminState> {
 
   }
 
-  return httpGet<AdminState>("/api/admin/state");
+  return cachedState("admin", () => httpGet<AdminState>("/api/admin/state"));
 
 }
 

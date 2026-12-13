@@ -10,7 +10,9 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useUser } from "@clerk/nextjs";
 import { dataMode } from "./mode";
+import { resolveRole, roleFromPublicMetadata } from "@/lib/roles";
 import { getAdminState, getTrainerState } from "./operations";
 import type { AdminState } from "./operations";
 import { getSession } from "@/lib/auth";
@@ -95,9 +97,19 @@ export function useAdminData(): AdminState & { ready: boolean; refresh?: () => P
   // Hooks must be called unconditionally (same order every render) — mount
   // both the demo subscription and the HTTP hook, then pick per mode.
   const demo = useDemo();
-  // Owner → admin bundle. Trainer → admin bundle 403s, fall back to the
-  // scoped trainer bundle (identity resolved server-side from the session).
+  // Role-aware endpoint pick: trainers go straight to the scoped bundle
+  // (shared cache with the layout instance, no 403 round-trip, no demo
+  // fallback flash). Unknown role yet → admin attempt with 403 fallback.
+  const { user } = useUser();
+  const roleRef = useRef<string | null>(null);
+  if (user) {
+    roleRef.current = resolveRole({
+      email: user.primaryEmailAddress?.emailAddress,
+      role: roleFromPublicMetadata(user.publicMetadata),
+    });
+  }
   const http = useApi<AdminState>(async () => {
+    if (roleRef.current === "trainer") return getTrainerState();
     try {
       return await getAdminState();
     } catch (e) {

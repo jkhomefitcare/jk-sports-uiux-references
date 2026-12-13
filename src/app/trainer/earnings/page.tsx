@@ -71,7 +71,7 @@ export default function Earnings() {
   };
 
   return (
-    <div className="flex flex-col pb-24">
+    <div className="flex flex-col pb-24 md:pb-6">
       {/* header */}
       <div className="px-5 pb-4 pt-6">
         <div className="flex items-start justify-between">
@@ -146,13 +146,44 @@ export default function Earnings() {
             <h2 className="font-headline-sm text-headline-sm text-on-surface">{tr("completedVisits")}</h2>
             <span className="font-label-sm text-label-sm text-primary">View all</span>
           </div>
-          {done.length === 0 ? (
+          {periodDone.length === 0 ? (
             <p className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 text-center font-body-sm text-body-sm text-on-surface-variant">
               Complete a job to see it here.
             </p>
           ) : (
-            <div className="space-y-2.5">
-              {done.map((b) => (
+            <>
+            <div className="hidden overflow-x-auto rounded-xl border border-outline-variant md:block">
+              <table className="w-full min-w-[680px] text-left">
+                <thead className="border-b border-outline-variant bg-surface-container-low">
+                  <tr>
+                    <th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Date</th>
+                    <th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Service</th>
+                    <th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Customer</th>
+                    <th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Billed</th>
+                    <th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Your share</th>
+                    <th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {periodDone.map((b) => (
+                    <tr key={b.id} className="transition-colors hover:bg-surface-container-low/60">
+                      <td className="px-4 py-3 font-body-sm text-body-sm tabular-nums text-on-surface-variant">{fmtDate(b.date)}</td>
+                      <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface">{(serviceOf(b.service) ?? { name: "Service" }).name} ({b.duration}m)</td>
+                      <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface-variant">{b.name}</td>
+                      <td className="px-4 py-3 font-body-sm text-body-sm tabular-nums text-on-surface-variant">{inr(b.price - b.discount)}</td>
+                      <td className="px-4 py-3 font-label-lg text-label-lg font-bold tabular-nums text-primary">+{inr(earned(b))}</td>
+                      <td className="px-4 py-3">
+                        <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 font-label-sm text-label-sm", b.payment.status === "paid" ? "bg-primary-fixed text-on-primary-fixed-variant" : "bg-tertiary-fixed text-on-tertiary-fixed-variant")}>
+                          {b.payment.status === "paid" ? "Paid Out" : "Pending"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="space-y-2.5 md:hidden">
+              {periodDone.map((b) => (
                 <article key={b.id} className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3.5">
                   <div className="min-w-0">
                     <h3 className="truncate font-label-lg text-label-lg text-on-surface">{(serviceOf(b.service) ?? { name: "Service" }).name} ({b.duration}m)</h3>
@@ -168,6 +199,7 @@ export default function Earnings() {
                 </article>
               ))}
             </div>
+            </>
           )}
         </section>
       </main>

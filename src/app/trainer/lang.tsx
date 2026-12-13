@@ -17,6 +17,12 @@ const DICT: Record<TrainerLang, Record<string, string>> = {
     completedVisits: "Completed Visits", thisWeek: "This Week", thisMonth: "This Month",
     assignedSectors: "Assigned Rourkela Sectors", workingHours: "Working Hours & Availability",
     profileStrength: "Profile strength", noJobsHere: "No jobs here", tryAnother: "Try another filter.",
+    viewJob: "View job", claimJob: "Claim this job", markDone: "Mark done", done: "Done",
+    logError: "Log error", formErrors: "Form errors", workoutRoutine: "Workout routine",
+    sessionPlan: "Session plan", completeSession: "Complete Session", serviceChecklist: "Service Checklist",
+    addPhoto: "Add Photo", previewTitle: "New job request",
+    arrivalVerification: "Arrival Verification", sessionInProgress: "Session in Progress", inProgress: "In progress",
+    completeReport: "Complete & Report", paymentCollection: "Payment Collection",
   },
   od: {
     today: "ଆଜି", jobs: "କାମ", earnings: "ରୋଜଗାର", profile: "ପ୍ରୋଫାଇଲ",
@@ -30,6 +36,12 @@ const DICT: Record<TrainerLang, Record<string, string>> = {
     completedVisits: "ସମ୍ପୂର୍ଣ୍ଣ ଭେଟଘାଟ", thisWeek: "ଏଇ ସପ୍ତାହ", thisMonth: "ଏଇ ମାସ",
     assignedSectors: "ନିର୍ଦ୍ଧାରିତ ରାଉରକେଲା ସେକ୍ଟର", workingHours: "କାର୍ଯ୍ୟ ସମୟ ଓ ଉପଲବ୍ଧତା",
     profileStrength: "ପ୍ରୋଫାଇଲ ଶକ୍ତି", noJobsHere: "ଏଠାରେ କୌଣସି କାମ ନାହିଁ", tryAnother: "ଅନ୍ୟ ଫିଲ୍ଟର ଦେଖନ୍ତୁ।",
+    viewJob: "କାମ ଦେଖନ୍ତୁ", claimJob: "ଏଇ କାମ ନିଅନ୍ତୁ", markDone: "ହେଲା ଚିହ୍ନନ୍ତୁ", done: "ହେଲା",
+    logError: "ଭୁଲ ଲେଖନ୍ତୁ", formErrors: "ଫର୍ମ ଭୁଲ", workoutRoutine: "ୱାର୍କଆଉଟ୍ ରୁଟିନ୍",
+    sessionPlan: "ସେସନ୍ ପ୍ଲାନ୍", completeSession: "ସେସନ୍ ଶେଷ କରନ୍ତୁ", serviceChecklist: "ସେବା ଚେକଲିଷ୍ଟ",
+    addPhoto: "ଫଟୋ ଯୋଡନ୍ତୁ", previewTitle: "ନୂଆ କାମ ଅନୁରୋଧ",
+    arrivalVerification: "ପହଞ୍ଚିବା ଯାଞ୍ଚ", sessionInProgress: "ସେସନ୍ ଚାଲିଛି", inProgress: "ଚାଲିଛି",
+    completeReport: "ଶେଷ ଓ ରିପୋର୍ଟ", paymentCollection: "ପେମେଣ୍ଟ ସଂଗ୍ରହ",
   },
   hi: {
     today: "आज", jobs: "काम", earnings: "कमाई", profile: "प्रोफ़ाइल",
@@ -43,6 +55,12 @@ const DICT: Record<TrainerLang, Record<string, string>> = {
     completedVisits: "पूरी मुलाकातें", thisWeek: "इस सप्ताह", thisMonth: "इस माह",
     assignedSectors: "निर्धारित राउरकेला सेक्टर", workingHours: "कार्य समय और उपलब्धता",
     profileStrength: "प्रोफ़ाइल मजबूती", noJobsHere: "यहाँ कोई काम नहीं है", tryAnother: "कोई और फ़िल्टर आज़माएँ।",
+    viewJob: "काम देखें", claimJob: "यह काम लें", markDone: "हो गया करें", done: "हो गया",
+    logError: "गलती लिखें", formErrors: "फॉर्म गलतियाँ", workoutRoutine: "वर्कआउट रूटीन",
+    sessionPlan: "सेशन प्लान", completeSession: "सेशन पूरा करें", serviceChecklist: "सेवा चेकलिस्ट",
+    addPhoto: "फोटो जोड़ें", previewTitle: "नया काम अनुरोध",
+    arrivalVerification: "आगमन सत्यापन", sessionInProgress: "सेशन प्रगति पर", inProgress: "प्रगति पर",
+    completeReport: "पूर्ण करें और रिपोर्ट", paymentCollection: "भुगतान संग्रह",
   },
 };
 

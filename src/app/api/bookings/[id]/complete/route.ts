@@ -9,6 +9,7 @@ const completeBodySchema = z.object({
   notes: z.string().max(1000).optional(),
   otp: z.string().regex(/^\d{4}$/, "OTP must be 4 digits"),
   collected: z.enum(["cash", "upi"]).optional(),
+  photos: z.array(z.string().url().max(600)).max(6).optional(),
 });
 
 /* POST /api/bookings/:id/complete — trainer completes with OTP + report */

@@ -523,7 +523,7 @@ export async function getBookingDto(bookingNo: string, opts: { includeSensitive?
     startedAt: b.startedAt ? b.startedAt.toISOString() : undefined,
     completedAt: b.completedAt ? b.completedAt.toISOString() : undefined,
     departedAt: b.departedAt ? b.departedAt.toISOString() : undefined,
-    report: includeSensitive ? (b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined) : undefined,
+    report: includeSensitive ? (b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "", photos: b.reportPhotos ?? [] } : undefined) : undefined,
     review: rv
       ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: rv.createdAt ? rv.createdAt.toISOString() : undefined }
       : undefined,
@@ -595,7 +595,7 @@ export async function startService(id: string) {
   return true;
 }
 
-export async function completeService(id: string, input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi" }): Promise<boolean> {
+export async function completeService(id: string, input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi"; photos?: string[] }): Promise<boolean> {
   const b = await getBookingByNoOrId(id);
   if (!b || !otpMatches(b, input.otp)) return false;
   const patch: Record<string, unknown> = {
@@ -603,6 +603,7 @@ export async function completeService(id: string, input: { checklist: string[]; 
     completedAt: new Date(),
     reportChecklist: input.checklist,
     reportNotes: input.notes ?? "",
+    reportPhotos: input.photos ?? [],
   };
   if (input.collected && b.paymentStatus !== "paid") {
     patch.paymentStatus = "paid";
@@ -1525,7 +1526,7 @@ export async function buildAdminState() {
         startedAt: ts(b.startedAt),
         completedAt: ts(b.completedAt),
         departedAt: ts(b.departedAt),
-        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
+        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "", photos: b.reportPhotos ?? [] } : undefined,
         plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
         workout: workoutMap.get(b.id) ?? synthesizeLegacyWorkout(b),
         review: rv
@@ -1799,6 +1800,19 @@ export async function buildTrainerState(code: string) {
   const ownStats = trainerStats(bookingRows, reviewRows)(row.id);
   await Promise.all(bookingRows.map((b) => ensureWorkoutFromPlan(b)));
   const workoutMap = await fetchWorkoutMaps(bookingRows.map((b) => b.id));
+  const stepEvents = bookingIds.length
+    ? await db.select().from(sessionEventsTable)
+        .where(and(inArray(sessionEventsTable.bookingId, bookingIds), eq(sessionEventsTable.kind, "step_completed")))
+    : [];
+  const stepsDoneByBooking = new Map<string, number[]>();
+  for (const ev of stepEvents) {
+    const idx = (ev.payload as { index?: number } | null)?.index;
+    if (typeof idx === "number") {
+      const list = stepsDoneByBooking.get(ev.bookingId) ?? [];
+      list.push(idx);
+      stepsDoneByBooking.set(ev.bookingId, list);
+    }
+  }
 
   return {
     ready: true,
@@ -1845,9 +1859,10 @@ export async function buildTrainerState(code: string) {
         startedAt: ts(b.startedAt),
         completedAt: ts(b.completedAt),
         departedAt: ts(b.departedAt),
-        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
+        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "", photos: b.reportPhotos ?? [] } : undefined,
         plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
         workout: workoutMap.get(b.id) ?? null,
+        stepsDoneIdx: stepsDoneByBooking.get(b.id) ?? [],
         review: rv
           ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
           : undefined,
