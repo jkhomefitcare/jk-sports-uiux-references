@@ -112,10 +112,10 @@ export default function BookingsPage() {
                             disabled={assigningId === b.id}
                             onChange={(e) => void doAssign(b.id, e.target.value)}
                           >
-                            <option value="">{assigningId === b.id ? "Assigning…" : "Assign trainer…"}</option>
-                            {cands.map(({ t: ct, st, load, areaMatch }) => (
+                            <option value="">{assigningId === b.id ? "Assigning…" : candTrainers.length === 0 ? "No approved trainers yet" : "Assign trainer…"}</option>
+                            {cands.map(({ t: ct, st, load, areaMatch, serviceMatch }) => (
                               <option key={ct.id} value={ct.id} disabled={st === "off"}>
-                                {ct.name}{st === "off" ? " (off duty)" : ""}{areaMatch ? " · same area" : ""} · {load} that day
+                                {ct.name}{st === "off" ? " (off duty)" : ""}{areaMatch ? " · same area" : ""}{serviceMatch ? "" : " · not their service"} · {load} that day
                               </option>
                             ))}
                           </select>
@@ -160,10 +160,10 @@ export default function BookingsPage() {
                       onClick={(e) => e.stopPropagation()}
                       onChange={(e) => void doAssign(b.id, e.target.value)}
                     >
-                      <option value="">{assigningId === b.id ? "Assigning…" : "Assign trainer…"}</option>
-                      {cands.map(({ t: ct, st, load, areaMatch }) => (
+                      <option value="">{assigningId === b.id ? "Assigning…" : candTrainers.length === 0 ? "No approved trainers yet" : "Assign trainer…"}</option>
+                      {cands.map(({ t: ct, st, load, areaMatch, serviceMatch }) => (
                         <option key={ct.id} value={ct.id} disabled={st === "off"}>
-                          {ct.name}{st === "off" ? " (off duty)" : ""}{areaMatch ? " · same area" : ""} · {load} that day
+                          {ct.name}{st === "off" ? " (off duty)" : ""}{areaMatch ? " · same area" : ""}{serviceMatch ? "" : " · not their service"} · {load} that day
                         </option>
                       ))}
                     </select>

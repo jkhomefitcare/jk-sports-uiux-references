@@ -169,9 +169,12 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
         {(b.status === "confirmed" || (b.status === "assigned" && reassign)) && (
           <div>
             <p className="mb-3 font-headline-sm text-headline-sm text-on-surface">{b.status === "confirmed" ? "Step 2 · Assign a trainer" : "Reassign trainer"}</p>
-            <p className="-mt-2 mb-3 font-body-sm text-body-sm text-on-surface-variant">Trainers who offer {sv.name}. Best matches first.</p>
+            <p className="-mt-2 mb-3 font-body-sm text-body-sm text-on-surface-variant">Trainers who offer {sv.name} first; others below marked “Not their service”.</p>
+            {cands.length === 0 && (
+              <p className="mb-3 rounded-lg bg-surface-container-low px-3 py-2 font-body-sm text-body-sm text-on-surface-variant">No approved trainers yet — approve an application in Care Team first, then they’ll appear here.</p>
+            )}
             <div className="space-y-3">
-              {cands.map(({ t, st, pref, load, areaMatch }) => (
+              {cands.map(({ t, st, pref, load, areaMatch, serviceMatch }) => (
                 <div key={t.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition-colors hover:border-primary-fixed-dim hover:bg-surface-container-low/40">
                   <div className="flex items-start gap-3.5">
                     <Avatar name={t.name} color={t.color ?? "#2f7563"} size={40} />
@@ -186,6 +189,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
                         <StatusPill className={stPill(st)}>{stLabel(st)}</StatusPill>
                         {!pref && <StatusPill className="bg-secondary-fixed text-on-secondary-fixed-variant">pref. mismatch</StatusPill>}
+                        {!serviceMatch && <StatusPill className="bg-tertiary-fixed text-on-tertiary-fixed-variant">Not their service</StatusPill>}
                         {areaMatch && <StatusPill className="bg-primary-fixed text-on-primary-fixed-variant">Same area</StatusPill>}
                         <span className="text-on-surface-variant">· {t.exp} yrs · {t.reviews} reviews · {load} job{load === 1 ? "" : "s"} that day</span>
                       </div>

@@ -33,8 +33,9 @@ export function rankTrainerCandidates(
   bookings: RankableBooking[],
   offTrainerIds: string[],
 ) {
+  // Never hide trainers by service: service-matching trainers rank first,
+  // mismatches stay visible (flagged) so the owner can still assign anyone.
   return trainers
-    .filter((t) => t.services.includes(booking.service))
     .map((t) => {
       const load = bookings.filter(
         (x) => x.trainerId === t.id && x.date === booking.date && ["assigned", "arrived", "in_service"].includes(x.status),
@@ -44,11 +45,13 @@ export function rankTrainerCandidates(
       const st = off ? "off" : onJob ? "on_job" : "available";
       const pref = booking.therapistPref === "any" || (booking.therapistPref === "female") === (t.gender === "f");
       const areaMatch = (t.areas ?? []).includes(booking.area);
-      return { t, st: st as "available" | "on_job" | "off", pref, load, areaMatch };
+      const serviceMatch = t.services.includes(booking.service);
+      return { t, st: st as "available" | "on_job" | "off", pref, load, areaMatch, serviceMatch };
     })
     .sort(
       (a, c) =>
         Number(c.pref) - Number(a.pref) ||
+        Number(c.serviceMatch) - Number(a.serviceMatch) ||
         Number(c.areaMatch) - Number(a.areaMatch) ||
         (a.st === "available" ? 0 : 1) - (c.st === "available" ? 0 : 1) ||
         a.load - c.load ||
