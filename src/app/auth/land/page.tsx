@@ -39,6 +39,29 @@ export default function AuthLand() {
       // Analytics must never block landing.
     }
 
+    if (role === "customer") {
+      // Post-approval sign-up: an approved trainer who signed up AFTER approval
+      // still has Clerk role "customer" (decide-time upgrade found no login).
+      // Probe the trainer-state endpoint — it upgrades the role server-side
+      // when an approved application matches this email — then reload the
+      // Clerk user so the fresh role is honored before redirecting.
+      let cancelled = false;
+      (async () => {
+        try {
+          const r = await fetch("/api/trainer/state");
+          if (!cancelled && r.ok) {
+            await user.reload().catch(() => {});
+            if (!cancelled) router.replace("/trainer");
+            return;
+          }
+        } catch {
+          // Fall through to the customer landing below.
+        }
+        if (!cancelled) router.replace(destinationForRole(role));
+      })();
+      return () => { cancelled = true; };
+    }
+
     router.replace(destinationForRole(role));
   }, [isLoaded, user, router]);
 
