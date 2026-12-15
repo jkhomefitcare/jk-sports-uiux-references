@@ -129,7 +129,7 @@ export default async function HomePage() {
                 <div className="flex flex-col justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface">
                   <div className="flex items-center gap-2.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="h-9 w-9 rounded-full object-cover" src={TESTIMONIAL_IMG} alt="" />
+                    <img className="h-9 w-9 rounded-full object-cover" src={TESTIMONIAL_IMG} alt="Verified client testimonial photo" />
                     <div className="flex text-tertiary">
                       {[0, 1, 2, 3, 4].map((i) => (
                         <span key={i} className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
@@ -147,7 +147,7 @@ export default async function HomePage() {
                     fill
                     sizes="(max-width: 640px) 100vw, 340px"
                     src={VIDEO_IMG}
-                    alt=""
+                    alt="How a verified visit works — explainer video thumbnail"
                     className="h-full w-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-inverse-surface/40 p-3 text-center">
@@ -184,7 +184,7 @@ export default async function HomePage() {
                       fill
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                       src={SERVICE_IMGS[i]}
-                      alt=""
+                      alt={`${s.name} service — ${s.desc}`}
                       className="h-full w-full object-cover"
                     />
                     <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -270,7 +270,7 @@ export default async function HomePage() {
                 <div>
                   <div className="flex items-start justify-between gap-4">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="h-20 w-20 rounded-xl object-cover" src={c.img} alt="" />
+                    <img className="h-20 w-20 rounded-xl object-cover" src={c.img} alt={c.name} />
                     <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-low px-2.5 py-1 font-label-sm text-label-sm text-primary">
                       <span className="material-symbols-outlined text-[14px]">verified</span> ID-verified
                     </span>
@@ -341,7 +341,7 @@ export default async function HomePage() {
               <article key={p.name} className="flex flex-col justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
                 <div>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="mb-4 aspect-square w-full rounded-lg object-cover" src={p.img} alt="" />
+                  <img className="mb-4 aspect-square w-full rounded-lg object-cover" src={p.img} alt={p.name} />
                   <span className={`font-label-sm text-label-sm ${p.stock === "Low stock" ? "text-tertiary" : "text-primary"}`}>{p.stock}</span>
                   <h3 className="mt-1 font-headline-sm text-headline-sm text-on-surface">{p.name}</h3>
                   <p className="mt-1 font-price-tabular text-price-tabular tabular-nums text-on-surface">{p.price}</p>

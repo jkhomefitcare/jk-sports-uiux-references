@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { getWorkoutForBooking, upsertBookingWorkout } from "@/db/repo";
+import { getBookingByNoOrId, getWorkoutForBooking, upsertBookingWorkout, pushActivity } from "@/db/repo";
 import { err, ok, readJson, unpackError } from "@/lib/api-server";
 import { getCurrentUserRole } from "@/lib/auth-server";
+import { whatsappLink } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -52,8 +53,16 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const parsed = upsertSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid workout");
   try {
+    const booking = await getBookingByNoOrId(id);
+    if (!booking) return err("not_found", "Booking not found", 404);
     const workout = await upsertBookingWorkout(id, parsed.data);
-    return ok(workout);
+    await pushActivity(`${booking.customerName} · workout routine assigned · ${parsed.data.items.length} exercises`, "assign");
+
+    // Prepare a WhatsApp notification so the customer knows their tasks are assigned.
+    const waMessage = `Hi ${booking.customerName}, your training tasks for ${booking.date} have been assigned by your trainer. Please check your dashboard and confirm each item after the session.`;
+    const waUrl = booking.customerPhone ? whatsappLink(booking.customerPhone, waMessage) : null;
+
+    return ok({ ...workout, whatsapp: { message: waMessage, url: waUrl } });
   } catch (e) {
     if (e instanceof Error && e.message === "not_found") return err("not_found", "Booking not found", 404);
     if (e instanceof Error && e.message === "workout_locked") {

@@ -25,5 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry("/book", 0.8),
     entry("/gallery", 0.6),
     entry("/join", 0.6),
+    entry("/terms", 0.5),
+    entry("/privacy", 0.5),
   ];
 }

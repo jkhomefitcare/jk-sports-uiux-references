@@ -69,6 +69,9 @@ export const createBookingSchema = z.object({
   coupon: z.string().trim().toUpperCase().optional().nullable(),
   payOnline: z.boolean().default(false),
   whatsappOptIn: z.boolean().default(false),
+  // Mandatory legal consent at checkout (Terms + Privacy, incl. booking all
+  // follow-ups/extensions through JK Home Fitcare). Must be explicitly true.
+  acceptedTerms: z.literal(true, { message: "Please accept the Terms & Conditions and Privacy Policy to book" }),
 });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 

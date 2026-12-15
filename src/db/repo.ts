@@ -1,4 +1,4 @@
-import { and, count, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, count, asc, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { createHash, randomUUID } from "crypto";
 import { db } from "./index";
 import {
@@ -417,6 +417,9 @@ export async function createBooking(input: {
   coupon?: string;
   payOnline?: boolean;
   whatsappOptIn?: boolean;
+  /** Customer accepted Terms & Privacy at checkout (validated by the API schema). */
+  acceptedTerms?: boolean;
+  termsVersion?: string;
 }) {
   const svc = (await db.select().from(servicesTable).where(eq(servicesTable.slug, input.serviceSlug)).limit(1))[0];
   if (!svc) throw new Error("service_not_found");
@@ -464,6 +467,9 @@ export async function createBooking(input: {
       planSteps: [],
       paymentStatus: "pending",
       paymentMethod: input.payOnline ? "online" : "none",
+      termsVersion: input.acceptedTerms ? (input.termsVersion ?? "v1.0-2026-12") : null,
+      termsAcceptedAt: input.acceptedTerms ? new Date() : null,
+      privacyConsentAt: input.acceptedTerms ? new Date() : null,
     }).returning();
     await db.insert(bookingTimelineTable).values({ bookingId: row.id, label: "Booking request received", actorRole: "customer" });
     await db.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
@@ -535,6 +541,9 @@ export async function getBookingDto(bookingNo: string, opts: { includeSensitive?
     plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
     visitToken: includeSensitive ? (b.visitToken ?? undefined) : undefined,
     otp: includeSensitive ? (b.otp ?? undefined) : undefined,
+    termsVersion: includeSensitive ? (b.termsVersion ?? undefined) : undefined,
+    termsAcceptedAt: includeSensitive ? (b.termsAcceptedAt ? b.termsAcceptedAt.toISOString() : undefined) : undefined,
+    privacyConsentAt: includeSensitive ? (b.privacyConsentAt ? b.privacyConsentAt.toISOString() : undefined) : undefined,
     timeline: timelines.map((t) => ({ at: t.at ? t.at.toISOString() : undefined, label: t.label })),
   };
 }
@@ -1104,9 +1113,15 @@ export interface LiveSessionRow {
   arrivedAt: Date | null;
   plan: { title: string; detail?: string }[];
   stepsDone: number;
+  workoutItems: { id: string; name: string; trainerDoneAt: Date | null; customerDoneAt: Date | null }[];
+  trainerDone: number;
+  customerDone: number;
+  workoutTotal: number;
+  qualityScore: number | null;
+  qualityFlags: string[];
 }
 
-/** All bookings currently in service, with counted completed plan steps. */
+/** All bookings currently in service, with counted completed plan steps + workout item dual-verification. */
 export async function getLiveSessions(): Promise<LiveSessionRow[]> {
   const rows = await db
     .select()
@@ -1116,7 +1131,7 @@ export async function getLiveSessions(): Promise<LiveSessionRow[]> {
   if (!rows.length) return [];
 
   const ids = rows.map((b) => b.id);
-  const [evs, allServices, allTrainers] = await Promise.all([
+  const [evs, allServices, allTrainers, allReviews] = await Promise.all([
     db
       .select({ bookingId: sessionEventsTable.bookingId })
       .from(sessionEventsTable)
@@ -1128,23 +1143,291 @@ export async function getLiveSessions(): Promise<LiveSessionRow[]> {
       ),
     db.select().from(servicesTable),
     db.select().from(trainersTable),
+    db.select({ bookingId: reviewsTable.bookingId, rating: reviewsTable.rating }).from(reviewsTable).where(inArray(reviewsTable.bookingId, ids)),
   ]);
   const serviceByUuid = new Map(allServices.map((s) => [s.id, s.slug]));
   const trainerByUuid = new Map(allTrainers.map((t) => [t.id, t.code]));
+  const reviewByBooking = new Map<string, number | null>();
+  for (const r of allReviews) reviewByBooking.set(r.bookingId, r.rating ?? null);
   const counts = new Map<string, number>();
   for (const e of evs) counts.set(e.bookingId, (counts.get(e.bookingId) ?? 0) + 1);
 
-  return rows.map((b) => ({
-    id: b.id,
+  // Workout item completion per booking (dual verification).
+  const assignments = await db.select().from(workoutAssignmentsTable).where(inArray(workoutAssignmentsTable.bookingId, ids));
+  const assignmentByBooking = new Map<string, typeof workoutAssignmentsTable.$inferSelect[]>();
+  for (const a of assignments) {
+    const list = assignmentByBooking.get(a.bookingId!) ?? [];
+    list.push(a);
+    assignmentByBooking.set(a.bookingId!, list);
+  }
+  const assignmentIds = assignments.map((a) => a.id);
+  const workoutItemsMap = new Map<string, typeof workoutItemsTable.$inferSelect[]>();
+  if (assignmentIds.length) {
+    const items = await db.select().from(workoutItemsTable).where(inArray(workoutItemsTable.assignmentId, assignmentIds));
+    for (const i of items) {
+      const list = workoutItemsMap.get(i.assignmentId!) ?? [];
+      list.push(i);
+      workoutItemsMap.set(i.assignmentId!, list);
+    }
+  }
+
+  const itemsByBooking = new Map<string, typeof workoutItemsTable.$inferSelect[]>();
+  for (const [bid, asList] of assignmentByBooking) {
+    const flat: typeof workoutItemsTable.$inferSelect[] = [];
+    for (const a of asList) {
+      flat.push(...(workoutItemsMap.get(a.id) ?? []));
+    }
+    itemsByBooking.set(bid, flat);
+  }
+
+  return rows.map((b) => {
+    const items = itemsByBooking.get(b.id) ?? [];
+    const trainerDone = items.filter((i) => i.trainerDoneAt).length;
+    const customerDone = items.filter((i) => i.customerDoneAt).length;
+    const dualDone = items.filter((i) => i.trainerDoneAt && i.customerDoneAt).length;
+    const base = items.length ? Math.round((dualDone / items.length) * 100) : 100;
+    const rating = reviewByBooking.get(b.id) ?? null;
+    const flags: string[] = [];
+    if (dualDone === 0 && items.length > 0) flags.push("No dual-verified items");
+    if (!b.customerConfirmedAt && ["completed", "departed"].includes(b.status ?? "")) flags.push("Not customer-confirmed");
+    const score = Math.max(0, Math.min(100, base));
+    return {
+      id: b.id,
+      bookingNo: b.bookingNo,
+      customerName: b.customerName,
+      serviceId: serviceByUuid.get(b.serviceId) ?? b.serviceId,
+      trainerId: b.trainerId ? trainerByUuid.get(b.trainerId) ?? b.trainerId : null,
+      startedAt: b.startedAt,
+      arrivedAt: b.arrivedAt,
+      plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+      stepsDone: counts.get(b.id) ?? 0,
+      workoutItems: items.map((i) => ({
+        id: i.id,
+        name: i.name,
+        trainerDoneAt: i.trainerDoneAt,
+        customerDoneAt: i.customerDoneAt,
+      })),
+      trainerDone,
+      customerDone,
+      workoutTotal: items.length,
+      qualityScore: score,
+      qualityFlags: flags,
+    };
+  });
+}
+
+/** Customer confirms they received everything for a completed/departed booking. */
+export async function confirmCustomerReceipt(bookingId: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  if (!["completed", "departed"].includes(b.status ?? "")) return false;
+  await updateBooking(b.id, { customerConfirmedAt: new Date() });
+  await addTimeline(b.id, "Customer confirmed receipt of session", "customer");
+  await pushActivity(`${b.customerName} confirmed session receipt`, "review");
+  return true;
+}
+
+/** Emergency cancel — trainer or customer cancels an in-service/arrived booking mid-session. */
+export async function cancelEmergency(bookingId: string, reason: string, cancelledBy: "trainer" | "customer"): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  if (!["arrived", "in_service"].includes(b.status ?? "")) return false;
+  const patch: Record<string, unknown> = { status: "cancelled", cancelReason: reason, cancelledBy };
+  if (b.paymentStatus === "paid") patch.refundFlag = true;
+  await updateBooking(b.id, patch);
+  await addTimeline(b.id, `Emergency cancel · ${cancelledBy} · ${reason}${b.paymentStatus === "paid" ? " · refund flagged" : ""}`, cancelledBy);
+  await pushActivity(`${b.customerName} · emergency cancel (${cancelledBy})${b.paymentStatus === "paid" ? " · refund flagged" : ""}`, "complaint");
+  return true;
+}
+
+/** In-app session extension: trainer logs customer-requested overtime at pro-rata pricing. */
+export async function extendBookingSession(
+  bookingId: string,
+  extraMinutes: number,
+): Promise<{ ok: boolean; reason?: string; durationMin?: number; pricePaise?: number; extensionPaise?: number }> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return { ok: false, reason: "not_found" };
+  if (!["arrived", "in_service"].includes(b.status ?? "")) return { ok: false, reason: "bad_status_transition" };
+  if (![15, 30].includes(extraMinutes)) return { ok: false, reason: "validation_error" };
+  const baseDuration = b.durationMin || 60;
+  // Pro-rata on the *undiscounted* session rate so extensions never undercharge.
+  const extensionPaise = Math.round((b.pricePaise / baseDuration) * extraMinutes);
+  const newPricePaise = b.pricePaise + extensionPaise;
+  const newDurationMin = baseDuration + extraMinutes;
+  await updateBooking(b.id, { pricePaise: newPricePaise, durationMin: newDurationMin });
+  await addSessionEvent(b.id, "session_extended", `Session extended +${extraMinutes} min · ₹${Math.round(extensionPaise / 100)}`, {
+    extraMinutes,
+    extensionPaise,
+    newDurationMin,
+    newPricePaise,
+  });
+  await addTimeline(b.id, `Session extended · +${extraMinutes} min · ₹${Math.round(extensionPaise / 100)} (in-app, pro-rata)`, "trainer");
+  await pushActivity(`${b.customerName} · session extended +${extraMinutes} min · ₹${Math.round(extensionPaise / 100)}`, "payment");
+  return { ok: true, durationMin: newDurationMin, pricePaise: newPricePaise, extensionPaise };
+}
+
+/** Record a trainer's digital acceptance of the current Partner Agreement (gate). */
+export async function acceptTrainerAgreementForClerk(
+  clerkUserId: string,
+  email: string | null,
+  meta: { version: string; ip: string; userAgent: string },
+): Promise<boolean> {
+  const row = await resolveTrainerRowForClerk(clerkUserId, email);
+  if (!row) return false;
+  await db.update(trainersTable)
+    .set({
+      agreementVersion: meta.version,
+      agreementAcceptedAt: new Date(),
+      agreementAcceptedIp: meta.ip,
+      agreementUserAgent: meta.userAgent,
+    })
+    .where(eq(trainersTable.id, row.id));
+  // Keep the linked application row in sync for the audit trail.
+  if (row.code) {
+    await db.update(trainerApplicationsTable)
+      .set({
+        agreementVersion: meta.version,
+        agreementAcceptedAt: new Date(),
+        agreementAcceptedIp: meta.ip,
+        agreementUserAgent: meta.userAgent,
+      })
+      .where(sql`${trainerApplicationsTable.code} = ${row.code}`);
+  }
+  await logAdminAction({
+    actorClerkId: clerkUserId,
+    actorEmail: email ?? null,
+    action: "trainer.agreement.accepted",
+    target: row.code ?? row.id,
+    detail: `${meta.version} · IP ${meta.ip}`,
+  });
+  return true;
+}
+
+/** Schedule a follow-up for a completed/departed booking. */
+export async function scheduleFollowUp(bookingId: string, followUpAt: Date): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  if (!["completed", "departed"].includes(b.status ?? "")) return false;
+  await updateBooking(b.id, { followUpAt });
+  await addTimeline(b.id, `Follow-up scheduled · ${followUpAt.toISOString()}`, "owner");
+  await pushActivity(`${b.customerName} · follow-up scheduled`, "message");
+  return true;
+}
+
+/** Mark a booking's follow-up as done. */
+export async function markFollowUpDone(bookingId: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  await updateBooking(b.id, { followUpDone: true });
+  await addTimeline(b.id, "Follow-up completed", "owner");
+  return true;
+}
+
+/** Mark a booking as a no-show. Flags for refund review if already paid. */
+export async function markNoShow(bookingId: string, reason: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  const patch: Record<string, unknown> = { noShow: true, status: "cancelled", cancelReason: reason, cancelledBy: "owner" };
+  if (b.paymentStatus === "paid") patch.refundFlag = true;
+  await updateBooking(b.id, patch);
+  await addTimeline(b.id, `No-show · ${reason}`, "owner");
+  await pushActivity(`${b.customerName} · no-show${b.paymentStatus === "paid" ? " · refund flagged" : ""}`, "complaint");
+  return true;
+}
+
+/** Flag a booking for refund review. */
+export async function markRefundFlag(bookingId: string, flag: boolean): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  await updateBooking(b.id, { refundFlag: flag });
+  await addTimeline(b.id, flag ? "Refund flagged · owner review needed" : "Refund flag cleared", "owner");
+  return true;
+}
+
+/** All pending follow-ups (not yet done) for the admin queue. */
+export interface FollowUpRow {
+  id: string;
+  bookingNo: string;
+  customerName: string;
+  customerPhone: string;
+  trainerId: string | null;
+  followUpAt: Date | null;
+  status: string | null;
+  rating: number | null;
+}
+export async function getFollowUps(): Promise<FollowUpRow[]> {
+  const rows = await db
+    .select()
+    .from(bookingsTable)
+    .where(
+      and(
+        eq(bookingsTable.followUpDone, false),
+        isNotNull(bookingsTable.followUpAt),
+        lte(bookingsTable.followUpAt, new Date())
+      )
+    )
+    .orderBy(asc(bookingsTable.followUpAt));
+  const out: FollowUpRow[] = [];
+  for (const b of rows) {
+    const [rv] = await db.select({ rating: reviewsTable.rating }).from(reviewsTable).where(eq(reviewsTable.bookingId, b.id)).limit(1);
+    out.push({
+      id: b.id,
+      bookingNo: b.bookingNo,
+      customerName: b.customerName,
+      customerPhone: b.customerPhone,
+      trainerId: b.trainerId,
+      followUpAt: b.followUpAt,
+      status: b.status,
+      rating: rv?.rating ?? null,
+    });
+  }
+  return out;
+}
+
+/** Compute a session quality score from dual-verified items, form errors, and customer rating. */
+export interface SessionQualityScore {
+  bookingId: string;
+  bookingNo: string;
+  customerName: string;
+  score: number; // 0-100
+  dualDone: number;
+  totalItems: number;
+  formDeduction: number;
+  rating: number | null;
+  flags: string[];
+}
+export async function computeSessionQuality(bookingId: string): Promise<SessionQualityScore | null> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return null;
+  const [assignment] = await db.select().from(workoutAssignmentsTable).where(eq(workoutAssignmentsTable.bookingId, b.id)).limit(1);
+  const [items, errors, review] = await Promise.all([
+    assignment
+      ? db.select().from(workoutItemsTable).where(eq(workoutItemsTable.assignmentId, assignment.id))
+      : Promise.resolve([]),
+    db.select().from(workoutErrorsTable).where(eq(workoutErrorsTable.bookingId, b.id)),
+    db.select().from(reviewsTable).where(eq(reviewsTable.bookingId, b.id)).limit(1),
+  ]);
+  const dualDone = items.filter((i) => i.trainerDoneAt && i.customerDoneAt).length;
+  const formDeduction = errors.reduce((a, e) => a + (e.deduction ?? 0), 0);
+  const rating = review[0]?.rating ?? null;
+  const flags: string[] = [];
+  if (dualDone === 0 && items.length > 0) flags.push("No dual-verified items");
+  if (formDeduction > 10) flags.push("High form-error deduction");
+  if (!b.customerConfirmedAt && ["completed", "departed"].includes(b.status ?? "")) flags.push("Not customer-confirmed");
+  if (b.refundFlag) flags.push("Refund flagged");
+  const base = items.length ? Math.round((dualDone / items.length) * 100) : 100;
+  const score = Math.max(0, Math.min(100, base - formDeduction));
+  return {
+    bookingId: b.id,
     bookingNo: b.bookingNo,
     customerName: b.customerName,
-    serviceId: serviceByUuid.get(b.serviceId) ?? b.serviceId,
-    trainerId: b.trainerId ? trainerByUuid.get(b.trainerId) ?? b.trainerId : null,
-    startedAt: b.startedAt,
-    arrivedAt: b.arrivedAt,
-    plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
-    stepsDone: counts.get(b.id) ?? 0,
-  }));
+    score,
+    dualDone,
+    totalItems: items.length,
+    formDeduction,
+    rating,
+    flags,
+  };
 }
 
 export async function submitReview(bookingId: string, r: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string }) {
@@ -1317,6 +1600,7 @@ export async function createTrainerApplication(input: {
   name: string; email: string; phone: string; password: string; role: string;
   specialties: string[]; services: string[]; exp: number; languages: string[];
   areas: string[]; bio: string; gender: "m" | "f"; photo?: string; refCode?: string;
+  agreementVersion?: string; agreementAcceptedAt?: Date; agreementAcceptedIp?: string; agreementUserAgent?: string;
 }) {
   const code = await nextTrainerCode();
   const [app] = await db.insert(trainerApplicationsTable).values({
@@ -1335,6 +1619,10 @@ export async function createTrainerApplication(input: {
     gender: input.gender,
     photo: input.photo ?? null,
     refCode: input.refCode ?? null,
+    agreementVersion: input.agreementVersion ?? null,
+    agreementAcceptedAt: input.agreementAcceptedAt ?? null,
+    agreementAcceptedIp: input.agreementAcceptedIp ?? null,
+    agreementUserAgent: input.agreementUserAgent ?? null,
     status: "applied",
   }).returning();
   await pushActivity(`New trainer application · ${input.name} · ${input.role}`, "gallery");
@@ -1369,6 +1657,10 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
         areas: app.areas ?? [],
         listed: true,
         clerkUserId: app.clerkUserId ?? null,
+        agreementVersion: app.agreementVersion ?? null,
+        agreementAcceptedAt: app.agreementAcceptedAt ?? null,
+        agreementAcceptedIp: app.agreementAcceptedIp ?? null,
+        agreementUserAgent: app.agreementUserAgent ?? null,
       });
     }
   } else if (status === "rejected") {
@@ -1626,6 +1918,8 @@ export async function buildAdminState() {
       listed: allTrainers.find((t) => t.code === a.code)?.listed ?? true,
       clerkUserId: a.clerkUserId ?? null,
       refCode: a.refCode ?? undefined,
+      agreementVersion: a.agreementVersion ?? undefined,
+      agreementAcceptedAt: ts(a.agreementAcceptedAt) ?? undefined,
       commissionPct: Number(allTrainers.find((t) => t.code === a.code)?.commissionPct ?? 60),
       credentials: allTrainers.find((t) => t.code === a.code)?.credentials ?? [],
       rating: (() => { const r = allTrainers.find((t) => t.code === a.code); const st = r ? statsFor(r.id) : undefined; return st?.rating ?? (r ? Number(r.rating ?? 0) || undefined : undefined); })(),
@@ -1675,6 +1969,8 @@ function mapTrainerRow(t: TrainerRow) {
     reviews: t.reviewCount ?? 0,
     commissionPct: Number(t.commissionPct ?? 60),
     credentials: t.credentials ?? [],
+    agreementVersion: t.agreementVersion ?? undefined,
+    agreementAcceptedAt: t.agreementAcceptedAt ? ts(t.agreementAcceptedAt) : undefined,
   };
 }
 

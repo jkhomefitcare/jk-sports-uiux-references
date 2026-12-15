@@ -28,6 +28,7 @@ export const metadata: Metadata = {
     images: ["/carewell-home-physiotherapy-session.webp"],
   },
   icons: { icon: "/favicon.svg" },
+  alternates: { canonical: `${SITE_URL}/` },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

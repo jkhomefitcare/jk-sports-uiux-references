@@ -1,6 +1,7 @@
 import { createTrainerApplication, updateTrainerApplication } from "@/db/repo";
-import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, rateLimit, clientIp, requestAuditMeta, unpackError } from "@/lib/api-server";
 import { getCurrentUser } from "@/lib/auth-server";
+import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,12 @@ export async function POST(request: Request) {
       return err("validation_error", `Missing field: ${k}`);
     }
   }
+  // Mandatory Partner Agreement acceptance (digital signature audit trail).
+  if (b.acceptedTrainerAgreement !== true) {
+    return err("validation_error", "Please accept the Trainer Partner Agreement to apply");
+  }
   try {
+    const audit = requestAuditMeta(request);
     const app = await createTrainerApplication({
       name: String(b.name),
       email: String(b.email),
@@ -42,6 +48,10 @@ export async function POST(request: Request) {
         b.photo.length < 3_000_000
           ? b.photo
           : undefined,
+      agreementVersion: TRAINER_AGREEMENT_VERSION,
+      agreementAcceptedAt: new Date(),
+      agreementAcceptedIp: audit.ip,
+      agreementUserAgent: audit.userAgent,
     });
     // Link the Clerk user ID to the application (only when signed in).
     // Best-effort: a linking failure must not fail an otherwise-created

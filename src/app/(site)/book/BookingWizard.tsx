@@ -10,6 +10,7 @@ import type { Booking } from "@/lib/api";
 import { AREAS, COUPONS, MODE_LABEL, Mode, PAIN_AREAS, SERVICES, TIME_SLOTS } from "@/lib/data";
 import { useNow } from "@/lib/store";
 import { addDays, cn, fmtDate, fmtSlot, inr, ymd } from "@/lib/utils";
+import { TERMS_VERSION } from "@/lib/legal";
 
 const STEPS = ["Service", "Place", "Time", "Details", "Confirm"];
 const TITLES = ["What do you need?", "Where should we come?", "Select a date & time", "Your details", "Review & confirm"];
@@ -41,6 +42,7 @@ export default function BookingWizard() {
   const [applied, setApplied] = useState("");
   const [payOnline, setPayOnline] = useState(false);
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [pendingOnline, setPendingOnline] = useState<{ booking: Booking; orderId: string; keyId: string } | null>(null);
   const [rzp, setRzp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -74,7 +76,7 @@ export default function BookingWizard() {
     (step === 1 && !!mode && !!area && (mode === "centre" || address.trim().length > 4)) ||
     (step === 2 && !!effectiveDate && !!time) ||
     (step === 3 && name.trim().length > 1 && phoneOk) ||
-    step === 4;
+    (step === 4 && acceptedTerms);
 
   const submit = async (paid: boolean) => {
     if (!service || !mode || submitting) return;
@@ -84,6 +86,7 @@ export default function BookingWizard() {
         serviceSlug: service.id, mode, date: effectiveDate, time, sameDay, therapistPref: pref,
         name: name.trim(), phone, address: address.trim(), area,
         notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid, whatsappOptIn,
+        acceptedTerms: true, termsVersion: TERMS_VERSION,
       });
       // Remember the booking number on this device so the dashboard and
       // My Bookings find this session without re-typing the phone.
@@ -517,6 +520,24 @@ export default function BookingWizard() {
                   {applied && <p className="mt-2 font-body-sm text-body-sm text-primary">✓ {applied} applied — you save {inr(discount)}</p>}
 
                   <div className="mt-6">{payPills}</div>
+
+                  <label className="mt-6 flex cursor-pointer items-start gap-2.5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+                    <input
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={(e) => setAcceptedTerms(e.target.checked)}
+                      className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-outline-variant text-primary-container focus:ring-2 focus:ring-primary-container"
+                    />
+                    <span className="font-body-sm text-body-sm text-on-surface-variant">
+                      I agree to the JK Home Fitcare{" "}
+                      <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Terms &amp; Conditions</Link>{" "}
+                      (including booking all follow-up sessions and extensions strictly through JK Home Fitcare) and{" "}
+                      <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Privacy Policy</Link>.
+                    </span>
+                  </label>
+                  {step === 4 && !acceptedTerms && (
+                    <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">Please accept the Terms &amp; Conditions and Privacy Policy to confirm your booking.</p>
+                  )}
                 </div>
               )}
             </div>

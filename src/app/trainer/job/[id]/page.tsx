@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LiveTimer } from "@/components/admin";
 import { toast } from "@/components/ui";
-import { addWorkoutError, assignTrainer, claimJob, completePlanStep, completeService, completeWorkoutItem, dataMode, markArrived, markDeparted, markPaid, scanBookingStart, startService, useAdminData } from "@/lib/api";
+import { addWorkoutError, assignTrainer, claimJob, completePlanStep, completeService, completeWorkoutItem, dataMode, extendBookingSession, markArrived, markDeparted, markNoShow, markPaid, scanBookingStart, startService, useAdminData, cancelEmergency, confirmCustomerReceipt } from "@/lib/api";
 import { uploadToStorage } from "@/lib/supabase";
 import { useTrainerLang } from "../../lang";
 import type { WorkoutErrorRow } from "@/lib/store";
@@ -101,6 +101,10 @@ export default function JobPage() {
   const [busy, setBusy] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [stepsDone, setStepsDone] = useState<boolean[]>([]);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [noShowOpen, setNoShowOpen] = useState(false);
+  const [noShowReason, setNoShowReason] = useState("");
 
   const [loggedErrors, setLoggedErrors] = useState<WorkoutErrorRow[]>([]);
   const [trainerDoneLocal, setTrainerDoneLocal] = useState<Record<string, boolean>>({});
@@ -119,6 +123,46 @@ export default function JobPage() {
     setErrTags({});
     setErrSev({});
   }
+
+  const handleCancelEmergency = async () => {
+    if (!b) return;
+    if (!cancelReason.trim()) {
+      toast("Please enter a reason");
+      return;
+    }
+    setBusy(true);
+    try {
+      await cancelEmergency(b.id, cancelReason.trim(), "trainer");
+      setCancelOpen(false);
+      setCancelReason("");
+      await s.refresh?.();
+      toast("Session cancelled · emergency");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not cancel session");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleNoShow = async () => {
+    if (!b) return;
+    if (!noShowReason.trim()) {
+      toast("Please enter a reason");
+      return;
+    }
+    setBusy(true);
+    try {
+      await markNoShow(b.id, noShowReason.trim());
+      setNoShowOpen(false);
+      setNoShowReason("");
+      await s.refresh?.();
+      toast("Marked as no-show");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not mark no-show");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const PRESET_ERROR_TAGS = ["Knees caving inward", "Rounded back", "Half reps", "Too fast", "Holding breath", "Poor posture", "Sagging hips", "Elbows flaring"];
   const SEVERITY_POINTS: Record<string, number> = { minor: 2, moderate: 5, major: 10 };
@@ -287,6 +331,45 @@ export default function JobPage() {
               <span>Background-safe · Timer continues if locked</span>
             </div>
           </section>
+          {b.status === "in_service" && (
+            <section aria-label="Session extension" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Extend session</h2>
+                  <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
+                    Customer asked for more time? Log it here at pro-rata pricing — never off-app.
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  {([15, 30] as const).map((mins) => {
+                    const amt = Math.round((b.price / (b.duration || 60)) * mins);
+                    return (
+                      <button
+                        key={mins}
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          setBusy(true);
+                          try {
+                            const r = await extendBookingSession(b.id, mins);
+                            await s.refresh?.();
+                            toast(`Session extended +${mins} min · +${inr(r.extensionPaise / 100)} logged in-app`);
+                          } catch (e) {
+                            toast(e instanceof Error ? e.message : "Could not log extension");
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                        className="rounded-lg border border-primary-container bg-primary-fixed px-4 py-2.5 font-label-lg text-label-lg text-on-primary-fixed-variant transition-colors hover:bg-primary-container hover:text-on-primary active:scale-[0.98] disabled:opacity-45"
+                      >
+                        +{mins} min · +{inr(amt)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
           <div className="grid items-start gap-5 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-7">
           <section aria-label="Session Plan" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
@@ -501,14 +584,111 @@ export default function JobPage() {
         </main>
         <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-inverse-primary/15 bg-inverse-surface/95 px-5 py-3 backdrop-blur-sm">
           <div className="mx-auto max-w-[1400px]">
-            <button
-              className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98]"
-              onClick={() => { if (b.status === "arrived") startService(b.id); setStage("report"); }}
-            >
-              <span>{t("completeSession")} →</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                className="flex-1 flex h-14 items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98]"
+                onClick={() => { if (b.status === "arrived") startService(b.id); setStage("report"); }}
+              >
+                <span>{t("completeSession")} →</span>
+              </button>
+              <button
+                className="flex-1 flex h-14 items-center justify-center gap-2 rounded-lg border border-error bg-error-container/10 font-label-lg text-label-lg text-on-error-container hover:bg-error-container/20 active:scale-[0.98]"
+                onClick={() => setCancelOpen(true)}
+              >
+                <span className="material-symbols-outlined text-[18px]">warning</span>
+                <span>Emergency Cancel</span>
+              </button>
+              <button
+                className="flex-1 flex h-14 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low active:scale-[0.98]"
+                onClick={() => setNoShowOpen(true)}
+              >
+                <span className="material-symbols-outlined text-[18px]">report</span>
+                <span>No-show</span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {cancelOpen && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-on-surface/50 backdrop-blur-sm" onClick={() => setCancelOpen(false)}>
+            <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface">Emergency Cancel</h3>
+                <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setCancelOpen(false)} aria-label="Close">
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+              <p className="mb-4 font-body-sm text-body-sm text-on-surface-variant">
+                Cancelling will mark this session as cancelled. Only do this for a genuine emergency.
+              </p>
+              <div className="space-y-3">
+                <label className="block font-label-sm text-label-sm text-on-surface">Reason</label>
+                <textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-container"
+                  placeholder="e.g. Customer unwell, equipment failure, safety concern…"
+                />
+              </div>
+              <div className="mt-6 flex gap-2">
+                <button
+                  onClick={() => setCancelOpen(false)}
+                  className="flex-1 rounded-lg border border-outline-variant px-4 py-3 font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-low"
+                >
+                  Keep session
+                </button>
+                <button
+                  disabled={busy || !cancelReason.trim()}
+                  onClick={handleCancelEmergency}
+                  className="flex-1 rounded-lg px-4 py-3 font-label-sm text-label-sm text-error transition-colors hover:bg-error-container/40 disabled:opacity-45"
+                >
+                  {busy ? "Cancelling…" : "Confirm cancel"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {noShowOpen && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-on-surface/50 backdrop-blur-sm" onClick={() => setNoShowOpen(false)}>
+            <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface">Mark No-show</h3>
+                <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setNoShowOpen(false)} aria-label="Close">
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+              <p className="mb-4 font-body-sm text-body-sm text-on-surface-variant">
+                Marking as no-show will cancel the session. If already paid, it will be flagged for refund review.
+              </p>
+              <div className="space-y-3">
+                <label className="block font-label-sm text-label-sm text-on-surface">Reason</label>
+                <textarea
+                  value={noShowReason}
+                  onChange={(e) => setNoShowReason(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-container"
+                  placeholder="e.g. Customer not home, phone unreachable…"
+                />
+              </div>
+              <div className="mt-6 flex gap-2">
+                <button
+                  onClick={() => setNoShowOpen(false)}
+                  className="flex-1 rounded-lg border border-outline-variant px-4 py-3 font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-low"
+                >
+                  Keep session
+                </button>
+                <button
+                  disabled={busy || !noShowReason.trim()}
+                  onClick={handleNoShow}
+                  className="flex-1 rounded-lg px-4 py-3 font-label-sm text-label-sm text-error transition-colors hover:bg-error-container/40 disabled:opacity-45"
+                >
+                  {busy ? "Marking…" : "Confirm no-show"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

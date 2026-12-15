@@ -57,6 +57,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { href: "/admin/marketing", label: "Campaigns", icon: "campaign" },
     { href: "/admin/whatsapp", label: "WhatsApp", icon: "chat_bubble" },
     { href: "/admin/payments", label: "Payments", icon: "payments" },
+    { href: "/admin/follow-ups", label: "Follow-ups", icon: "schedule" },
   ];
 
   if (!s.ready) {

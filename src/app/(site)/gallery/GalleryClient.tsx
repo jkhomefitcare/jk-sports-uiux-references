@@ -26,7 +26,7 @@ export default function GalleryPage() {
       <div className="grid gap-6 md:grid-cols-3">
         {posts.map((p) => (
           <article key={(p as { id: string }).id} className="card overflow-hidden">
-            <Image src={(p as { imageUrl?: string }).imageUrl ?? (p as { image?: string }).image ?? ""} alt="" width={400} height={176} loading="lazy" className="h-44 w-full object-cover" />
+            <Image src={(p as { imageUrl?: string }).imageUrl ?? (p as { image?: string }).image ?? ""} alt={(p as { title?: string }).title ?? ""} width={400} height={176} loading="lazy" className="h-44 w-full object-cover" />
             <div className="p-5">
               <div className="flex items-center justify-between text-xs">
                 <span className="rounded-full bg-clay-soft px-2.5 py-1 font-semibold text-clay">{(p as { tag?: string }).tag ?? "News"}</span>

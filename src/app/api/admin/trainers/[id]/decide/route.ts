@@ -39,12 +39,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!done) return err("not_found", "Application not found", 404);
 
     // When approved, link the Clerk user and set their role to "trainer"
+    let agreementDetail: string | null = null;
     if (status === "approved") {
       const [app] = await db
-        .select({ email: trainerApplicationsTable.email })
+        .select({
+          email: trainerApplicationsTable.email,
+          agreementVersion: trainerApplicationsTable.agreementVersion,
+          agreementAcceptedAt: trainerApplicationsTable.agreementAcceptedAt,
+          agreementAcceptedIp: trainerApplicationsTable.agreementAcceptedIp,
+        })
         .from(trainerApplicationsTable)
         .where(eq(trainerApplicationsTable.code, id))
         .limit(1);
+      if (app?.agreementVersion) {
+        agreementDetail = `Agreement ${app.agreementVersion} accepted ${app.agreementAcceptedAt ? app.agreementAcceptedAt.toISOString() : ""}${app.agreementAcceptedIp ? ` · IP ${app.agreementAcceptedIp}` : ""}`.trim();
+      }
       if (app?.email) {
         try {
           const clerk = await clerkClient();
@@ -76,7 +85,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       actorEmail: me?.email ?? null,
       action: `trainer.application.${status}`,
       target: id,
-      detail: typeof notice === "string" ? notice : null,
+      detail: [typeof notice === "string" ? notice : null, agreementDetail].filter(Boolean).join(" · ") || null,
     });
     return ok({ ok: true, status });
   } catch (e) {

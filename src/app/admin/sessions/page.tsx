@@ -15,6 +15,12 @@ interface LiveSession {
   arrivedAt: string | null;
   plan: { title: string; detail?: string }[];
   stepsDone: number;
+  workoutItems: { id: string; name: string; trainerDoneAt: string | null; customerDoneAt: string | null }[];
+  trainerDone: number;
+  customerDone: number;
+  workoutTotal: number;
+  qualityScore: number | null;
+  qualityFlags: string[];
 }
 
 function fmtElapsed(ms: number) {
@@ -32,6 +38,7 @@ export default function SessionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState<string | null>(null);
+  const [eventSource, setEventSource] = useState<EventSource | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -47,30 +54,36 @@ export default function SessionsPage() {
     }
   }, []);
 
+  // SSE: initial payload arrives immediately, heartbeats keep it alive.
   useEffect(() => {
-    let alive = true;
-    const fetchData = () =>
-      fetch("/api/admin/sessions", { cache: "no-store" })
-        .then(async (res) => {
-          if (!res.ok) throw new Error("unauthorized");
-          const j = await res.json();
-          if (!alive) return;
-          setSessions(j.sessions ?? []);
+    const es = new EventSource("/api/admin/sessions/stream");
+    setEventSource(es);
+    let tick = 0;
+    es.onmessage = (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.sessions) {
+          setSessions(data.sessions);
           setError(null);
-        })
-        .catch(() => {
-          if (alive) setError("Live feed unavailable — refresh to retry.");
-        })
-        .finally(() => {
-          if (alive) setLoaded(true);
-        });
-    fetchData();
-    const t = setInterval(fetchData, 10000);
-    return () => {
-      alive = false;
-      clearInterval(t);
+          setLoaded(true);
+        }
+        // On each heartbeat (every few ticks), do a fresh fetch to capture
+        // any changes that happened server-side since the last push.
+        tick += 1;
+        if (tick % 3 === 0) void load();
+      } catch {
+        // ignore malformed frames
+      }
     };
-  }, []);
+    es.onerror = () => {
+      setError("Live feed disconnected — using manual refresh.");
+      es.close();
+    };
+    return () => {
+      es.close();
+      setEventSource(null);
+    };
+  }, [load]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -85,11 +98,11 @@ export default function SessionsPage() {
         <div>
           <h1 className="font-headline-md text-headline-md text-on-surface">Live Sessions</h1>
           <p className="mt-1 font-body-md text-body-md text-on-surface-variant">
-            In-service visits · timer ticks live per session
+            In-service visits · timer ticks live · SSE push enabled
           </p>
         </div>
         <div className="flex items-center gap-4 font-label-sm text-label-sm">
-          <span className="inline-flex items-center gap-1.5 text-secondary">
+          <span className={cn("inline-flex items-center gap-1.5 text-secondary", loaded ? "" : "opacity-50")}>
             <span className="live-dot" /> LIVE · {live.length} session{live.length === 1 ? "" : "s"}
           </span>
           <button
@@ -126,13 +139,25 @@ export default function SessionsPage() {
             const done = Math.min(s.stepsDone, total);
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
             const current = total > 0 && done < total ? s.plan[done] : null;
+            const qScore = s.qualityScore ?? null;
+            const qBad = qScore !== null && qScore < 60;
             return (
               <div
                 key={s.id}
-                className="flex flex-col gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5"
+                className={cn(
+                  "flex flex-col gap-4 rounded-xl border p-5",
+                  qBad ? "border-error bg-error-container/20" : "border-outline-variant bg-surface-container-lowest",
+                )}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
+                      {qBad ? (
+                        <span className="material-symbols-outlined text-[16px] text-error">warning</span>
+                      ) : (
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-primary-container" />
+                      )}
+                    </div>
                     {tr ? (
                       <Avatar name={tr.name} color={tr.color} size={42} />
                     ) : (
@@ -145,7 +170,7 @@ export default function SessionsPage() {
                       <p className="truncate font-body-sm text-body-sm text-on-surface-variant">{s.customerName} · {s.bookingNo}</p>
                     </div>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-secondary/15 px-2.5 py-1 font-label-sm text-label-sm text-secondary">
+                  <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-label-sm text-label-sm", qBad ? "bg-error-container text-on-error-container" : "bg-secondary/15 text-secondary")}>
                     <span className="live-dot" /> Serving
                   </span>
                 </div>
@@ -187,6 +212,53 @@ export default function SessionsPage() {
                       <p className="mt-2 truncate font-body-sm text-body-sm text-on-surface-variant">
                         <span className="font-semibold text-on-surface">Now:</span> {current.title}
                       </p>
+                    )}
+                  </div>
+                )}
+
+                {s.workoutTotal > 0 && (
+                  <div className="mt-4 rounded-lg border border-outline-variant bg-surface-container-low p-3">
+                    <div className="mb-1.5 flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+                      <span>Workout items</span>
+                      <span className="tabular-nums text-on-surface">
+                        {s.trainerDone} trainer · {s.customerDone} customer / {s.workoutTotal}
+                      </span>
+                    </div>
+                    <div className="flex gap-2">
+                      <div className="flex-1 h-2 overflow-hidden rounded-full bg-surface-container-low">
+                        <div
+                          className="h-full rounded-full bg-primary-container transition-all duration-700"
+                          style={{ width: `${s.workoutTotal > 0 ? Math.round((s.trainerDone / s.workoutTotal) * 100) : 0}%` }}
+                        />
+                      </div>
+                      <div className="flex-1 h-2 overflow-hidden rounded-full bg-surface-container-low">
+                        <div
+                          className="h-full rounded-full bg-secondary-container transition-all duration-700"
+                          style={{ width: `${s.workoutTotal > 0 ? Math.round((s.customerDone / s.workoutTotal) * 100) : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div className="mt-1 flex items-center gap-1 font-body-xs text-body-xs text-on-surface-variant">
+                      <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-primary-container" /> Trainer done</span>
+                      <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-secondary-container" /> Customer done</span>
+                    </div>
+                  </div>
+                )}
+
+                {qScore !== null && (
+                  <div className="mt-3 rounded-lg border px-3 py-2.5">
+                    <div className="flex items-center justify-between font-label-sm text-label-sm">
+                      <span className={cn(qBad ? "text-error" : "text-on-surface-variant")}>Session quality</span>
+                      <span className={cn("tabular-nums font-semibold", qBad ? "text-error" : "text-on-surface")}>{qScore}/100</span>
+                    </div>
+                    {s.qualityFlags.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1 font-body-xs text-body-xs">
+                        {s.qualityFlags.map((f) => (
+                          <span key={f} className="rounded-full border border-error/40 px-2 py-0.5 text-error/90">
+                            {f}
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
                 )}

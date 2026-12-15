@@ -8,6 +8,7 @@ import type { Booking } from "@/lib/api";
 import { MODE_LABEL, serviceOf } from "@/lib/data";
 import { getTrainer } from "@/lib/store";
 import { ago, cn, fmtDate, fmtSlot, fmtTime, inr, whatsappLink } from "@/lib/utils";
+import { confirmCustomerReceipt } from "@/lib/api";
 
 const digits = (p: string) => p.replace(/\D/g, "").slice(-10);
 
@@ -91,9 +92,31 @@ function BookingCard({ b }: { b: Booking }) {
   const tr = getTrainer(b.trainerId);
   const prog = progressOf(b.status);
   const canReview = (b.status === "departed" || b.status === "completed") && !b.review;
+  const svcChecklist = (() => {
+    const sv = serviceOf(b.serviceId);
+    return sv?.checklist ?? [];
+  })();
+  const allChecklistVerified = svcChecklist.length > 0 && svcChecklist.every((c) => verifiedChecklist.includes(c));
+  const canConfirm = (b.status === "departed" || b.status === "completed") && !b.customerConfirmedAt && !b.review && allChecklistVerified;
   const lastAt = b.timeline[b.timeline.length - 1]?.at;
   const showOtp = b.otp && ["assigned", "arrived", "in_service"].includes(b.status);
   const [now, setNow] = useState(0);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [verifiedChecklist, setVerifiedChecklist] = useState<string[]>([]);
+
+  const handleConfirmReceipt = async () => {
+    setConfirmBusy(true);
+    try {
+      await confirmCustomerReceipt(b.id);
+      setConfirmOpen(false);
+      toast("Confirmed — thank you!");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not confirm receipt");
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -312,6 +335,16 @@ function BookingCard({ b }: { b: Booking }) {
               >
                 Cancel booking
               </button>
+              {canConfirm && (
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={() => setConfirmOpen(true)}
+                  className={PRIMARY_BTN + " w-full"}
+                >
+                  {confirmBusy ? "Confirming…" : "Confirm you received everything"}
+                </button>
+              )}
               {canReview && (
                 <Link href={`/review/${b.bookingNo}`} className={PRIMARY_BTN + " w-full"}>
                   Rate your experience
@@ -322,6 +355,16 @@ function BookingCard({ b }: { b: Booking }) {
                   Report a problem
                 </Link>
               )}
+              {["arrived", "in_service"].includes(b.status) && (
+                <button
+                  type="button"
+                  className="inline-flex w-full items-center justify-center rounded-lg px-4 py-2 font-label-lg text-label-lg text-error transition-colors duration-200 hover:bg-error-container/40 active:scale-[0.98]"
+                  onClick={() => toast("Emergency cancel request sent — our team will confirm.")}
+                >
+                  <span className="material-symbols-outlined text-[18px]">warning</span>
+                  <span>Emergency Cancel Session</span>
+                </button>
+              )}
               <Link
                 href={`/book?service=${b.serviceId}&name=${encodeURIComponent(b.customerName)}&phone=${encodeURIComponent(b.customerPhone.replace("+91 ", ""))}`}
                 className={OUTLINE_BTN + " w-full"}
@@ -331,6 +374,66 @@ function BookingCard({ b }: { b: Booking }) {
             </div>
             <p className="mt-3 text-center font-body-sm text-body-sm text-on-surface-variant">Free rescheduling up to 2 hours before your slot.</p>
           </section>
+
+          {confirmOpen && (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center bg-on-surface/50 backdrop-blur-sm" onClick={() => setConfirmOpen(false)}>
+              <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface">Confirm Receipt</h3>
+                  <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setConfirmOpen(false)} aria-label="Close">
+                    <span className="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+                <p className="mb-4 font-body-sm text-body-sm text-on-surface-variant">
+                  Confirm that your trainer completed all assigned tasks and you received the full session.
+                </p>
+                <div className="space-y-2">
+                  {svcChecklist.map((c) => (
+                    <div key={c} className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={verifiedChecklist.includes(c)}
+                        onChange={() =>
+                          setVerifiedChecklist((prev) =>
+                            prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]
+                          )
+                        }
+                        className="h-5 w-5 rounded border-outline-variant text-primary-container focus:ring-2 focus:ring-primary-container"
+                      />
+                      <span className={cn("font-body-sm text-body-sm", verifiedChecklist.includes(c) ? "text-primary" : "text-on-surface-variant")}>
+                        {c}
+                      </span>
+                    </div>
+                  ))}
+                  {svcChecklist.length === 0 && (
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">
+                      No service checklist items defined for this session.
+                    </p>
+                  )}
+                  {!allChecklistVerified && svcChecklist.length > 0 && (
+                    <p className="mt-2 font-body-xs text-body-xs text-error">
+                      Please confirm each item above before confirming receipt.
+                    </p>
+                  )}
+                </div>
+                <div className="mt-6 flex gap-2">
+                  <button
+                    onClick={() => setConfirmOpen(false)}
+                    className="flex-1 rounded-lg border border-outline-variant px-4 py-3 font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-low"
+                  >
+                    Not yet
+                  </button>
+                  <button
+                    disabled={confirmBusy}
+                    onClick={handleConfirmReceipt}
+                    className="flex-1 rounded-lg bg-primary-container px-4 py-3 font-label-sm text-label-sm text-on-primary hover:bg-primary transition-colors disabled:opacity-45"
+                  >
+                    {confirmBusy ? "Confirming…" : "Confirm receipt"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </aside>
       </div>
     </div>

@@ -8,6 +8,8 @@ import { applyAsTrainer } from "@/lib/api";
 import { AREAS } from "@/lib/data";
 import { uploadToStorage } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import TrainerAgreementContent from "@/components/legal/TrainerAgreementContent";
+import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
 
 const ROLES = [
   { key: "physiotherapy", label: "Physiotherapist", services: ["physiotherapy", "rehab-program", "hospital-care"] },
@@ -39,6 +41,7 @@ export function JoinClient() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [acceptedAgreement, setAcceptedAgreement] = useState(false);
 
   // Pre-fill name/email from the Clerk user when signed in (once per account).
   // Adjusting state during render is the React-recommended pattern here —
@@ -63,7 +66,7 @@ export function JoinClient() {
     setPhotoName(f.name);
   };
 
-  const valid = name.trim().length > 1 && /.+@.+\..+/.test(email) && /^\d{10}$/.test(phone.replace(/\D/g, "")) && bio.trim().length > 10;
+  const valid = name.trim().length > 1 && /.+@.+\..+/.test(email) && /^\d{10}$/.test(phone.replace(/\D/g, "")) && bio.trim().length > 10 && acceptedAgreement;
 
   const submit = async () => {
     if (!valid || busy) return;
@@ -90,6 +93,7 @@ export function JoinClient() {
         gender,
         photo: photoUrl ?? undefined,
         refCode,
+        acceptedTrainerAgreement: true,
       });
       setDone(true);
     } catch (e) {
@@ -269,11 +273,35 @@ export function JoinClient() {
           <textarea id="j-bio" rows={4} className={input} placeholder="Credentials, experience, and what customers can expect from you…" value={bio} onChange={(e) => setBio(e.target.value)} />
         </div>
 
+        {/* Partner agreement (mandatory digital acceptance) */}
+        <div>
+          <p className={label}>Trainer Partner Agreement · {TRAINER_AGREEMENT_VERSION}</p>
+          <div
+            aria-label="Trainer Partner, Confidentiality and Non-Circumvention Agreement"
+            className="max-h-72 overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-low p-5"
+          >
+            <TrainerAgreementContent />
+          </div>
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={acceptedAgreement}
+              onChange={(e) => setAcceptedAgreement(e.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-outline-variant text-primary-container focus:ring-2 focus:ring-primary-container"
+            />
+            <span className="font-body-sm text-body-sm text-on-surface-variant">
+              I have read and agree to the Trainer Partner, Confidentiality &amp; Non-Circumvention Agreement ({TRAINER_AGREEMENT_VERSION}),
+              including the non-circumvention covenant, in-app routing of extensions, and the 60/40 revenue share. I understand
+              my acceptance is recorded with a timestamp, IP address, and device details.
+            </span>
+          </label>
+        </div>
+
         <button className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98] disabled:opacity-45" disabled={!valid || busy} onClick={submit}>
           <span className="material-symbols-outlined text-[20px]">send</span>
           {busy ? "Submitting…" : "Submit application"}
         </button>
-        {!valid && <p className="text-center font-body-sm text-body-sm text-on-surface-variant">Complete all fields (phone 10 digits, a short bio) to submit.</p>}
+        {!valid && <p className="text-center font-body-sm text-body-sm text-on-surface-variant">Complete all fields, accept the Partner Agreement, and use a 10-digit phone to submit.</p>}
       </div>
     </div>
   );

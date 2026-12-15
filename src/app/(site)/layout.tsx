@@ -19,6 +19,8 @@ const QUICK_LINKS = [
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/join", label: "Join as a trainer" },
+  { href: "/terms", label: "Terms & Conditions" },
+  { href: "/privacy", label: "Privacy Policy" },
 ];
 
 export default function SiteLayout({ children }: { children: ReactNode }) {

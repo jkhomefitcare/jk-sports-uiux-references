@@ -154,6 +154,26 @@ function bookingToDto(b: import("@/lib/store").Booking): Booking {
 
     otp: b.otp, // demo-only
 
+    customerConfirmedAt: b.customerConfirmedAt ? new Date(b.customerConfirmedAt).toISOString() : undefined,
+
+    cancelReason: b.cancelReason ?? undefined,
+
+    cancelledBy: b.cancelledBy ?? undefined,
+
+    followUpAt: b.followUpAt ? new Date(b.followUpAt).toISOString() : undefined,
+
+    followUpDone: b.followUpDone ?? false,
+
+    noShow: b.noShow ?? false,
+
+    refundFlag: b.refundFlag ?? false,
+
+    termsVersion: b.termsVersion ?? undefined,
+
+    termsAcceptedAt: b.termsAcceptedAt ? new Date(b.termsAcceptedAt).toISOString() : undefined,
+
+    privacyConsentAt: b.privacyConsentAt ? new Date(b.privacyConsentAt).toISOString() : undefined,
+
   };
 
 }
@@ -199,6 +219,11 @@ export interface CreateBookingInput {
   payOnline: boolean;
 
   whatsappOptIn?: boolean;
+
+  /** Mandatory Terms & Privacy consent (must be true to book). */
+  acceptedTerms: true;
+
+  termsVersion?: string;
 
 }
 
@@ -311,6 +336,100 @@ export async function markDeparted(bookingId: string): Promise<void> {
 }
 
 
+
+export async function confirmCustomerReceipt(bookingId: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { confirmCustomerReceipt: demoConfirmCustomerReceipt } = await import("@/lib/store");
+    return demoConfirmCustomerReceipt(bookingId);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/confirm-receipt");
+}
+
+export async function cancelEmergency(bookingId: string, reason: string, cancelledBy: "trainer" | "customer"): Promise<void> {
+  if (dataMode() === "demo") {
+    const { cancelEmergency: demoCancelEmergency } = await import("@/lib/store");
+    return demoCancelEmergency(bookingId, reason, cancelledBy);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/cancel-emergency", { reason });
+}
+
+/** Log a customer-requested in-app session extension (+15/+30 min, pro-rata). */
+export async function extendBookingSession(bookingId: string, extraMinutes: 15 | 30): Promise<{ durationMin: number; pricePaise: number; extensionPaise: number }> {
+  if (dataMode() === "demo") {
+    const { extendBookingSession: demoExtend } = await import("@/lib/store");
+    const r = demoExtend(bookingId, extraMinutes);
+    if (!r.ok) throw new Error("bad_status_transition");
+    return { durationMin: r.durationMin ?? 0, pricePaise: Math.round((r.price ?? 0) * 100), extensionPaise: Math.round((r.extensionRupees ?? 0) * 100) };
+  }
+  return httpPost<{ durationMin: number; pricePaise: number; extensionPaise: number }>("/api/bookings/" + encodeURIComponent(bookingId) + "/extend", { extraMinutes });
+}
+
+/** Digitally accept the current Trainer Partner Agreement (trainer-app gate). */
+export async function acceptTrainerAgreement(): Promise<void> {
+  if (dataMode() === "demo") {
+    const { acceptTrainerAgreement: demoAccept, getSnapshotState } = await import("@/lib/store");
+    const { TRAINER_AGREEMENT_VERSION } = await import("@/lib/legal");
+    const st = getSnapshotState();
+    demoAccept(st.activeTrainerId, { agreementVersion: TRAINER_AGREEMENT_VERSION, agreementAcceptedAt: Date.now() });
+    return;
+  }
+  await httpPost("/api/trainer/accept-agreement", { accepted: true });
+}
+
+/* ---------- Follow-up, no-show, quality ---------- */
+
+export async function scheduleFollowUp(bookingId: string, followUpAt: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { scheduleFollowUp: demoScheduleFollowUp } = await import("@/lib/store");
+    return demoScheduleFollowUp(bookingId, followUpAt);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/follow-up", { followUpAt });
+}
+
+export async function markFollowUpDone(bookingId: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { markFollowUpDone: demoMarkFollowUpDone } = await import("@/lib/store");
+    return demoMarkFollowUpDone(bookingId);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/follow-up/done");
+}
+
+export async function markNoShow(bookingId: string, reason: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { markNoShow: demoMarkNoShow } = await import("@/lib/store");
+    return demoMarkNoShow(bookingId, reason);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/no-show", { reason });
+}
+
+export async function markRefundFlag(bookingId: string, flag: boolean): Promise<void> {
+  if (dataMode() === "demo") {
+    const { markRefundFlag: demoMarkRefundFlag } = await import("@/lib/store");
+    return demoMarkRefundFlag(bookingId, flag);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/refund-flag", { flag });
+}
+
+export interface FollowUpRow {
+  id: string;
+  bookingNo: string;
+  customerName: string;
+  customerPhone: string;
+  trainerId: string | null;
+  followUpAt: string | null;
+  status: string | null;
+  rating: number | null;
+}
+
+export async function getFollowUps(): Promise<FollowUpRow[]> {
+  if (dataMode() === "demo") return [];
+  return httpGet<FollowUpRow[]>("/api/admin/follow-ups");
+}
+
+export async function computeSessionQuality(bookingId: string): Promise<{ ok: boolean; score: number; flags: string[]; totalItems: number; dualDone: number; formDeduction: number; rating: number | null } | null> {
+  if (dataMode() === "demo") return null;
+  return httpGet<{ ok: boolean; score: number; flags: string[]; totalItems: number; dualDone: number; formDeduction: number; rating: number | null }>(`/api/bookings/${encodeURIComponent(bookingId)}/quality`);
+}
 
 export async function getBookingsByPhone(phone: string): Promise<Booking[]> {
 
@@ -1138,13 +1257,25 @@ export async function applyAsTrainer(input: {
 
   areas: string[]; bio: string; gender: "m" | "f"; photo?: string; refCode?: string;
 
+  /** Mandatory Partner Agreement consent (must be true to apply). */
+  acceptedTrainerAgreement?: boolean;
+
 }): Promise<void> {
 
   if (dataMode() === "demo") {
 
-    const { applyAsTrainer: demoApplyAsTrainer } = await import("@/lib/store");
+    const { acceptedTrainerAgreement: _accepted, ...rest } = input;
+    void _accepted;
 
-    demoApplyAsTrainer({ ...input, password: input.password ?? "" });
+    const { applyAsTrainer: demoApplyAsTrainer } = await import("@/lib/store");
+    const { TRAINER_AGREEMENT_VERSION } = await import("@/lib/legal");
+
+    demoApplyAsTrainer({
+      ...rest,
+      password: input.password ?? "",
+      agreementVersion: TRAINER_AGREEMENT_VERSION,
+      agreementAcceptedAt: Date.now(),
+    });
 
     return;
 

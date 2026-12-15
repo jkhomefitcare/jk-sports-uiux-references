@@ -65,6 +65,11 @@ export const trainers = pgTable("trainers", {
   credentials: text("credentials").array().notNull().default([]),
   // Clerk user ID (text, e.g. "user_…") — identity lives in Clerk, not Supabase Auth.
   clerkUserId: text("clerk_user_id"),
+  // Trainer Partner & Non-Circumvention Agreement digital acceptance audit trail.
+  agreementVersion: text("agreement_version"),
+  agreementAcceptedAt: timestamp("agreement_accepted_at", { withTimezone: true }),
+  agreementAcceptedIp: text("agreement_accepted_ip"),
+  agreementUserAgent: text("agreement_user_agent"),
 }, (t) => [
   check("trainers_gender_check", sql`${t.gender} in ('m','f')`),
 ]);
@@ -123,6 +128,17 @@ export const bookings = pgTable("bookings", {
   paymentSettledAt: timestamp("payment_settled_at", { withTimezone: true }),
   visitToken: text("visit_token"),
   planSteps: jsonb("plan_steps").default(sql`'[]'::jsonb`),
+  customerConfirmedAt: timestamp("customer_confirmed_at", { withTimezone: true }),
+  cancelReason: text("cancel_reason"),
+  cancelledBy: text("cancelled_by"),
+  followUpAt: timestamp("follow_up_at", { withTimezone: true }),
+  followUpDone: boolean("follow_up_done").default(false).notNull(),
+  noShow: boolean("no_show").default(false).notNull(),
+  refundFlag: boolean("refund_flag").default(false).notNull(),
+  // Customer Terms & Privacy consent audit trail (accepted at checkout).
+  termsVersion: text("terms_version"),
+  termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+  privacyConsentAt: timestamp("privacy_consent_at", { withTimezone: true }),
 }, (t) => [
   check("bookings_discount_lte_price", sql`${t.discountPaise} <= ${t.pricePaise}`),
   index("bookings_customer_phone_idx").on(t.customerPhone),
@@ -302,6 +318,11 @@ export const trainerApplications = pgTable("trainer_applications", {
   photo: text("photo"),
   clerkUserId: text("clerk_user_id"),
   refCode: text("ref_code"),
+  // Trainer Partner & Non-Circumvention Agreement acceptance at application time.
+  agreementVersion: text("agreement_version"),
+  agreementAcceptedAt: timestamp("agreement_accepted_at", { withTimezone: true }),
+  agreementAcceptedIp: text("agreement_accepted_ip"),
+  agreementUserAgent: text("agreement_user_agent"),
   status: trainerApplicationStatus("status").default("applied"),
   notice: text("notice"),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow(),

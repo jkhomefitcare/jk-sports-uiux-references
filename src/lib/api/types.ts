@@ -150,6 +150,24 @@ export interface Booking {
   departedAt?: string;
   report?: BookingReport;
   review?: BookingReview;
+  /** Timestamp (ISO) when the customer confirmed receipt of the session. */
+  customerConfirmedAt?: string;
+  /** Reason text for an emergency mid-session cancel. */
+  cancelReason?: string;
+  /** Who cancelled mid-session: "trainer" | "customer". */
+  cancelledBy?: string;
+  /** Scheduled follow-up timestamp (ISO). */
+  followUpAt?: string;
+  /** Whether the follow-up has been completed. */
+  followUpDone?: boolean;
+  /** Whether the session was a no-show. */
+  noShow?: boolean;
+  /** Flagged for refund review (e.g. paid emergency cancel). */
+  refundFlag?: boolean;
+  /** Terms version accepted at checkout. */
+  termsVersion?: string;
+  termsAcceptedAt?: string;
+  privacyConsentAt?: string;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
   razorpayOrderId?: string;

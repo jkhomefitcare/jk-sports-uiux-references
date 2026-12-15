@@ -5,10 +5,12 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ReactNode, Suspense, useEffect, useState } from "react";
 import { AuthGate, LogoutButton } from "@/components/AuthGate";
 import { Avatar, toast } from "@/components/ui";
-import { dataMode, setActiveTrainer, toggleTrainerOff, updateTrainerProfile, useAdminData } from "@/lib/api";
+import { dataMode, setActiveTrainer, toggleTrainerOff, updateTrainerProfile, useAdminData, acceptTrainerAgreement } from "@/lib/api";
 import { TRAINERS } from "@/lib/data";
 import { getTrainer } from "@/lib/store";
 import { cn, inr, ymd } from "@/lib/utils";
+import TrainerAgreementContent from "@/components/legal/TrainerAgreementContent";
+import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
 import { TrainerLangProvider, useTrainerLang, type TrainerLang } from "./lang";
 
 function Sync() {
@@ -40,6 +42,22 @@ function TrainerShell({ children }: { children: ReactNode }) {
   const { lang, setLang, t } = useTrainerLang();
 
   const prof = s.trainers.find((x) => x.id === s.activeTrainerId) ?? getTrainer(s.activeTrainerId);
+  // Partner Agreement gate: block job execution until the current version is signed.
+  const needsAgreement = !!prof && (prof as { agreementVersion?: string }).agreementVersion !== TRAINER_AGREEMENT_VERSION;
+  const [agreeChecked, setAgreeChecked] = useState(false);
+  const [agreeBusy, setAgreeBusy] = useState(false);
+  const handleAcceptAgreement = async () => {
+    setAgreeBusy(true);
+    try {
+      await acceptTrainerAgreement();
+      await s.refresh?.();
+      toast("Agreement accepted — welcome back");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not record your acceptance — try again");
+    } finally {
+      setAgreeBusy(false);
+    }
+  };
   const pct = (prof as { commissionPct?: number } | undefined)?.commissionPct ?? 60;
   const isOff = prof?.offDuty ?? s.offTrainers.includes(s.activeTrainerId);
   const [available, setAvailable] = useState(true);
@@ -179,7 +197,41 @@ function TrainerShell({ children }: { children: ReactNode }) {
       )}
 
       <main className="mx-auto w-full max-w-[1400px] px-4 pb-24 pt-4 sm:px-6 md:pb-10">
-        {s.ready ? (
+        {s.ready && needsAgreement ? (
+          <div className="mx-auto w-full max-w-2xl">
+            <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 shadow-sm md:p-8">
+              <span className="material-symbols-outlined text-[36px] text-primary">gavel</span>
+              <h1 className="mt-2 font-headline-md text-headline-md text-on-surface">One step before your next job</h1>
+              <p className="mt-1 font-body-md text-body-md text-on-surface-variant">
+                Please review and digitally accept the current Trainer Partner Agreement ({TRAINER_AGREEMENT_VERSION}) to continue.
+                Your acceptance is recorded with your account, timestamp, IP address, and device details.
+              </p>
+              <div className="mt-5 max-h-80 overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-low p-5">
+                <TrainerAgreementContent />
+              </div>
+              <label className="mt-4 flex cursor-pointer items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={agreeChecked}
+                  onChange={(e) => setAgreeChecked(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-outline-variant text-primary-container focus:ring-2 focus:ring-primary-container"
+                />
+                <span className="font-body-sm text-body-sm text-on-surface-variant">
+                  I have read and agree to the Trainer Partner, Confidentiality &amp; Non-Circumvention Agreement ({TRAINER_AGREEMENT_VERSION}).
+                </span>
+              </label>
+              <button
+                type="button"
+                disabled={!agreeChecked || agreeBusy}
+                onClick={() => void handleAcceptAgreement()}
+                className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98] disabled:opacity-45"
+              >
+                <span className="material-symbols-outlined text-[20px]">how_to_reg</span>
+                {agreeBusy ? "Recording…" : "Accept & continue"}
+              </button>
+            </div>
+          </div>
+        ) : s.ready ? (
           children
         ) : s.error ? (
           <div className="p-10 text-center">

@@ -55,6 +55,16 @@ export interface Booking {
   report?: { checklist: string[]; notes: string; photos?: string[] };
   stepsDoneIdx?: number[];
   review?: Review;
+  customerConfirmedAt?: number;
+  cancelReason?: string;
+  cancelledBy?: string;
+  followUpAt?: number;
+  followUpDone?: boolean;
+  noShow?: boolean;
+  refundFlag?: boolean;
+  termsVersion?: string;
+  termsAcceptedAt?: number;
+  privacyConsentAt?: number;
   payment: { status: "pending" | "paid"; mode: "cash" | "upi" | "online" | "none" };
   plan?: { title: string; detail?: string }[];
   visitToken?: string;
@@ -190,6 +200,10 @@ export interface TrainerProfile {
   commissionPct?: number;
   credentials?: string[];
   refCode?: string;
+  agreementVersion?: string;
+  agreementAcceptedAt?: number;
+  agreementAcceptedIp?: string;
+  agreementUserAgent?: string;
 }
 
 export interface Like {
@@ -523,6 +537,8 @@ export interface NewBooking {
   painAreas: string[];
   coupon?: string;
   payOnline: boolean;
+  acceptedTerms?: boolean;
+  termsVersion?: string;
 }
 
 export function createBooking(input: NewBooking): Booking {
@@ -544,6 +560,9 @@ export function createBooking(input: NewBooking): Booking {
     coupon: disc ? input.coupon!.toUpperCase() : undefined, therapistPref: input.therapistPref, sameDay: input.sameDay, notes: input.notes,
     painAreas: input.painAreas, source: "website", status: "new", otp: String(1000 + Math.floor(Math.random() * 8999)), createdAt: now,
     timeline: [{ at: now, label: "Booking request received" }],
+    termsVersion: input.acceptedTerms ? (input.termsVersion ?? "v1.0-2026-12") : undefined,
+    termsAcceptedAt: input.acceptedTerms ? now : undefined,
+    privacyConsentAt: input.acceptedTerms ? now : undefined,
     payment: input.payOnline ? { status: "paid", mode: "online" } : { status: "pending", mode: "none" },
   };
   const cust = customer;
@@ -666,6 +685,141 @@ export function submitReview(id: string, review: Omit<Review, "at">) {
     bookings: patchBooking(s, id, (b) => ({ ...b, review: { ...review, at: Date.now() }, timeline: [...b.timeline, { at: Date.now(), label: `Customer review · ${review.rating}★` }] })),
     activity: pushAct(s, `${review.rating}★ review received for ${id}`, "review"),
   }));
+}
+
+export function confirmCustomerReceipt(id: string) {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b || !["completed", "departed"].includes(b.status)) return;
+  mutate((st) => ({
+    ...st,
+    bookings: patchBooking(st, id, (x) => ({ ...x, customerConfirmedAt: Date.now(), timeline: [...x.timeline, { at: Date.now(), label: "Customer confirmed receipt of session" }] })),
+    activity: pushAct(st, `${b.name} confirmed session receipt`, "review"),
+  }));
+}
+
+export function cancelEmergency(id: string, reason: string, cancelledBy: "trainer" | "customer") {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b || !["arrived", "in_service"].includes(b.status)) return;
+  mutate((st) => ({
+    ...st,
+    bookings: patchBooking(st, id, (x) => ({ ...x, status: "cancelled", cancelReason: reason, cancelledBy, timeline: [...x.timeline, { at: Date.now(), label: `Emergency cancel · ${cancelledBy} · ${reason}` }] })),
+    activity: pushAct(st, `${b.name} · emergency cancel (${cancelledBy})`, "complaint"),
+  }));
+}
+
+export function scheduleFollowUp(id: string, followUpAt: string) {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b || !["completed", "departed"].includes(b.status)) return;
+  mutate((st) => ({
+    ...st,
+    bookings: patchBooking(st, id, (x) => ({ ...x, followUpAt: new Date(followUpAt).getTime(), timeline: [...x.timeline, { at: Date.now(), label: `Follow-up scheduled · ${followUpAt}` }] })),
+    activity: pushAct(st, `${b.name} · follow-up scheduled · ${followUpAt}`, "message"),
+  }));
+}
+
+export function markFollowUpDone(id: string) {
+  mutate((s) => {
+    const b = s.bookings.find((x) => x.id === id);
+    if (!b) return s;
+    return {
+      ...s,
+      bookings: patchBooking(s, id, (x) => ({ ...x, followUpDone: true, timeline: [...x.timeline, { at: Date.now(), label: "Follow-up completed" }] })),
+      activity: pushAct(s, `${b.name} · follow-up completed`, "message"),
+    };
+  });
+}
+
+export function markNoShow(id: string, reason: string) {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b) return;
+  mutate((st) => {
+    const patch: any = { ...b, noShow: true, status: "cancelled", cancelReason: reason, cancelledBy: "owner", timeline: [...b.timeline, { at: Date.now(), label: `No-show · ${reason}` }] };
+    if (b.payment.status === "paid") patch.refundFlag = true;
+    return {
+      ...st,
+      bookings: patchBooking(st, id, () => patch),
+      activity: pushAct(st, `${b.name} · no-show${b.payment.status === "paid" ? " · refund flagged" : ""}`, "complaint"),
+    };
+  });
+}
+
+export function markRefundFlag(id: string, flag: boolean) {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b) return;
+  mutate((st) => ({
+    ...st,
+    bookings: patchBooking(st, id, (x) => ({ ...x, refundFlag: flag, timeline: [...x.timeline, { at: Date.now(), label: flag ? "Refund flagged · owner review needed" : "Refund flag cleared" }] })),
+    activity: pushAct(st, `${b.name} · refund ${flag ? "flagged" : "cleared"}`, "complaint"),
+  }));
+}
+
+/** In-app session extension (demo): pro-rata price increase + duration bump. */
+export function extendBookingSession(id: string, extraMinutes: number): { ok: boolean; durationMin?: number; price?: number; extensionRupees?: number } {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b || !["arrived", "in_service"].includes(b.status) || ![15, 30].includes(extraMinutes)) return { ok: false };
+  const extensionRupees = Math.round((b.price / (b.duration || 60)) * extraMinutes);
+  const newPrice = b.price + extensionRupees;
+  const newDuration = (b.duration || 60) + extraMinutes;
+  mutate((st) => ({
+    ...st,
+    bookings: patchBooking(st, id, (x) => ({
+      ...x,
+      price: newPrice,
+      duration: newDuration,
+      timeline: [...x.timeline, { at: Date.now(), label: `Session extended · +${extraMinutes} min · ₹${extensionRupees} (in-app, pro-rata)` }],
+    })),
+    activity: pushAct(st, `${b.name} · session extended +${extraMinutes} min · ₹${extensionRupees}`, "payment"),
+  }));
+  return { ok: true, durationMin: newDuration, price: newPrice, extensionRupees };
+}
+
+/** Demo: record trainer agreement acceptance on the profile/applications row. */
+export function acceptTrainerAgreement(trainerId: string, meta: { agreementVersion: string; agreementAcceptedAt: number }) {
+  mutate((s) => {
+    const exists = s.trainers.some((t) => t.id === trainerId);
+    if (exists) {
+      return {
+        ...s,
+        trainers: s.trainers.map((t) => (t.id === trainerId ? { ...t, agreementVersion: meta.agreementVersion, agreementAcceptedAt: meta.agreementAcceptedAt } : t)),
+        activity: pushAct(s, `Trainer agreement accepted · ${trainerId} · ${meta.agreementVersion}`, "gallery"),
+      };
+    }
+    // Seeded static trainers (t1–t10) have no store profile yet — create one
+    // from the static roster so the gate clears in demo mode.
+    const base = TRAINERS.find((t) => t.id === trainerId);
+    if (!base) return s;
+    const profile: TrainerProfile = {
+      id: base.id,
+      name: base.name,
+      email: "",
+      phone: base.phone,
+      password: "",
+      role: base.role,
+      specialties: base.specialties ?? [],
+      services: base.services ?? [],
+      exp: base.exp ?? 0,
+      languages: base.languages ?? [],
+      areas: base.area ? [base.area] : [],
+      bio: base.bio ?? "",
+      gender: base.gender ?? "m",
+      photo: base.photo,
+      status: "approved",
+      joinedAt: Date.now(),
+      agreementVersion: meta.agreementVersion,
+      agreementAcceptedAt: meta.agreementAcceptedAt,
+    };
+    return {
+      ...s,
+      trainers: [profile, ...s.trainers],
+      activity: pushAct(s, `Trainer agreement accepted · ${trainerId} · ${meta.agreementVersion}`, "gallery"),
+    };
+  });
 }
 
 export function fileComplaint(c: { bookingId?: string; name: string; phone: string; category: string; text: string }): Complaint {

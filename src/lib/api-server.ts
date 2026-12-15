@@ -80,6 +80,14 @@ export function clientIp(request: Request): string {
   return request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown";
 }
 
+/** Audit metadata for legal acceptances: client IP (first hop) + user-agent. */
+export function requestAuditMeta(request: Request): { ip: string; userAgent: string } {
+  const forwarded = request.headers.get("x-forwarded-for") ?? "";
+  const ip = forwarded.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.headers.get("cf-connecting-ip") || "unknown";
+  const userAgent = (request.headers.get("user-agent") ?? "unknown").slice(0, 512);
+  return { ip, userAgent };
+}
+
 /* ------------------------------------------------------------------ */
 /* Password hashing (scrypt, no external deps)                        */
 /* ------------------------------------------------------------------ */

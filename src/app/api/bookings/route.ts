@@ -3,6 +3,7 @@ import { db } from "@/db/index";
 import { bookings as bookingsTable } from "@/db/schema";
 import { track } from "@/lib/posthog-server";
 import { createBookingSchema } from "@/lib/validation";
+import { TERMS_VERSION } from "@/lib/legal";
 import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
 import { getCurrentUser } from "@/lib/auth-server";
 
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   }
   try {
     const input = parsed.data;
-    const booking = await createBooking({ ...input, coupon: input.coupon ?? undefined });
+    const booking = await createBooking({ ...input, coupon: input.coupon ?? undefined, termsVersion: TERMS_VERSION });
     track("booking_created", booking.customerPhone, {
       bookingNo: booking.bookingNo,
       serviceId: booking.serviceId,
