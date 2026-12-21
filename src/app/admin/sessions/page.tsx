@@ -38,7 +38,6 @@ export default function SessionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState<string | null>(null);
-  const [eventSource, setEventSource] = useState<EventSource | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -57,7 +56,6 @@ export default function SessionsPage() {
   // SSE: initial payload arrives immediately, heartbeats keep it alive.
   useEffect(() => {
     const es = new EventSource("/api/admin/sessions/stream");
-    setEventSource(es);
     let tick = 0;
     es.onmessage = (e) => {
       try {
@@ -81,7 +79,6 @@ export default function SessionsPage() {
     };
     return () => {
       es.close();
-      setEventSource(null);
     };
   }, [load]);
 

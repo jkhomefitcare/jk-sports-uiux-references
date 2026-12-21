@@ -8,6 +8,7 @@ import { getFollowUps, markFollowUpDone, type FollowUpRow } from "@/lib/api";
 
 export default function FollowUpsPage() {
   const [followUps, setFollowUps] = useState<FollowUpRow[]>([]);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneBusy, setDoneBusy] = useState<string | null>(null);
@@ -15,8 +16,8 @@ export default function FollowUpsPage() {
   useEffect(() => {
     let alive = true;
     getFollowUps()
-      .then((rows) => { if (alive) { setFollowUps(rows); setLoaded(true); } })
-      .catch(() => { if (alive) { setError("Could not load follow-ups."); setLoaded(true); } });
+      .then((rows) => { if (alive) { setFollowUps(rows); setLoadedAt(Date.now()); setLoaded(true); } })
+      .catch(() => { if (alive) { setError("Could not load follow-ups."); setLoadedAt(Date.now()); setLoaded(true); } });
     return () => { alive = false; };
   }, []);
 
@@ -69,7 +70,7 @@ export default function FollowUpsPage() {
         <div className="space-y-3">
           {followUps.map((f) => {
             const tr = f.trainerId ? getTrainer(f.trainerId) : null;
-            const overdue = f.followUpAt ? new Date(f.followUpAt).getTime() < Date.now() : false;
+            const overdue = f.followUpAt ? new Date(f.followUpAt).getTime() < loadedAt : false;
             return (
               <div
                 key={f.id}

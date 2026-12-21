@@ -102,12 +102,14 @@ export function useAdminData(): AdminState & { ready: boolean; refresh?: () => P
   // fallback flash). Unknown role yet → admin attempt with 403 fallback.
   const { user } = useUser();
   const roleRef = useRef<string | null>(null);
-  if (user) {
-    roleRef.current = resolveRole({
-      email: user.primaryEmailAddress?.emailAddress,
-      role: roleFromPublicMetadata(user.publicMetadata),
-    });
-  }
+  useEffect(() => {
+    roleRef.current = user
+      ? resolveRole({
+          email: user.primaryEmailAddress?.emailAddress,
+          role: roleFromPublicMetadata(user.publicMetadata),
+        })
+      : null;
+  }, [user]);
   const http = useApi<AdminState>(async () => {
     if (roleRef.current === "trainer") return getTrainerState();
     try {
