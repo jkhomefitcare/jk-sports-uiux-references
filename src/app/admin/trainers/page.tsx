@@ -133,6 +133,12 @@ export default function TrainersPage() {
                   {t.refCode && <span className="rounded-full bg-secondary-fixed px-2.5 py-0.5 font-label-sm text-label-sm text-on-secondary-fixed-variant">referred by {t.refCode}</span>}
                 </div>
                 <p className="mt-3 line-clamp-2 font-body-sm text-body-sm text-on-surface-variant">{t.bio}</p>
+                {t.agreementVersion && (
+                  <p className="mt-2 font-label-sm text-label-sm text-on-surface-variant">
+                    Agreement {t.agreementVersion} · accepted {t.agreementAcceptedAt ? new Date(t.agreementAcceptedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—"}
+                    {t.agreementAcceptedIp ? ` · IP ${t.agreementAcceptedIp}` : ""}
+                  </p>
+                )}
                 <div className="mt-4 flex gap-2 border-t border-outline-variant/60 pt-4">
                   <a className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" target="_blank" rel="noreferrer" href={whatsappLink(t.phone, `Hi ${t.name.split(" ")[0]}, we received your trainer application at JK Home Fitcare and are reviewing it. Our owner will confirm here shortly. — JK Home Fitcare`)}>WhatsApp</a>
                   <button className="flex-1 rounded-lg bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" onClick={() => { decideTrainer(t.id, "approved"); toast(`${t.name} approved — can sign in now`); }}>

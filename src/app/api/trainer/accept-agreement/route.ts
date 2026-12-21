@@ -14,7 +14,7 @@ const acceptSchema = z.object({
  * timestamp). Required by the /trainer gate when agreementAcceptedAt is
  * null or the stored version is outdated. */
 export async function POST(request: Request) {
-  const gate = await requireRoleGate("trainer");
+  const gate = await requireRoleGate("trainer", { skipAgreementGate: true });
   if (gate.response) return gate.response;
   const parsed = acceptSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Agreement acceptance is required");

@@ -127,16 +127,40 @@ export async function apiSession(): Promise<ApiSession | null> {
   return { userId: user.id, email: user.email, role: user.role };
 }
 
+/**
+ * True when a trainer session has not accepted the current Partner
+ * Agreement version (server-side mirror of the /trainer UI gate, closing
+ * direct-API bypass). Fail-open on lookup errors (demo/offline/no DB);
+ * returns false for owners/customers and when no trainer row exists.
+ */
+export async function trainerAgreementBlocked(session: ApiSession | null): Promise<boolean> {
+  if (!session || session.role !== "trainer") return false;
+  try {
+    const [{ getTrainerAgreementVersion }, { TRAINER_AGREEMENT_VERSION }] = await Promise.all([
+      import("@/db/repo"),
+      import("@/lib/legal"),
+    ]);
+    const version = await getTrainerAgreementVersion(session.userId, session.email);
+    return version !== undefined && version !== TRAINER_AGREEMENT_VERSION;
+  } catch {
+    return false;
+  }
+}
+
 /** Require a specific role. Returns the session or null. */
 export async function requireApiRole(role: "owner" | "trainer"): Promise<ApiSession | null> {
   const s = await apiSession();
-  return s?.role === role ? s : null;
+  if (!s || s.role !== role) return null;
+  if (role === "trainer" && (await trainerAgreementBlocked(s))) return null;
+  return s;
 }
 
 /** Require any staff session (owner or trainer). Returns the session or null. */
 export async function requireApiStaff(): Promise<ApiSession | null> {
   const s = await apiSession();
-  return s && s.role !== "customer" ? s : null;
+  if (!s || s.role === "customer") return null;
+  if (s.role === "trainer" && (await trainerAgreementBlocked(s))) return null;
+  return s;
 }
 
 /**
@@ -150,6 +174,7 @@ export async function requireApiStaff(): Promise<ApiSession | null> {
  */
 export async function requireRoleGate(
   required: "owner" | "trainer" | "staff",
+  opts?: { skipAgreementGate?: boolean },
 ): Promise<{ session: ApiSession | null; response: NextResponse | null }> {
   let session: ApiSession | null;
   try {
@@ -172,6 +197,9 @@ export async function requireRoleGate(
   const allowed = required === "staff" ? session.role !== "customer" : session.role === required;
   if (!allowed) {
     return { session, response: err("forbidden", "Forbidden", 403) };
+  }
+  if (required === "trainer" && !opts?.skipAgreementGate && (await trainerAgreementBlocked(session))) {
+    return { session, response: err("agreement_required", "Please accept the current Trainer Partner Agreement to continue", 403) };
   }
   return { session, response: null };
 }

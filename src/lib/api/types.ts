@@ -168,6 +168,9 @@ export interface Booking {
   termsVersion?: string;
   termsAcceptedAt?: string;
   privacyConsentAt?: string;
+  termsIp?: string;
+  termsUserAgent?: string;
+  privacyVersion?: string;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
   razorpayOrderId?: string;

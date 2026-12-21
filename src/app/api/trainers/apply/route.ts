@@ -1,4 +1,4 @@
-import { createTrainerApplication, updateTrainerApplication } from "@/db/repo";
+import { createTrainerApplication, findPendingTrainerApplication, updateTrainerApplication } from "@/db/repo";
 import { err, ok, readJson, rateLimit, clientIp, requestAuditMeta, unpackError } from "@/lib/api-server";
 import { getCurrentUser } from "@/lib/auth-server";
 import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
@@ -24,6 +24,14 @@ export async function POST(request: Request) {
   // Mandatory Partner Agreement acceptance (digital signature audit trail).
   if (b.acceptedTrainerAgreement !== true) {
     return err("validation_error", "Please accept the Trainer Partner Agreement to apply");
+  }
+  // Dedupe: one pending application per email/phone.
+  const existingApplication = await findPendingTrainerApplication(
+    String(b.email),
+    String(b.phone).replace(/\D/g, "").slice(-10)
+  ).catch(() => null);
+  if (existingApplication) {
+    return err("conflict", "An application with this email or phone is already under review", 409);
   }
   try {
     const audit = requestAuditMeta(request);

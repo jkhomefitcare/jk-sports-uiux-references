@@ -1,5 +1,5 @@
 import { claimTrainerJob, resolveTrainerRowForClerk } from "@/db/repo";
-import { apiSession, err, ok, readJson } from "@/lib/api-server";
+import { apiSession, err, ok, readJson, trainerAgreementBlocked } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,7 @@ export async function POST(request: Request) {
   }
   if (!session) return err("unauthorized", "Login required", 401);
   if (session.role !== "trainer") return err("forbidden", "Trainer login required", 403);
+  if (await trainerAgreementBlocked(session)) return err("agreement_required", "Please accept the current Trainer Partner Agreement to continue", 403);
 
   const body = await readJson(request);
   const bookingId = (body as { bookingId?: unknown })?.bookingId;

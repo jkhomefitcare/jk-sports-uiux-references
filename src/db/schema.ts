@@ -139,6 +139,9 @@ export const bookings = pgTable("bookings", {
   termsVersion: text("terms_version"),
   termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
   privacyConsentAt: timestamp("privacy_consent_at", { withTimezone: true }),
+  termsIp: text("terms_ip"),
+  termsUserAgent: text("terms_user_agent"),
+  privacyVersion: text("privacy_version"),
 }, (t) => [
   check("bookings_discount_lte_price", sql`${t.discountPaise} <= ${t.pricePaise}`),
   index("bookings_customer_phone_idx").on(t.customerPhone),

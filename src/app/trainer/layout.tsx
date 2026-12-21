@@ -12,6 +12,7 @@ import { cn, inr, ymd } from "@/lib/utils";
 import TrainerAgreementContent from "@/components/legal/TrainerAgreementContent";
 import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
 import { TrainerLangProvider, useTrainerLang, type TrainerLang } from "./lang";
+import posthog from "posthog-js";
 
 function Sync() {
   const sp = useSearchParams();
@@ -50,6 +51,7 @@ function TrainerShell({ children }: { children: ReactNode }) {
     setAgreeBusy(true);
     try {
       await acceptTrainerAgreement();
+      try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_agreement_accepted", { version: TRAINER_AGREEMENT_VERSION }); } catch { /* analytics optional */ }
       await s.refresh?.();
       toast("Agreement accepted — welcome back");
     } catch (e) {

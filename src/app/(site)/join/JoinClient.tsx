@@ -7,6 +7,7 @@ import { toast } from "@/components/ui";
 import { applyAsTrainer } from "@/lib/api";
 import { AREAS } from "@/lib/data";
 import { uploadToStorage } from "@/lib/supabase";
+import posthog from "posthog-js";
 import { cn } from "@/lib/utils";
 import TrainerAgreementContent from "@/components/legal/TrainerAgreementContent";
 import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
@@ -76,6 +77,7 @@ export function JoinClient() {
       let photoUrl: string | undefined;
       if (photoFile) {
         photoUrl = await uploadToStorage(photoFile, "trainers");
+        try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_photo_uploaded", { folder: "trainers" }); } catch { /* analytics optional */ }
       } else if (effectivePhoto && !effectivePhoto.startsWith("blob:")) {
         photoUrl = effectivePhoto;
       }
@@ -95,8 +97,10 @@ export function JoinClient() {
         refCode,
         acceptedTrainerAgreement: true,
       });
+      try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_application_submitted", { role }); } catch { /* analytics optional */ }
       setDone(true);
     } catch (e) {
+      try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_application_failed", { message: e instanceof Error ? e.message : "unknown" }); } catch { /* analytics optional */ }
       // Surface the server's own message (validation / rate limit / login
       // required) instead of hiding every failure behind one generic toast.
       toast(e instanceof Error && e.message ? e.message : "Could not submit your application — please try again.");

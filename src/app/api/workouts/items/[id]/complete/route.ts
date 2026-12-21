@@ -1,5 +1,5 @@
 import { completeWorkoutItem, getWorkoutItemContext, resolveTrainerRowForClerk } from "@/db/repo";
-import { apiSession, err, ok, readJson } from "@/lib/api-server";
+import { apiSession, err, ok, readJson, trainerAgreementBlocked } from "@/lib/api-server";
 import { getCurrentUser } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (as === "trainer") {
       if (session.role === "customer") return err("forbidden", "Trainer login required", 403);
       if (session.role === "trainer") {
+        if (await trainerAgreementBlocked(session)) return err("agreement_required", "Please accept the current Trainer Partner Agreement to continue", 403);
         const row = await resolveTrainerRowForClerk(session.userId, session.email);
         if (!row || row.id !== ctx.booking.trainerId) return err("forbidden", "Only the assigned trainer can verify this exercise", 403);
       }

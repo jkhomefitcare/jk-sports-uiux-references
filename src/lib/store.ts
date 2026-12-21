@@ -65,6 +65,9 @@ export interface Booking {
   termsVersion?: string;
   termsAcceptedAt?: number;
   privacyConsentAt?: number;
+  termsIp?: string;
+  termsUserAgent?: string;
+  privacyVersion?: string;
   payment: { status: "pending" | "paid"; mode: "cash" | "upi" | "online" | "none" };
   plan?: { title: string; detail?: string }[];
   visitToken?: string;
@@ -539,6 +542,9 @@ export interface NewBooking {
   payOnline: boolean;
   acceptedTerms?: boolean;
   termsVersion?: string;
+  termsIp?: string;
+  termsUserAgent?: string;
+  privacyVersion?: string;
 }
 
 export function createBooking(input: NewBooking): Booking {
@@ -563,6 +569,9 @@ export function createBooking(input: NewBooking): Booking {
     termsVersion: input.acceptedTerms ? (input.termsVersion ?? "v1.0-2026-12") : undefined,
     termsAcceptedAt: input.acceptedTerms ? now : undefined,
     privacyConsentAt: input.acceptedTerms ? now : undefined,
+    termsIp: input.acceptedTerms ? input.termsIp : undefined,
+    termsUserAgent: input.acceptedTerms ? input.termsUserAgent : undefined,
+    privacyVersion: input.acceptedTerms ? input.privacyVersion : undefined,
     payment: input.payOnline ? { status: "paid", mode: "online" } : { status: "pending", mode: "none" },
   };
   const cust = customer;

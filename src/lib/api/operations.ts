@@ -1264,6 +1264,9 @@ export async function applyAsTrainer(input: {
 
   if (dataMode() === "demo") {
 
+    if (input.acceptedTrainerAgreement !== true) {
+      throw new Error("Please accept the Trainer Partner Agreement to apply");
+    }
     const { acceptedTrainerAgreement: _accepted, ...rest } = input;
     void _accepted;
 

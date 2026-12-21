@@ -31,6 +31,19 @@ export default clerkMiddleware(async (auth, req) => {
     url.pathname = "/sign-in";
     return NextResponse.redirect(url);
   }
+}, (req) => {
+  // Pin session-token origins (Clerk production hardening): only the
+  // production domain, local dev, and this deployment's own Vercel
+  // preview host may present tokens — prevents subdomain cookie leaking.
+  const host = req.headers.get("host") ?? "";
+  const authorizedParties = [
+    "https://www.jkhomefitcare.in",
+    "www.jkhomefitcare.in",
+    "http://localhost:3000",
+    "localhost:3000",
+  ];
+  if (host.endsWith(".vercel.app")) authorizedParties.push(`https://${host}`, host);
+  return { authorizedParties };
 });
 
 export const config = {

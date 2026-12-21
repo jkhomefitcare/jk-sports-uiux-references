@@ -420,6 +420,9 @@ export async function createBooking(input: {
   /** Customer accepted Terms & Privacy at checkout (validated by the API schema). */
   acceptedTerms?: boolean;
   termsVersion?: string;
+  termsIp?: string;
+  termsUserAgent?: string;
+  privacyVersion?: string;
 }) {
   const svc = (await db.select().from(servicesTable).where(eq(servicesTable.slug, input.serviceSlug)).limit(1))[0];
   if (!svc) throw new Error("service_not_found");
@@ -470,6 +473,9 @@ export async function createBooking(input: {
       termsVersion: input.acceptedTerms ? (input.termsVersion ?? "v1.0-2026-12") : null,
       termsAcceptedAt: input.acceptedTerms ? new Date() : null,
       privacyConsentAt: input.acceptedTerms ? new Date() : null,
+      termsIp: input.acceptedTerms ? (input.termsIp ?? null) : null,
+      termsUserAgent: input.acceptedTerms ? (input.termsUserAgent ?? null) : null,
+      privacyVersion: input.acceptedTerms ? (input.privacyVersion ?? null) : null,
     }).returning();
     await db.insert(bookingTimelineTable).values({ bookingId: row.id, label: "Booking request received", actorRole: "customer" });
     await db.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
@@ -544,6 +550,9 @@ export async function getBookingDto(bookingNo: string, opts: { includeSensitive?
     termsVersion: includeSensitive ? (b.termsVersion ?? undefined) : undefined,
     termsAcceptedAt: includeSensitive ? (b.termsAcceptedAt ? b.termsAcceptedAt.toISOString() : undefined) : undefined,
     privacyConsentAt: includeSensitive ? (b.privacyConsentAt ? b.privacyConsentAt.toISOString() : undefined) : undefined,
+    termsIp: includeSensitive ? (b.termsIp ?? undefined) : undefined,
+    termsUserAgent: includeSensitive ? (b.termsUserAgent ?? undefined) : undefined,
+    privacyVersion: includeSensitive ? (b.privacyVersion ?? undefined) : undefined,
     timeline: timelines.map((t) => ({ at: t.at ? t.at.toISOString() : undefined, label: t.label })),
   };
 }
@@ -1303,6 +1312,16 @@ export async function acceptTrainerAgreementForClerk(
   return true;
 }
 
+/**
+ * Current agreement version for a signed-in trainer (undefined = no trainer
+ * row linked; null = row exists but never accepted). Used by the server-side
+ * agreement gate in lib/api-server trainerAgreementBlocked().
+ */
+export async function getTrainerAgreementVersion(clerkUserId: string, email: string | null) {
+  const row = await resolveTrainerRowForClerk(clerkUserId, email);
+  return row ? (row.agreementVersion ?? null) : undefined;
+}
+
 /** Schedule a follow-up for a completed/departed booking. */
 export async function scheduleFollowUp(bookingId: string, followUpAt: Date): Promise<boolean> {
   const b = await getBookingByNoOrId(bookingId);
@@ -1594,6 +1613,24 @@ export async function nextTrainerCode() {
     if (!isNaN(n) && n > max) max = n;
   }
   return `t${max + 1}`;
+}
+
+/** Pending-application dedupe: same email (case-insensitive) or same phone digits already applied. */
+export async function findPendingTrainerApplication(email: string, phoneDigits: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (normalizedEmail) {
+    const [byEmail] = await db.select({ code: trainerApplicationsTable.code }).from(trainerApplicationsTable)
+      .where(and(sql`lower(${trainerApplicationsTable.email}) = ${normalizedEmail}`, eq(trainerApplicationsTable.status, "applied")))
+      .limit(1);
+    if (byEmail) return byEmail.code;
+  }
+  if (phoneDigits) {
+    const rows = await db.select({ code: trainerApplicationsTable.code, phone: trainerApplicationsTable.phone }).from(trainerApplicationsTable)
+      .where(eq(trainerApplicationsTable.status, "applied"));
+    const hit = rows.find((r) => (r.phone ?? "").replace(/\D/g, "").slice(-10) === phoneDigits);
+    if (hit) return hit.code;
+  }
+  return null;
 }
 
 export async function createTrainerApplication(input: {
@@ -1920,6 +1957,8 @@ export async function buildAdminState() {
       refCode: a.refCode ?? undefined,
       agreementVersion: a.agreementVersion ?? undefined,
       agreementAcceptedAt: ts(a.agreementAcceptedAt) ?? undefined,
+      agreementAcceptedIp: a.agreementAcceptedIp ?? undefined,
+      agreementUserAgent: a.agreementUserAgent ?? undefined,
       commissionPct: Number(allTrainers.find((t) => t.code === a.code)?.commissionPct ?? 60),
       credentials: allTrainers.find((t) => t.code === a.code)?.credentials ?? [],
       rating: (() => { const r = allTrainers.find((t) => t.code === a.code); const st = r ? statsFor(r.id) : undefined; return st?.rating ?? (r ? Number(r.rating ?? 0) || undefined : undefined); })(),
@@ -1971,6 +2010,8 @@ function mapTrainerRow(t: TrainerRow) {
     credentials: t.credentials ?? [],
     agreementVersion: t.agreementVersion ?? undefined,
     agreementAcceptedAt: t.agreementAcceptedAt ? ts(t.agreementAcceptedAt) : undefined,
+    agreementAcceptedIp: t.agreementAcceptedIp ?? undefined,
+    agreementUserAgent: t.agreementUserAgent ?? undefined,
   };
 }
 
