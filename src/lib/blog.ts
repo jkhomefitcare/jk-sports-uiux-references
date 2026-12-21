@@ -1898,7 +1898,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <h2>Verification</h2>
       <p>All therapists are ID-verified. Visits use OTP verification at arrival and completion.</p>
       <h2>Booking</h2>
-      <p>No account needed. Book online or via WhatsApp at +91 98765 43200.</p>
+      <p>No account needed. Book online or via WhatsApp at +91 97764 14450.</p>
     `,
     featuredImage: img(7233275, 1200, 800),
     author: "JK Home Fitcare Editorial Team",
@@ -1909,11 +1909,11 @@ export const BLOG_POSTS: BlogPost[] = [
     faqs: [
       {
         q: "Where are you located?",
-        a: "Plot 42, Sector 5, Rourkela, Odisha 769002.",
+        a: "Gopabandhu Palli, near Electry Office, Rourkela, Odisha 769001.",
       },
       {
         q: "What are your hours?",
-        a: "Mon–Sun, 7 AM – 8 PM.",
+        a: "Mon–Sun, 9 AM – 9 PM.",
       },
     ],
     internalLinks: [
@@ -4202,7 +4202,7 @@ export const BLOG_POSTS: BlogPost[] = [
     faqs: [
       {
         q: "Can I book evening or weekend sessions?",
-        a: "Yes — we serve Mon–Sun, 7 AM – 8 PM. Ask our coordinator about evening availability.",
+        a: "Yes — we serve Mon–Sun, 9 AM – 9 PM. Ask our coordinator about evening availability.",
       },
       {
         q: "How long does a session take?",
@@ -5418,7 +5418,7 @@ export const BLOG_POSTS: BlogPost[] = [
     faqs: [
       {
         q: "Can I book evening sessions?",
-        a: "Yes — we serve Mon–Sun, 7 AM – 8 PM. Ask our coordinator about evening availability.",
+        a: "Yes — we serve Mon–Sun, 9 AM – 9 PM. Ask our coordinator about evening availability.",
       },
       {
         q: "Does massage help with work stress?",
@@ -6291,7 +6291,7 @@ export const BLOG_POSTS: BlogPost[] = [
     faqs: [
       {
         q: "Where is JK Centre located?",
-        a: "Plot 42, Sector 5, Rourkela, Odisha 769002.",
+        a: "Gopabandhu Palli, near Electry Office, Rourkela, Odisha 769001.",
       },
       {
         q: "Can I train at JK Centre instead of home?",

@@ -158,18 +158,18 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
             "@type": "LocalBusiness",
             name: "JK Home Fitcare",
             url: `${SITE_URL}/areas/${slug}`,
-            telephone: "+91 98765 43200",
+            telephone: "+91 97764 14450",
             email: "hello@jkhomefitcare.in",
             image: `${SITE_URL}/carewell-home-physiotherapy-session.webp`,
             address: {
               "@type": "PostalAddress",
-              streetAddress: "Plot 42, Sector 5",
+              streetAddress: "Gopabandhu Palli, near Electry Office",
               addressLocality: "Rourkela",
               addressRegion: "Odisha",
-              postalCode: "769002",
+              postalCode: "769001",
               addressCountry: "IN",
             },
-            openingHours: "Mo-Su 07:00-20:00",
+            openingHours: "Mo-Su 09:00-21:00",
             priceRange: "₹499-₹4,999",
             areaServed: {
               "@type": "City",
@@ -291,7 +291,7 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <ArrowFillButton btnText="Book a session" href={`/book?area=${encodeURIComponent(area.name)}`} />
           <a
-            href={`https://wa.me/919876543200?text=${encodeURIComponent(`Hi JK Home Fitcare, I'm in ${area.name}, Rourkela and want to book a home service.`)}`}
+            href={`https://wa.me/919776414450?text=${encodeURIComponent(`Hi JK Home Fitcare, I'm in ${area.name}, Rourkela and want to book a home service.`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#25d366] text-white font-label-lg text-label-lg hover:bg-[#128c7e] transition-colors"

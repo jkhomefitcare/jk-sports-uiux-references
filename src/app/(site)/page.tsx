@@ -25,9 +25,9 @@ const STEPS = [
 ];
 
 const COACHES = [
-  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCmpSq2ZkPnUP89tFtc4SZmyIN5njfHibvigJnd-BBhglE9riBf6DV_6vgdgwkElGphEY5-iauGD4oGfH1yWTG6NSz_TfQjCRjUL4I8fX7-yQGQ3qoxbAqd9cbi2WPVNoZzBol6W5w4OFdyL8nsTkqKldH9VZuxYAO7IQezwNwh1qY-WOe2VK0yM84E59suRjJYKvIs4P5VDt3czHmN86joduH5UP2ZU1QMwkJpLcY", name: "Dr. Anirudh Mohanty", role: "MPT Sports Physiotherapy · 8 yrs exp", langs: "Odia, Hindi, English", rating: "4.9", next: "Open 7 AM – 8 PM daily" },
-  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA4lhL01cWV4da3_mmOI6l0GFyskqTfZfuNlr4y9n4gFz4jp708kAagCGU5uw_avNI-85WylvJ_Np6INd-QK9u_CPmKP5bPtms3rvxpys16YmzDM7yqYpTybSxYimdS-EnzLAuDsj2s1S9p4Nr8tWW9WT_3XUHkUxEZirfPPE9sgUshtjCxr00mVA_qQg-2AWQLKoT7gQCEjNdJmh_x8kaopug5SNwyBH9b746iqZk", name: "Priyanka Patra", role: "Certified Strength & Mobility Coach · 6 yrs exp", langs: "Odia, Hindi, English", rating: "4.8", next: "Open 7 AM – 8 PM daily" },
-  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCgkUuXGWL7u5hnQv8Cb_W2qC2UMmosegQM3EP8DXKogpMukdc2T5yOg_TJ4KdERjzMnA4JjawIYSwPkjHRkizE5CgLCvLysI6bu_mazpOepO6M66sqi1NvOgYYzw0BzJ1zi39F1OOlmyJTt7wfizv1a1eB-8UeGt5TnpxFTyWUj5OW0SuMx4qfeNX7uf1KyLmn-m-_GluXAIXQlAivx1391qyZSwIeGeC38mN_SwA", name: "Subham Nayak", role: "Sports Massage & Recovery Specialist · 5 yrs exp", langs: "Odia, Hindi", rating: "4.9", next: "Open 7 AM – 8 PM daily" },
+  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCmpSq2ZkPnUP89tFtc4SZmyIN5njfHibvigJnd-BBhglE9riBf6DV_6vgdgwkElGphEY5-iauGD4oGfH1yWTG6NSz_TfQjCRjUL4I8fX7-yQGQ3qoxbAqd9cbi2WPVNoZzBol6W5w4OFdyL8nsTkqKldH9VZuxYAO7IQezwNwh1qY-WOe2VK0yM84E59suRjJYKvIs4P5VDt3czHmN86joduH5UP2ZU1QMwkJpLcY", name: "Dr. Anirudh Mohanty", role: "MPT Sports Physiotherapy · 8 yrs exp", langs: "Odia, Hindi, English", rating: "4.9", next: "Open 9 AM – 9 PM daily" },
+  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA4lhL01cWV4da3_mmOI6l0GFyskqTfZfuNlr4y9n4gFz4jp708kAagCGU5uw_avNI-85WylvJ_Np6INd-QK9u_CPmKP5bPtms3rvxpys16YmzDM7yqYpTybSxYimdS-EnzLAuDsj2s1S9p4Nr8tWW9WT_3XUHkUxEZirfPPE9sgUshtjCxr00mVA_qQg-2AWQLKoT7gQCEjNdJmh_x8kaopug5SNwyBH9b746iqZk", name: "Priyanka Patra", role: "Certified Strength & Mobility Coach · 6 yrs exp", langs: "Odia, Hindi, English", rating: "4.8", next: "Open 9 AM – 9 PM daily" },
+  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCgkUuXGWL7u5hnQv8Cb_W2qC2UMmosegQM3EP8DXKogpMukdc2T5yOg_TJ4KdERjzMnA4JjawIYSwPkjHRkizE5CgLCvLysI6bu_mazpOepO6M66sqi1NvOgYYzw0BzJ1zi39F1OOlmyJTt7wfizv1a1eB-8UeGt5TnpxFTyWUj5OW0SuMx4qfeNX7uf1KyLmn-m-_GluXAIXQlAivx1391qyZSwIeGeC38mN_SwA", name: "Subham Nayak", role: "Sports Massage & Recovery Specialist · 5 yrs exp", langs: "Odia, Hindi", rating: "4.9", next: "Open 9 AM – 9 PM daily" },
 ];
 
 const EVENTS = [
@@ -78,7 +78,7 @@ export default async function HomePage() {
                   <ArrowFillButton btnText="Book a session" href="/book" />
                 )}
                 <div className="font-body-sm text-body-sm text-inverse-on-surface/85">
-                  Prefer to talk? <a className="font-semibold underline hover:text-primary-fixed" href="tel:+919876543200">+91 98765 43200</a> · <a className="font-semibold underline hover:text-primary-fixed" href="/contact">WhatsApp us</a>
+                  Prefer to talk? <a className="font-semibold underline hover:text-primary-fixed" href="tel:+919776414450">+91 97764 14450</a> · <a className="font-semibold underline hover:text-primary-fixed" href="/contact">WhatsApp us</a>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2.5 pt-4">

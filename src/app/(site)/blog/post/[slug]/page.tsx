@@ -305,7 +305,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <div className="flex flex-col sm:flex-row gap-3 justify-center sm:justify-end">
               <ArrowFillButton btnText="Book now" href={post.mainService ? `/book?service=${post.mainService}` : "/book"} />
               <a
-                href={`https://wa.me/919876543200?text=${encodeURIComponent(`Hi JK Home Fitcare, I'm interested in booking ${post.title.toLowerCase()}.`)}`}
+                href={`https://wa.me/919776414450?text=${encodeURIComponent(`Hi JK Home Fitcare, I'm interested in booking ${post.title.toLowerCase()}.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#25d366] text-white font-label-lg text-label-lg hover:bg-[#128c7e] transition-colors"

@@ -306,7 +306,7 @@ export interface Post {
 
 export const POSTS: Post[] = [
   { id: "b1", title: "5 recovery habits every weekend athlete should follow", tag: "Recovery", date: "18 Nov 2026", excerpt: "From sleep to stretching and when to book a sports massage — a physio-approved checklist.", image: img(6628601, 800, 500) },
-  { id: "b2", title: "JK Home Fitcare opens steam & sauna at Rourkela centre", tag: "News", date: "10 Nov 2026", excerpt: "Private cabins now open from 7 AM. Book as a standalone session or add to a massage.", image: img(37816601, 800, 500) },
+  { id: "b2", title: "JK Home Fitcare opens steam & sauna at Rourkela centre", tag: "News", date: "10 Nov 2026", excerpt: "Private cabins now open from 9 AM. Book as a standalone session or add to a massage.", image: img(37816601, 800, 500) },
   { id: "b3", title: "Back pain at your desk? Try this 10-minute routine", tag: "Physio tips", date: "02 Nov 2026", excerpt: "Three simple mobility drills our physiotherapists recommend to office-goers.", image: img(20860610, 800, 500) },
 ];
 
@@ -331,12 +331,13 @@ export const FAQS = [
 
 export const COUPONS: Record<string, number> = { JK10: 0.1 };
 
-export const OWNER_PHONE = "919876543200";
+export const OWNER_PHONE = "919776414450";
 export const BUSINESS = {
   name: "JK Home Fitcare",
   city: "Rourkela, Odisha",
-  phone: "+91 98765 43200",
+  phone: "+91 97764 14450",
   email: "hello@jkhomefitcare.in",
-  address: "Plot 42, Sector 5, Rourkela, Odisha 769002",
-  hours: "7 AM – 8 PM",
+  address: "Gopabandhu Palli, near Electry Office, Rourkela, Odisha 769001",
+  coords: "22.2312786,84.866736",
+  hours: "9 AM – 9 PM",
 };

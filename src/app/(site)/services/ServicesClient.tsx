@@ -235,11 +235,11 @@ export default function ServicesClient() {
             </p>
             <div className="space-y-2">
               <a
-                href="tel:+919876543200"
+                href="tel:+919776414450"
                 className="flex items-center gap-2.5 w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3.5 py-2 font-label-lg text-label-lg text-on-surface hover:bg-surface-container transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px] text-primary">call</span>
-                <span className="tabular-nums">+91 98765 43200</span>
+                <span className="tabular-nums">+91 97764 14450</span>
               </a>
               <Link
                 href="/contact"

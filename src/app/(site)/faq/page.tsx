@@ -150,7 +150,7 @@ export default function FAQPage() {
           Still have questions?
         </h2>
         <p className="font-body-lg text-body-lg mb-6 max-w-xl mx-auto text-on-primary/90">
-          Chat with us on WhatsApp or call +91 98765 43200. We reply within a few hours.
+          Chat with us on WhatsApp or call +91 97764 14450. We reply within a few hours.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <ArrowFillButton btnText="Book a session" href="/book" />

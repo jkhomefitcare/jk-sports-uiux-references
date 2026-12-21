@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contact — JK Home Fitcare, Rourkela",
-  description: "Contact JK Home Fitcare: WhatsApp, call +91 98765 43200 or message us. Home physiotherapy, massage and training across Rourkela, Odisha.",
+  description: "Contact JK Home Fitcare: WhatsApp, call +91 97764 14450 or message us. Home physiotherapy, massage and training across Rourkela, Odisha.",
   alternates: { canonical: `${SITE_URL}/contact` },
 };
 

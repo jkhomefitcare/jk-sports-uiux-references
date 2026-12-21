@@ -36,10 +36,13 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             <div className="space-y-3">
               <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Home Fitcare</div>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                +91 98765 43200<br />
+                {BUSINESS.phone}<br />
                 hello@jkhomefitcare.in<br />
                 <a href="/api/wa/footer" target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-medium text-primary hover:underline">
                   Chat on WhatsApp
+                </a><br />
+                <a href="https://search.google.com/local/writereview?placeid=ChIJYcXb1L0fIDoRCnRl5Itc5wQ" target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-medium text-primary hover:underline">
+                  Review us on Google
                 </a>
               </p>
               <div className="pt-2">

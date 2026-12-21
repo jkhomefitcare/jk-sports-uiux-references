@@ -30,7 +30,7 @@ export default function RealStats() {
     [`${(stats?.sessionsDelivered ?? 0)}+`, "sessions delivered"],
     [`${(stats?.trainerCount ?? 0)}+`, "verified professionals"],
     [`${(stats?.overall.avg ?? 0)}★`, "average rating"],
-    ["7 AM – 8 PM", "open daily"],
+    ["9 AM – 9 PM", "open daily"],
   ];
 
   return (

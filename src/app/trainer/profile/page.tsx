@@ -17,7 +17,7 @@ const SETTINGS: { icon: string; label: string; anchor?: string; href?: string }[
   { icon: "workspace_premium", label: "Credentials & Certifications", anchor: "prof-sec-creds" },
   { icon: "account_balance", label: "Payout Bank & UPI Details", anchor: "prof-sec-payout" },
   { icon: "shield_lock", label: "Arrival OTP & Safety Guidelines", anchor: "prof-sec-safety" },
-  { icon: "support_agent", label: "Support & Clinic Desk", href: `https://wa.me/919876543200?text=${encodeURIComponent("Hi JK Home Fitcare clinic desk, I need trainer support.")}` },
+  { icon: "support_agent", label: "Support & Clinic Desk", href: `https://wa.me/919776414450?text=${encodeURIComponent("Hi JK Home Fitcare clinic desk, I need trainer support.")}` },
 ];
 
 type Prof = {

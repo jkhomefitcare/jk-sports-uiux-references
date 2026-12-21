@@ -76,7 +76,7 @@ export default function SiteNav() {
           )}
         </nav>
         <div className="flex items-center gap-3">
-          <a aria-label="Call JK Home Fitcare" href="tel:+919876543200" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
+          <a aria-label="Call JK Home Fitcare" href="tel:+919776414450" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
             <span className="material-symbols-outlined text-[20px]">call</span>
           </a>
           <a aria-label="Chat on WhatsApp" href={`https://wa.me/${OWNER_PHONE}`} target="_blank" rel="noreferrer" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">

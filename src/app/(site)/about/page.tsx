@@ -24,7 +24,7 @@ const METRICS = [
   { value: `${SERVICES.length}`, label: "Services", sub: "Physio, massage, training & more", star: false },
   { value: `${TRAINERS.length}`, label: "Verified Professionals", sub: "ID-verified therapists & trainers", star: false },
   { value: "3", label: "Service Modes", sub: "Home · Hospital · JK Centre", star: false },
-  { value: "1", label: "Rourkela Centre", sub: "Plot 42, Sector 5", star: false },
+  { value: "1", label: "Rourkela Centre", sub: "Gopabandhu Palli", star: false },
 ];
 
 const VALUES = [
@@ -194,7 +194,7 @@ export default function AboutPage() {
                   <div>
                     <p className="font-label-lg text-label-lg text-on-surface">Address</p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant">
-                      Sector 5, Rourkela<br />Odisha 769002, India
+                      Gopabandhu Palli, near Electry Office, Rourkela<br />Odisha 769001, India
                     </p>
                   </div>
                 </div>
@@ -203,7 +203,7 @@ export default function AboutPage() {
                   <div>
                     <p className="font-label-lg text-label-lg text-on-surface">Studio Hours</p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
-                      Mon – Sat: 07:00 – 20:00<br />Sunday: By Appointment
+                      Mon – Sun: 09:00 – 21:00
                     </p>
                   </div>
                 </div>

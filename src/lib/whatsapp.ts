@@ -10,7 +10,7 @@ import { OWNER_PHONE, SERVICES } from "@/lib/data";
  */
 
 export interface WhatsAppSettings {
-  /** Digits only, international format without '+' (e.g. "919876543200"). */
+  /** Digits only, international format without '+' (e.g. "919776414450"). */
   phone: string;
   /** When false, the floating button hides and tracked links stop working. */
   enabled: boolean;

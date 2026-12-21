@@ -530,7 +530,7 @@ export default function StoreClient() {
                 Ask on WhatsApp
               </a>
               <a
-                href="tel:+919876543200"
+                href="tel:+919776414450"
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-outline-variant px-7 font-label-lg text-label-lg font-semibold text-on-surface transition hover:border-primary hover:text-primary active:scale-[0.97]"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>

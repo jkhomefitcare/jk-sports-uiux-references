@@ -108,7 +108,7 @@ export default function PricingPage() {
                 <span>WhatsApp Us</span>
               </a>
               <p className="mt-3 font-label-sm text-label-sm text-on-surface-variant">
-                <a href={`tel:+919876543200`} className="text-primary hover:underline">+91 98765 43200</a>
+                <a href={`tel:+919776414450`} className="text-primary hover:underline">+91 97764 14450</a>
               </p>
             </div>
           </div>
