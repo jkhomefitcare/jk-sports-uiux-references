@@ -7,9 +7,7 @@ import PromoPopup from "@/components/PromoPopup";
 import SiteNav from "@/components/SiteNav";
 import SiteTransition from "@/components/SiteTransition";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
-import { BUSINESS } from "@/lib/data";
-
-const LOCALITIES = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
+import { BUSINESS, SERVICE_AREAS } from "@/lib/data";
 
 const QUICK_LINKS = [
   { href: "/services", label: "Services" },
@@ -39,7 +37,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Home Fitcare</div>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
                 +91 98765 43200<br />
-                hello@jksportswellness.in<br />
+                hello@jkhomefitcare.in<br />
                 <a href="/api/wa/footer" target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-medium text-primary hover:underline">
                   Chat on WhatsApp
                 </a>
@@ -51,8 +49,8 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             <div>
               <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Localities</h4>
               <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
-                {LOCALITIES.map((l) => (
-                  <li key={l}><Link href="/services" className="transition-colors duration-200 hover:text-primary">{l}</Link></li>
+                {SERVICE_AREAS.map((a) => (
+                  <li key={a.slug}><Link href={`/areas/${a.slug}`} className="transition-colors duration-200 hover:text-primary">{a.name}</Link></li>
                 ))}
               </ul>
             </div>
@@ -71,6 +69,13 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                   <span key={p} className="rounded border border-outline-variant bg-surface-container-lowest px-3 py-1 font-label-sm text-label-sm text-on-surface">{p}</span>
                 ))}
               </div>
+            </div>
+            <div>
+              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Resources</h4>
+              <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
+                <li key="pricing"><Link href="/pricing" className="transition-colors duration-200 hover:text-primary">Pricing</Link></li>
+                <li key="llms"><a href="/llms.txt" className="transition-colors duration-200 hover:text-primary">AI/LLM Summary</a></li>
+              </ul>
             </div>
           </div>
           <div className="pt-6 font-body-sm text-body-sm text-on-surface-variant">

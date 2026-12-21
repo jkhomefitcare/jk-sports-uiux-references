@@ -10,22 +10,34 @@ import { PHProvider } from "./providers";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "JK Home Fitcare — Rourkela | Massage, Physio, Sports Training",
-  description: "Verified sports massage, physiotherapy and personal training at home, hospital or JK Centre in Rourkela.",
+  // No title template: pages in this codebase supply full titles already
+  // ending in "| JK Home Fitcare" — a template would duplicate the brand.
+  title: "Physiotherapy at Home in Rourkela | Massage, Physio, Sports Training",
+  description:
+    "Verified sports massage, physiotherapy, and personal training at home, hospital, or JK Centre in Rourkela, Odisha. ID-verified professionals, transparent pricing, OTP-secured visits.",
   metadataBase: new URL(SITE_URL),
   openGraph: {
-    title: "JK Home Fitcare — Rourkela | Massage, Physio, Sports Training",
-    description: "Verified sports massage, physiotherapy and personal training at home, hospital or JK Centre in Rourkela.",
+    title: "Physiotherapy at Home in Rourkela | Massage, Physio, Sports Training",
+    description:
+      "Verified sports massage, physiotherapy, and personal training at home, hospital, or JK Centre in Rourkela, Odisha. ID-verified professionals, transparent pricing, OTP-secured visits.",
     url: SITE_URL,
     siteName: "JK Home Fitcare",
     type: "website",
-    images: [{ url: "/carewell-home-physiotherapy-session.webp" }],
+    images: [
+      {
+        url: `${SITE_URL}/carewell-home-physiotherapy-session.webp`,
+        width: 1200,
+        height: 630,
+        alt: "JK Home Fitcare — verified physiotherapy and sports massage in Rourkela",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "JK Home Fitcare — Rourkela | Massage, Physio, Sports Training",
-    description: "Verified sports massage, physiotherapy and personal training at home, hospital or JK Centre in Rourkela.",
-    images: ["/carewell-home-physiotherapy-session.webp"],
+    title: "Physiotherapy at Home in Rourkela | Massage, Physio, Sports Training",
+    description:
+      "Verified sports massage, physiotherapy, and personal training at home, hospital, or JK Centre in Rourkela, Odisha.",
+    images: [`${SITE_URL}/carewell-home-physiotherapy-session.webp`],
   },
   icons: { icon: "/favicon.svg" },
   alternates: { canonical: `${SITE_URL}/` },
@@ -48,30 +60,30 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
           <PHProvider>
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{
-                __html: JSON.stringify({
-                  "@context": "https://schema.org",
-                  "@type": "LocalBusiness",
-                  name: "JK Home Fitcare",
-                  url: SITE_URL,
-                  telephone: "+919876543200",
-                  email: "hello@jksportswellness.in",
-                  image: `${SITE_URL}/carewell-home-physiotherapy-session.webp`,
-                  address: {
-                    "@type": "PostalAddress",
-                    streetAddress: "Plot 42, Sector 5",
-                    addressLocality: "Rourkela",
-                    addressRegion: "Odisha",
-                    postalCode: "769002",
-                    addressCountry: "IN",
-                  },
-                  openingHours: "Mo-Su 07:00-20:00",
-                  priceRange: "₹499-₹4,999",
-                }),
-              }}
-            />
+              <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{
+                  __html: JSON.stringify({
+                    "@context": "https://schema.org",
+                    "@type": "LocalBusiness",
+                    name: "JK Home Fitcare",
+                    url: SITE_URL,
+                    telephone: "+91 98765 43200",
+                    email: "hello@jkhomefitcare.in",
+                    image: `${SITE_URL}/carewell-home-physiotherapy-session.webp`,
+                    address: {
+                      "@type": "PostalAddress",
+                      streetAddress: "Plot 42, Sector 5",
+                      addressLocality: "Rourkela",
+                      addressRegion: "Odisha",
+                      postalCode: "769002",
+                      addressCountry: "IN",
+                    },
+                    openingHours: "Mo-Su 07:00-20:00",
+                    priceRange: "₹499-₹4,999",
+                  }),
+                }}
+              />
             {children}
             <Toaster />
             <Analytics />

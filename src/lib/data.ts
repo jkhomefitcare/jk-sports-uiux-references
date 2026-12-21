@@ -200,6 +200,25 @@ export const AREAS = [
   "Basanti Colony", "Panposh", "Koel Nagar", "Fertilizer Township", "Bisra Road", "Other (Rourkela)",
 ];
 
+/**
+ * Locality pages with live /areas/[slug] routes — slug must match the keys
+ * in src/app/(site)/areas/[slug]/page.tsx AREA_DATA (note "uditnagar").
+ * Single source for footer links, FAQ chips, and the sitemap.
+ */
+export const SERVICE_AREAS = [
+  { name: "Sector 5", slug: "sector-5" },
+  { name: "Civil Township", slug: "civil-township" },
+  { name: "Chhend Colony", slug: "chhend-colony" },
+  { name: "Koel Nagar", slug: "koel-nagar" },
+  { name: "Udit Nagar", slug: "uditnagar" },
+  { name: "Bondamunda", slug: "bondamunda" },
+  { name: "Basanti Colony", slug: "basanti-colony" },
+  { name: "Vedvyas", slug: "vedvyas" },
+  { name: "Kalunga", slug: "kalunga" },
+  { name: "Raghunathpali", slug: "raghunathpali" },
+  { name: "Panposh", slug: "panposh" },
+];
+
 export const TIME_SLOTS = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"];
 
 export const PAIN_AREAS = ["Neck", "Shoulders", "Upper back", "Lower back", "Hips", "Knees", "Legs", "Feet", "Arms / wrists"];
@@ -317,7 +336,7 @@ export const BUSINESS = {
   name: "JK Home Fitcare",
   city: "Rourkela, Odisha",
   phone: "+91 98765 43200",
-  email: "hello@jksportswellness.in",
+  email: "hello@jkhomefitcare.in",
   address: "Plot 42, Sector 5, Rourkela, Odisha 769002",
   hours: "7 AM – 8 PM",
 };

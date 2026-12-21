@@ -10,32 +10,12 @@ import TestimonialCarousel from "./TestimonialCarousel";
 import { BUSINESS, FAQS, SERVICES as CATALOG_SERVICES } from "@/lib/data";
 import { getCurrentUserRole } from "@/lib/auth-server";
 
-const slugOf = (name: string) => CATALOG_SERVICES.find((x) => x.name === name)?.id;
-
 /* Local optimized hero imagery (WebP) */
 const HERO_IMG = "/carewell-home-physiotherapy-session.webp";
 const TESTIMONIAL_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuBaCdXwGDzhFZmHPpR6JwnRgdwtqF0lDwWW0mqNWzp6p8BnJinZQJvuBFumBqevbt6WzVjPqs6uJh3oc3W4kYswHIjKsxZHnZpUBkgH_lW-pEB0QAv2bYsgG3M6WykuTW73-Ht0ferTnJr05TQ4qwbvfUnZKH864YM6vW4dqO2ga-hrp-Qo5Z9uc-WvU69vdFC0iujPidRAv99-KAAmJf8S4uyhXbeK5n4Dg1tvoxM";
 const VIDEO_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuDPP_K78aSqvxPvjXKBSZaeKk_N33g_w7A61hROav-HB6TrdKVuZzf8hdDjv6pXZov_T0MKS2BEeM_7j5XjGSYdXl43L6i8X1zwm_FurXlOSdea6Fh7DhXrczg3NvEHUIRAncCtbjeqPRsY-6UK9-W08vv1C0sviYTJOfi91oBY6eu-HqnMY2yXy5edYMToygH1s6q3sJYSGY2VZ7b57YK_-9GgNjDmh0Lx107yfMQ";
-
-const SERVICE_IMGS = [
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDxI_bZlc61rhdYTcSYu2r4enJkVRrT3QEMIdB2xBwhK6I8u5FPE3o8YJNi4viWIy3tjOVNG9axOVjDk4a5sbJUipU9OVlUyNr3zqMG4xJjmeCoz0sDrfm1PG1_07tbF1F1WXA1Jm69I-ruFu-fxWHGAqrFau6xy7o6opG4WpyDPtUsbQXc_bYV_np5wNmYJ3r1UF-JSzo-Jx99aFQAN_junAOvFYMmXIQr30fINNU",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuAXPlH2agFI13_rA6Dr8vyFRwqrJ7wk9UQBlOF-yRf-FKhiAKc3SOtNzjg1Cv5eyJCFjnv2710k2DgLZKfn4dOWV6PTBifTQxWLZkMp1ULvtVmZGwUy6QikyejERBgc4ptm_JmQzsFRtAmgyc8_JfdCKwfyKXHPP20iT9SuTyl0_s1K1CjFZJwCQ6wGynDOypSVUpyn_V_Fe7bW9bP-5d6rPCtXmHxOytNKHRKPokw",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuA12oFOnrzd6rLLySwknmFSfc0m5iC7T7QZ-i5BtRtyQuZl8q_B9FsHlf9PunZE9NiI5RzxvEUqnK5eo8w7xGVDqquaTuruyTKSOJK96-Rwlc1sXNGybh8iHhuTHafBGfo44Vdo-TNpCOeaFW54u0QCMWfHuxnkzVmJ5hwZS5MtSDQIzUsEY5c5LnDiKHdSL_Giq40LUrAxvwfAQJM_4RoadfMpFUFPzEkzor6OUBU",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuBrJNXOedB-5zUD2rzx6E7eMNASk1iQkbln8PCFbKWDyrW0scawZGrMwstmbghraDTTNkTLZfXbVttSQwJ6P6SAvUFL6ZdEKUdefyLxuaayxckKQarE1KUjpzQh7kTzE1saNdiJHHzL3TjUBqb0yNqvgTvGHPyKolt0BBNKb80trO6OsgQVyK8zVzbT-zESwDrzlK4ccmmFPnUgjht_kMxXVmlP9uR_GQlB3VGJ3Ck",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDTxQQ8GJ-EnUm6ySs-xgb_uP-b3TJpPkffneewH7qZsYMVZ7uSKeYPOF-hyMBX-adCOjdxDzYOsvEhfELoMwvdCZEtL4X0X48862p1MwBE1SFdB8g_F1LbLg_3M3laO_ohRlv-vButsYwAyyYrj3fdHGGtOUnhfbSXKuSYIPiJwDmP5dXxLrloLvCd1v6TaA0n0TynCxMuOltGopFsrrVuHffFz3J_-iCukVeIcrk",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuAqqgyTZy6GLc6S-CRVW56fk86p-fohbP49xX-T5X2j038GpuxKAoiX5p6PNKZn5TqUsj6WqCF24KqV_0G40mH3c6WNZqyf4vIrkI5UWGGjQZetqQSYPEhtDcV2mT49SCSoeWxHh0g5a_5DV-kZpDd0grFYrnhgvjUQs6ZUyF0pHHRYqHr7Olb7AUQjMXMtf4A_6EZzE238Tms1Rh9O0XtCtjvljuAzpNvpOvIhm3M",
-];
-
-const SERVICES = [
-  { name: "Sports Massage", desc: "Deep tissue release for faster muscle recovery and mobility.", mins: "60 min", rating: "4.9", price: "₹1,200", modes: ["Home", "JK Centre"] },
-  { name: "Physiotherapy", desc: "Evidence-based pain relief, post-op rehab, and joint care.", mins: "45 min", rating: "4.9", price: "₹900", modes: ["Home", "Hospital", "JK Centre"] },
-  { name: "Personal Training", desc: "1-on-1 sustainable conditioning tailored to your energy and goals.", mins: "60 min", rating: "4.8", price: "₹1,000", modes: ["Home", "JK Centre"] },
-  { name: "Strength Coaching", desc: "Progressive overload and posture-first strength programming.", mins: "60 min", rating: "4.8", price: "₹1,100", modes: ["JK Centre", "Home"] },
-  { name: "Injury-Prevention Workshop", desc: "Movement screening and joint resilience for runners & teams.", mins: "90 min", rating: "4.9", price: "₹600", modes: ["JK Centre"] },
-  { name: "Post-Session Recovery", desc: "Assisted stretching, cupping, and guided breathwork at home.", mins: "45 min", rating: "4.8", price: "₹850", modes: ["Home", "Hospital"] },
-];
 
 const STEPS = [
   { icon: "smartphone", title: "Book (phone only)", desc: "Pick your service and preferred time. No app download or account required." },
@@ -59,8 +39,7 @@ const EVENTS = [
 const PRODUCTS = [
   { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCGPWzjqyV7mSK6PoEct7LytXAGgSn90hCr117Fgh3xXxnHYnAe-6INwq_txPXwXIBDAiZ4336zH1wqecUxqUv2KsoIZMyd8304z-EHCxJlqO6-P9YBnc2WGNt2BNPjYdC2ND01Qo5u_nAqdp0QGukNZCTS5vR8om4zFeaPUaCVqd2YaNtSdvcUUzdAi0MmHcjFzQIPkV_13fYfA6v0E6RtnnJa4KN949ffn2OChXE", stock: "In stock", name: "Fabric Resistance Bands", price: "₹799" },
   { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuD4h5k2Hr9d_ubOHN-6xfrzVtijzI6Hf6PUJg-0gM7yM_01u-O41NGXvhpxPMQRZeg58H19AgkgOa8Rd5aO9xlHOKUx0MPeGxf0Qo6NdZal3k872wyiiDy9mVHEjyUv-XPEcnmYUvaaTGwvSR8_21U0CJE4d_e00eGdgORwkjZUKIJ3ep9QsPeszNqMmWDyQb3kOBL8tTJOaFoxkCkLPOiiS1MDgVOZdjPwM-VwHCk", stock: "In stock", name: "High-Density Foam Roller", price: "₹1,150" },
-  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBd720pvWvmLgLs4uWR07FGuCHKufu85WwEzAXryDtqZBWU083JH8nzKOQlYa8JcJN9sWEFWfNeRpj41qqwcivckk2WySr7DTVFHCsmnPWJQiQs1G-vhyZ-c9SaioQMRZ93XOZ82D5Je_siQ43V_vRQH9hc3fdLEkot1VXtsuiq7NjmMb4OhseV7tdPMDisi585Tlrf3gIAoY08LszsEWloT9f7eAgLd83od31GMh4", stock: "In stock", name: "Cork Mobility Block Set", price: "₹950" },
-  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuD-KbzqPBCgLFsskAarxHzeFRUSoLgZJBhdzZ7rbYntbGzThFsnWGAPuodg7dYyfERlloak01KwoCw3OTZE-rCMq2SNjWYai1xpdE7gMMBY7RlJr-wS_RXgCsEN8VDEW3PZ3O70PWJw7VOYZDG3ZjHEBCsfAxXEYvcTQ0nuS-mA7YI922vMcSUCqXdGtu8EkT5g4TodJ_6y-mkZkMzRLuoHN-JRB41tUS3nCiuFGwI", stock: "Low stock", name: "Deep Tissue Massage Gun", price: "₹3,499" },
+  { img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBd720pvWvmLgLs4uWR07FGuCHKufu85WwEzAXryDtqZBWU083JH8nzKOQlYa8JcJN9sWEFWfNeRpj41qqwcivckk2WySr7DTVFHCsmnPWJQiQs1G-vhyZ-c9SaioQMRZ93XOZ82D5Je_siQ43V_vRQH9hc3fdLEkot1VXtsuiq7NjmMb4OhseV7tdPMDisi585Tlrf3gIAoY08LszsEWloT9f7eAgLd83od31GMh4", stock: "Low stock", name: "Deep Tissue Massage Gun", price: "₹3,499" },
 ];
 
 const AREAS = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
@@ -176,15 +155,15 @@ export default async function HomePage() {
             <p className="max-w-md font-body-md text-body-md text-on-surface-variant">Every session is delivered by an ID-verified specialist with transparent pricing and zero hidden charges.</p>
           </div>
           <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {SERVICES.map((s, i) => (
-              <article key={s.name} className="flex flex-col justify-between overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest transition-shadow hover:shadow-md">
+            {CATALOG_SERVICES.map((s) => (
+              <article key={s.id} className="flex flex-col justify-between overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest transition-shadow hover:shadow-md">
                 <div>
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <Image
                       fill
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      src={SERVICE_IMGS[i]}
-                      alt={`${s.name} service — ${s.desc}`}
+                      src={s.image}
+                      alt={`${s.name} service — ${s.description}`}
                       className="h-full w-full object-cover"
                     />
                     <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -195,11 +174,11 @@ export default async function HomePage() {
                   </div>
                   <div className="p-6">
                     <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.name}</h3>
-                    <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{s.desc}</p>
+                    <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{s.tagline}</p>
                     <div className="mt-4 flex items-center gap-3 font-label-sm text-label-sm tabular-nums text-on-surface-variant">
-                      <span>{s.mins}</span>
+                      <span>{s.duration} min</span>
                       <span>·</span>
-                      <ServiceRating slug={slugOf(s.name)} compact />
+                      <span className="text-on-surface-variant">{s.modes.join(" · ")}</span>
                       <span>·</span>
                       <span className="inline-flex items-center gap-1 text-primary"><span className="material-symbols-outlined text-[15px]">verified</span> Verified</span>
                     </div>
@@ -208,9 +187,9 @@ export default async function HomePage() {
                 <div className="flex items-center justify-between border-t border-outline-variant/50 px-6 pb-6 pt-4">
                   <div>
                     <span className="block font-body-sm text-body-sm text-on-surface-variant">Starting at</span>
-                    <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{s.price}</span>
+                    <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{`₹${s.price}`}</span>
                   </div>
-                  <ArrowFillButton btnText="Book" href={`/services/${slugOf(s.name)}`} size="sm" />
+                  <ArrowFillButton btnText="Book" href={`/services/${s.id}`} size="sm" />
                 </div>
               </article>
             ))}

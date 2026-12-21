@@ -7,6 +7,7 @@ import { Avatar, Stars, VerifiedBadge } from "@/components/ui";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { IconBolt } from "@/components/icons";
 import { MODE_LABEL, SERVICES } from "@/lib/data";
+import { getFAQsForService } from "@/lib/faq";
 import { inr } from "@/lib/utils";
 
 import { SITE_URL } from "@/lib/site";
@@ -63,22 +64,49 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
       }));
   } catch { team = []; }
 
+  const serviceFAQs = getFAQsForService(s.id);
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Service",
-            serviceType: s.name,
+          __html: JSON.stringify([
+            {
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                {
+                  "@type": "ListItem",
+                  position: 1,
+                  name: "Home",
+                  item: `${SITE_URL}`,
+                },
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: "Services",
+                  item: `${SITE_URL}/services`,
+                },
+                {
+                  "@type": "ListItem",
+                  position: 3,
+                  name: s.name,
+                  item: `${SITE_URL}/services/${s.id}`,
+                },
+              ],
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "Service",
+              serviceType: s.name,
             name: s.name,
             description: s.description,
             provider: {
               "@type": "LocalBusiness",
               name: "JK Home Fitcare",
               url: SITE_URL,
-              telephone: "+919876543200",
+              telephone: "+91 98765 43200",
               address: {
                 "@type": "PostalAddress",
                 streetAddress: "Plot 42, Sector 5",
@@ -96,9 +124,26 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
               availability: "https://schema.org/InStock",
               url: `${SITE_URL}/services/${s.id}`,
             },
-          }),
-        }}
+          }
+        ])
+      }}
       />
+      {serviceFAQs.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: serviceFAQs.map((faq) => ({
+                "@type": "Question",
+                name: faq.q,
+                acceptedAnswer: { "@type": "Answer", text: faq.a },
+              })),
+            }),
+          }}
+        />
+      )}
       <Link href="/services" className="text-sm text-sage-600 hover:underline">← All services</Link>
       <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
@@ -170,6 +215,24 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
           </div>
         </aside>
       </div>
+
+      {/* FAQ Section */}
+      {serviceFAQs.length > 0 && (
+        <section className="mt-16">
+          <h2 className="mb-8 font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-sage-900">
+            Frequently Asked Questions
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {serviceFAQs.map((faq) => (
+              <article key={faq.q} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                <h3 className="font-headline-sm text-headline-sm text-sage-900">{faq.q}</h3>
+                <p className="mt-2 font-body-sm text-body-sm text-sage-700">{faq.a}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
     </div>
   );
 }

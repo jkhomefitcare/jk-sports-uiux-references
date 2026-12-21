@@ -59,10 +59,10 @@ export default function ContactPage() {
               hoverFillTextColor="#96472d"
             />
           </div>
-          <div className="overflow-hidden rounded-3xl border border-outline-variant">
+            <div className="overflow-hidden rounded-3xl border border-outline-variant">
             <iframe
               title="JK Home Fitcare — Rourkela (Google Maps)"
-              src={`https://www.google.com/maps?q=${encodeURIComponent(BUSINESS.address)}&output=embed`}
+              src={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`}
               className="h-64 w-full"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

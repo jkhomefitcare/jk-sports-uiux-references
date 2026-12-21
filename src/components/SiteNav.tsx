@@ -15,6 +15,9 @@ const LINKS = [
   { href: "/events", label: "Events" },
   { href: "/store", label: "Store" },
   { href: "/about", label: "About" },
+  { href: "/blog", label: "Blog" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/pricing", label: "Pricing" },
 ];
 
 export default function SiteNav() {

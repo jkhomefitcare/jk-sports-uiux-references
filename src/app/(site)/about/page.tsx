@@ -4,6 +4,7 @@ import Link from "next/link";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 
 import { SITE_URL } from "@/lib/site";
+import { SERVICES, TRAINERS } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "About — JK Home Fitcare",
@@ -20,10 +21,10 @@ const MAP_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuA4k6YjXYyXTrFdlOX4U9D3MrqTvEZRfc5BfNgOjf__fx-sbbspalFSbfPJ9UrAQi-3BkZtssoVyT2OuSDNjdstAmMAA9ec2irxPrWHOpP8x-j0TcPK5cPeQKThGluF_JmiYYPAk9IXV0KlJciCZytbYiGP_dAigb_zb5iMLYhPDzspQNNh_OcvfMe8vkT7ykat6NfC3Rv3PI5VgmjBD-ROM2oidYQgdEh6MuVcl9s";
 
 const METRICS = [
-  { value: "2,400+", label: "Sessions Completed", sub: "In-studio & home-visit rehab", star: false },
-  { value: "4.9", label: "Average Rating", sub: "Verified patient feedback", star: true },
-  { value: "12+", label: "Rourkela Sectors Covered", sub: "Doorstep care across the city", star: false },
-  { value: "100%", label: "Certified Specialists", sub: "Licensed sports & ortho physios", star: false },
+  { value: `${SERVICES.length}`, label: "Services", sub: "Physio, massage, training & more", star: false },
+  { value: `${TRAINERS.length}`, label: "Verified Professionals", sub: "ID-verified therapists & trainers", star: false },
+  { value: "3", label: "Service Modes", sub: "Home · Hospital · JK Centre", star: false },
+  { value: "1", label: "Rourkela Centre", sub: "Plot 42, Sector 5", star: false },
 ];
 
 const VALUES = [

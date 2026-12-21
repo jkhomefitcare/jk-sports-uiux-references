@@ -1,15 +1,14 @@
 import type { MetadataRoute } from "next";
-import { EVENTS, SERVICES } from "@/lib/data";
+import { EVENTS, SERVICES, SERVICE_AREAS } from "@/lib/data";
+import { BLOG_POSTS, BLOG_CATEGORIES } from "@/lib/blog";
 import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  // No lastModified: we don't track real per-page update dates, and an
-  // inaccurate date (e.g. the build date for every URL) is ignored by
-  // crawlers anyway. Omit rather than mislead.
-  const entry = (path: string, priority: number) => ({
+  const entry = (path: string, priority: number, lastModified?: string) => ({
     url: `${SITE_URL}${path}`,
     changeFrequency: "monthly" as const,
     priority,
+    ...(lastModified ? { lastModified: new Date(lastModified) } : {}),
   });
 
   return [
@@ -27,5 +26,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry("/join", 0.6),
     entry("/terms", 0.5),
     entry("/privacy", 0.5),
+    entry("/blog", 0.8),
+    entry("/faq", 0.8),
+    entry("/pricing", 0.5),
+    ...BLOG_POSTS.filter((p) => !p.noindex).map((p) =>
+      entry(`/blog/post/${p.slug}`, 0.7, p.updatedDate ?? p.publishedDate)
+    ),
+    ...Object.keys(BLOG_CATEGORIES).map((cat) => entry(`/blog/category/${cat}`, 0.6)),
+    ...SERVICE_AREAS.map((a) => entry(`/areas/${a.slug}`, 0.6)),
   ];
 }

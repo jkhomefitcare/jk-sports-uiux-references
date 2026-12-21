@@ -90,7 +90,19 @@ const SERVICES: ServiceCard[] = [
   },
 ];
 
-const LOCALITIES = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
+const LOCALITIES = [
+  "Sector 5",
+  "Civil Township",
+  "Chhend Colony",
+  "Koel Nagar",
+  "Udit Nagar",
+  "Bondamunda",
+  "Basanti Colony",
+  "Vedvyas",
+  "Kalunga",
+  "Raghunathpali",
+  "Panposh",
+];
 
 const FILTER_PILLS = [
   { key: "all", label: "All" },
@@ -271,7 +283,11 @@ export default function ServicesClient() {
                       <span className="block font-label-sm text-label-sm text-on-surface-variant">Starting at</span>
                       <span className="font-price-tabular text-price-tabular text-on-surface tabular-nums">{s.priceLabel}</span>
                     </div>
-                    <ArrowFillButton btnText="Book" href="/book" size="sm" />
+                    <ArrowFillButton
+                      btnText="Book"
+                      href={`/book?service=${slugOf(s.name)}`}
+                      size="sm"
+                    />
                   </div>
                 </div>
               </article>
