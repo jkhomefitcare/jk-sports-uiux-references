@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Avatar } from "@/components/ui";
+import { Avatar, toast } from "@/components/ui";
+import { forceEndSession } from "@/lib/api";
 import { getTrainer, serviceOf } from "@/lib/store";
 import { cn, fmtTime } from "@/lib/utils";
 
@@ -21,6 +22,9 @@ interface LiveSession {
   workoutTotal: number;
   qualityScore: number | null;
   qualityFlags: string[];
+  plannedMin?: number;
+  disputeFlag?: boolean;
+  payoutHold?: boolean;
 }
 
 function fmtElapsed(ms: number) {
@@ -38,6 +42,8 @@ export default function SessionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState<string | null>(null);
+  const [forceReason, setForceReason] = useState("");
+  const [forceBusy, setForceBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -174,7 +180,7 @@ export default function SessionsPage() {
 
                 <div className="flex items-center justify-between rounded-lg bg-surface-container-low px-4 py-3">
                   <div>
-                    <p className="font-label-sm text-label-sm text-on-surface-variant">Elapsed</p>
+                    <p className="font-label-sm text-label-sm text-on-surface-variant">Elapsed{s.plannedMin ? ` of ${s.plannedMin} min planned` : ""}</p>
                     <p className="font-price-tabular text-price-tabular text-on-surface tabular-nums">{fmtElapsed(elapsed)}</p>
                   </div>
                   <div className="text-right">
@@ -284,6 +290,37 @@ export default function SessionsPage() {
             <p className="font-body-md text-body-md text-on-surface-variant">
               Session {sessions.find((x) => x.id === open)?.bookingNo ?? ""} — see the full booking, plan and timeline in Bookings.
             </p>
+            <div className="mt-4 space-y-2 border-t border-outline-variant/60 pt-4">
+              <label className="block font-label-sm text-label-sm text-on-surface">Force end this session (owner)</label>
+              <textarea
+                value={forceReason}
+                onChange={(e) => setForceReason(e.target.value)}
+                rows={2}
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container"
+                placeholder="Reason required — e.g. Trainer unreachable, customer asked to end…"
+              />
+              <p className="font-body-xs text-body-xs text-on-surface-variant">Force-ending always holds payout for review in Bookings.</p>
+              <button
+                disabled={forceBusy || forceReason.trim().length < 3}
+                className="w-full rounded-lg bg-error px-4 py-3 font-label-lg text-label-lg text-on-error transition-colors hover:bg-error/90 disabled:opacity-45"
+                onClick={async () => {
+                  const target = sessions.find((x) => x.id === open);
+                  if (!target) return;
+                  setForceBusy(true);
+                  try {
+                    await forceEndSession(target.id, forceReason.trim());
+                    toast("Session force-ended · payout held for review");
+                    setForceReason("");
+                    setOpen(null);
+                    await load();
+                  } catch (e) {
+                    toast(e instanceof Error ? e.message : "Could not force-end session");
+                  } finally { setForceBusy(false); }
+                }}
+              >
+                {forceBusy ? "Ending…" : "Force end & hold payout"}
+              </button>
+            </div>
             <a
               href={`/admin/bookings?q=${encodeURIComponent(sessions.find((x) => x.id === open)?.bookingNo ?? "")}`}
               className={cn("mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-primary-container px-4 py-3 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary")}

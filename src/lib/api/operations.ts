@@ -154,6 +154,11 @@ function bookingToDto(b: import("@/lib/store").Booking): Booking {
 
     otp: b.otp, // demo-only
 
+    endOtp: b.status === "in_service" ? b.endOtp : undefined,
+    endedBy: b.endedBy,
+    payoutHold: b.payoutHold ?? false,
+    disputeFlag: b.disputeFlag ?? false,
+
     customerConfirmedAt: b.customerConfirmedAt ? new Date(b.customerConfirmedAt).toISOString() : undefined,
 
     cancelReason: b.cancelReason ?? undefined,
@@ -307,7 +312,7 @@ export async function completeService(
 
   bookingId: string,
 
-  input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi"; photos?: string[] },
+  input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi"; photos?: string[]; geo?: { lat: number; lng: number } | null },
 
 ): Promise<void> {
 
@@ -343,6 +348,33 @@ export async function confirmCustomerReceipt(bookingId: string): Promise<void> {
     return demoConfirmCustomerReceipt(bookingId);
   }
   return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/confirm-receipt");
+}
+
+/** Customer raises a concern (trainer left early, etc.) — holds payout, never ends the session. */
+export async function reportSessionDispute(bookingId: string, reason: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { reportSessionDispute: demoDispute } = await import("@/lib/store");
+    return demoDispute(bookingId, reason);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/dispute", { reason });
+}
+
+/** Owner force-ends a stuck/live session (always payout-held for review). */
+export async function forceEndSession(bookingId: string, reason: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { forceEndSession: demoForceEnd } = await import("@/lib/store");
+    return demoForceEnd(bookingId, reason);
+  }
+  return httpPost("/api/admin/bookings/" + encodeURIComponent(bookingId) + "/force-end", { reason });
+}
+
+/** Owner holds/releases payout on a departed session after review. */
+export async function setSessionPayoutHold(bookingId: string, hold: boolean, reason?: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { setSessionPayoutHold: demoSetHold } = await import("@/lib/store");
+    return demoSetHold(bookingId, hold, reason);
+  }
+  return httpPost("/api/admin/bookings/" + encodeURIComponent(bookingId) + "/payout-hold", { hold, reason });
 }
 
 export async function cancelEmergency(bookingId: string, reason: string, cancelledBy: "trainer" | "customer"): Promise<void> {

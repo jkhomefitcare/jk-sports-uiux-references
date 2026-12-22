@@ -179,6 +179,15 @@ export interface Booking {
   visitToken?: string;
   /** DEMO-ONLY: never returned by the live API. Present in demo mode for the prototype flow. */
   otp?: string;
+  /** Customer-only end-of-session OTP, present only while in_service and
+   *  only on the booking owner's DTO. Never sent to trainer/admin state. */
+  endOtp?: string;
+  /** Who ended the session: "trainer" | "owner". */
+  endedBy?: string;
+  /** Payout blocked pending owner review (short/partial/force-ended/disputed). */
+  payoutHold?: boolean;
+  /** Customer raised a concern during/just after the session. */
+  disputeFlag?: boolean;
 }
 
 export interface Customer {

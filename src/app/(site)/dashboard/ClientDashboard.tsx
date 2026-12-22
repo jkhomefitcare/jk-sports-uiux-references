@@ -332,7 +332,7 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                   </div>
                 </div>
 
-                {(upcoming.visitToken || upcoming.otp) && (
+                {(upcoming.visitToken || upcoming.otp || upcoming.endOtp) && (
                   <div className="lg:col-span-5">
                     <div className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-6">
                       <div className="flex items-center justify-between">
@@ -348,7 +348,15 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                           <p className="font-body-sm text-body-sm text-on-surface-variant">Trainer scans it at arrival — the session starts automatically.</p>
                         </div>
                       )}
-                      {upcoming.otp && (
+                      {upcoming.status === "in_service" && upcoming.endOtp && (
+                        <div className="flex items-center justify-between rounded-lg border border-primary-container/50 bg-primary-fixed/30 px-5 py-4">
+                          <span className="font-label-lg text-label-lg text-on-surface-variant">Session End OTP:</span>
+                          <motion.span className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums">
+                            {upcoming.endOtp.split("").join(" ")}
+                          </motion.span>
+                        </div>
+                      )}
+                      {upcoming.otp && upcoming.status !== "in_service" && (
                         <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-4">
                           <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
                           <motion.span
@@ -362,7 +370,9 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                         </div>
                       )}
                       <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        Share this code with your therapist at your door to begin the session.
+                        {upcoming.status === "in_service"
+                          ? "Your session is live — share this end code only when the session is truly finished. Open the booking to report a problem if the trainer leaves early."
+                          : "Share this code with your therapist at your door to begin the session."}
                       </p>
                     </div>
                   </div>

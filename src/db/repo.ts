@@ -1,5 +1,5 @@
 import { and, count, asc, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
-import { createHash, randomUUID } from "crypto";
+import { createHash, randomInt, randomUUID } from "crypto";
 import { db } from "./index";
 import {
   adminAuditLog as adminAuditLogTable,
@@ -181,6 +181,57 @@ export function hashOtp(otp: string): string {
 export function otpMatches(b: { otpHash: string | null; otp?: string | null }, otp: string): boolean {
   if (b.otp && b.otp === otp) return true;
   return b.otpHash === otp || b.otpHash === hashOtp(otp);
+}
+
+/* ------------------------- session-end hardening ------------------------- */
+
+/** A session completed before this fraction of its planned duration is
+ *  accepted (the customer may legitimately cut a session short) but its
+ *  payout is held for owner review / customer confirmation. */
+export const SHORT_SESSION_RATIO = 0.8;
+/** End OTP stays valid this long past the planned end (extensions push it). */
+export const END_OTP_GRACE_MS = 30 * 60 * 1000;
+/** Unconfirmed departed sessions become payout-eligible after this window
+ *  (unless held/disputed) so a silent customer cannot block pay forever. */
+export const PAYOUT_CONFIRM_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function mintOtpCode(exclude?: string | null): string {
+  let code = String(randomInt(1000, 10000));
+  while (code === exclude) code = String(randomInt(1000, 10000));
+  return code;
+}
+
+/** Mint the separate end-of-session OTP for a starting session. It must
+ *  differ from the arrival OTP the trainer already heard at the door. */
+export function issueEndOtpPatch(b: { otp?: string | null; durationMin: number }, now = new Date()) {
+  const plain = mintOtpCode(b.otp);
+  return {
+    endOtp: plain,
+    endOtpHash: hashOtp(plain),
+    endOtpExpiresAt: new Date(now.getTime() + (b.durationMin || 60) * 60 * 1000 + END_OTP_GRACE_MS),
+  };
+}
+
+export function endOtpMatches(
+  b: { endOtpHash: string | null; endOtp?: string | null; endOtpExpiresAt?: Date | null },
+  otp: string,
+): boolean {
+  if (!b.endOtpHash && !b.endOtp) return false;
+  if (b.endOtpExpiresAt && new Date(b.endOtpExpiresAt).getTime() < Date.now()) return false;
+  if (b.endOtp && b.endOtp === otp) return true;
+  return b.endOtpHash === hashOtp(otp);
+}
+
+/** Elapsed minutes vs planned for a started/completed booking. */
+export function sessionElapsedRatio(
+  b: { startedAt?: Date | null; completedAt?: Date | null; durationMin: number },
+  at: Date = new Date(),
+): { elapsedMin: number; plannedMin: number; ratio: number } {
+  const plannedMin = b.durationMin || 60;
+  const start = b.startedAt ? new Date(b.startedAt).getTime() : 0;
+  const end = b.completedAt ? new Date(b.completedAt).getTime() : at.getTime();
+  const elapsedMin = start ? Math.max(0, (end - start) / 60000) : 0;
+  return { elapsedMin, plannedMin, ratio: plannedMin ? elapsedMin / plannedMin : 0 };
 }
 
 /* ---------------------------------- services ---------------------------------- */
@@ -547,6 +598,16 @@ export async function getBookingDto(bookingNo: string, opts: { includeSensitive?
     plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
     visitToken: includeSensitive ? (b.visitToken ?? undefined) : undefined,
     otp: includeSensitive ? (b.otp ?? undefined) : undefined,
+    // End OTP is customer-only and only while the session is live. It must
+    // never reach trainer/admin state payloads (the trainer must ask the
+    // customer for it in person).
+    endOtp:
+      includeSensitive && b.status === "in_service" ? (b.endOtp ?? undefined) : undefined,
+    endedBy: b.endedBy ?? undefined,
+    payoutHold: b.payoutHold ?? false,
+    disputeFlag: b.disputeFlag ?? false,
+    customerConfirmedAt: b.customerConfirmedAt ? b.customerConfirmedAt.toISOString() : undefined,
+    refundFlag: b.refundFlag ?? false,
     termsVersion: includeSensitive ? (b.termsVersion ?? undefined) : undefined,
     termsAcceptedAt: includeSensitive ? (b.termsAcceptedAt ? b.termsAcceptedAt.toISOString() : undefined) : undefined,
     privacyConsentAt: includeSensitive ? (b.privacyConsentAt ? b.privacyConsentAt.toISOString() : undefined) : undefined,
@@ -601,7 +662,7 @@ export async function assignTrainer(id: string, trainerId: string) {
 
 export async function markArrived(id: string, otp: string): Promise<boolean> {
   const b = await getBookingByNoOrId(id);
-  if (!b || !otpMatches(b, otp)) return false;
+  if (!b || b.status !== "assigned" || !otpMatches(b, otp)) return false;
   if (b.otpExpiresAt && new Date(b.otpExpiresAt).getTime() < Date.now()) return false;
   await updateBooking(b.id, { status: "arrived", arrivedAt: new Date() });
   await addTimeline(b.id, "Trainer arrived (OTP verified)", "trainer");
@@ -611,37 +672,162 @@ export async function markArrived(id: string, otp: string): Promise<boolean> {
 export async function startService(id: string) {
   const b = await getBookingByNoOrId(id);
   if (!b) return false;
-  await updateBooking(b.id, { status: "in_service", startedAt: new Date() });
+  // Idempotent re-entry from the live screen: never reset the timer or
+  // re-mint (rotate) the end OTP mid-session.
+  if (b.status === "in_service") return true;
+  if (b.status !== "arrived") return false;
+  const now = new Date();
+  await updateBooking(b.id, { status: "in_service", startedAt: now, ...issueEndOtpPatch(b, now) });
   await addTimeline(b.id, "Service started · timer running", "trainer");
+  await addSessionEvent(b.id, "session_started", "Session timer started (OTP)", { at: now.toISOString() });
   await pushActivity(`${b.customerName} · service started`, "start");
   return true;
 }
 
-export async function completeService(id: string, input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi"; photos?: string[] }): Promise<boolean> {
+export interface CompleteServiceInput {
+  checklist: string[];
+  notes?: string;
+  /** The separate END otp (not the arrival otp). */
+  otp: string;
+  collected?: "cash" | "upi";
+  photos?: string[];
+  geo?: { lat: number; lng: number } | null;
+}
+
+/**
+ * End a live session. Cheat-proofing, all enforced server-side:
+ *  - status must be in_service (a booking cannot be completed before it starts)
+ *  - the END otp (minted at start, different from arrival OTP, expiring,
+ *    single-use) must match. Legacy live sessions started before end-OTP
+ *    minting fall back to the arrival OTP but are payout-held for review.
+ *  - every checklist item must belong to the booked service
+ *  - short sessions (<80% of planned) or partial checklists are completed
+ *    but payout-held; payout also waits for customer confirmation
+ * Optional `trainerUuid` additionally binds the caller to the assigned trainer.
+ */
+export async function completeService(
+  id: string,
+  input: CompleteServiceInput,
+  opts: { trainerUuid?: string | null; endedBy?: "trainer" | "owner" } = {},
+): Promise<boolean> {
   const b = await getBookingByNoOrId(id);
-  if (!b || !otpMatches(b, input.otp)) return false;
+  if (!b || b.status !== "in_service") return false;
+  if (opts.trainerUuid && b.trainerId !== opts.trainerUuid) return false;
+
+  const hasEndOtp = Boolean(b.endOtpHash || b.endOtp);
+  const legacyFallback = !hasEndOtp;
+  if (hasEndOtp ? !endOtpMatches(b, input.otp) : !otpMatches(b, input.otp)) return false;
+
+  const [svc] = await db.select().from(servicesTable).where(eq(servicesTable.id, b.serviceId)).limit(1);
+  const serviceChecklist: string[] = svc?.checklist ?? [];
+  const submitted = [...new Set(input.checklist)];
+  if (!submitted.length) return false;
+  if (serviceChecklist.length && submitted.some((c) => !serviceChecklist.includes(c))) return false;
+
+  const now = new Date();
+  const { elapsedMin, plannedMin, ratio } = sessionElapsedRatio(b, now);
+  const shortSession = ratio < SHORT_SESSION_RATIO;
+  const partialChecklist = serviceChecklist.length > 0 && submitted.length < serviceChecklist.length;
+  const payoutHold = Boolean(b.payoutHold || b.disputeFlag || legacyFallback || shortSession || partialChecklist);
+
   const patch: Record<string, unknown> = {
     status: "completed",
-    completedAt: new Date(),
-    reportChecklist: input.checklist,
+    completedAt: now,
+    endedBy: opts.endedBy ?? (opts.trainerUuid ? "trainer" : "trainer"),
+    reportChecklist: submitted,
     reportNotes: input.notes ?? "",
     reportPhotos: input.photos ?? [],
+    // Single-use: the end OTP cannot be replayed.
+    endOtp: null,
+    endOtpHash: null,
+    endOtpExpiresAt: null,
+    payoutHold,
   };
   if (input.collected && b.paymentStatus !== "paid") {
     patch.paymentStatus = "paid";
     patch.paymentMethod = input.collected;
   }
   await updateBooking(b.id, patch);
-  await addTimeline(b.id, "Service completed · report submitted (OTP verified)", "trainer");
+  await addSessionEvent(b.id, "session_completed", "Session completed · end OTP verified", {
+    at: now.toISOString(),
+    elapsedMin: Math.round(elapsedMin),
+    plannedMin,
+    shortSession,
+    partialChecklist,
+    legacyOtpFallback: legacyFallback,
+    payoutHold,
+    geo: input.geo ?? null,
+  });
+  await addTimeline(
+    b.id,
+    `Service completed · report submitted (end OTP verified)${shortSession ? ` · early end ${Math.round(elapsedMin)}/${plannedMin} min · payout held` : ""}${legacyFallback ? " · legacy OTP · payout held" : ""}`,
+    "trainer",
+  );
   await pushActivity(`${b.customerName} · service completed`, "complete");
   return true;
 }
 
-export async function markDeparted(id: string) {
+/** Departure is only valid immediately after an OTP-verified completion. */
+export async function markDeparted(id: string, opts: { trainerUuid?: string | null } = {}) {
   const b = await getBookingByNoOrId(id);
-  if (!b) return false;
+  if (!b || b.status !== "completed") return false;
+  if (opts.trainerUuid && b.trainerId !== opts.trainerUuid) return false;
   await updateBooking(b.id, { status: "departed", departedAt: new Date() });
   await addTimeline(b.id, "Trainer departed · feedback link sent", "trainer");
+  return true;
+}
+
+/** Customer signals during a live session that the trainer left early / a
+ *  problem occurred. Does NOT end the session or decide pay — it flags the
+ *  booking so payout is held until the owner reviews. */
+export async function reportSessionDispute(bookingId: string, reason: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b || !["arrived", "in_service", "completed", "departed"].includes(b.status ?? "")) return false;
+  await updateBooking(b.id, { disputeFlag: true, payoutHold: true });
+  await addSessionEvent(b.id, "customer_dispute", `Customer dispute · ${reason}`, { reason, at: new Date().toISOString() });
+  await addTimeline(b.id, `Customer raised a concern · payout held · ${reason}`, "customer");
+  await pushActivity(`${b.customerName} · session concern raised · payout held`, "complaint");
+  return true;
+}
+
+/** Owner-only emergency end of a live/stuck session. Always payout-held:
+ *  the owner must explicitly release the hold after review. */
+export async function forceEndSession(bookingId: string, reason: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  if (!["arrived", "in_service", "completed"].includes(b.status ?? "")) return false;
+  const now = new Date();
+  const patch: Record<string, unknown> = {
+    payoutHold: true,
+    endedBy: "owner",
+    endOtp: null,
+    endOtpHash: null,
+    endOtpExpiresAt: null,
+  };
+  if (!b.completedAt) {
+    patch.status = "departed";
+    patch.completedAt = now;
+    patch.departedAt = now;
+    patch.reportChecklist = b.reportChecklist ?? [];
+    patch.reportNotes = b.reportNotes ?? "";
+  } else if (b.status === "completed") {
+    patch.status = "departed";
+    patch.departedAt = now;
+  }
+  await updateBooking(b.id, patch);
+  await addSessionEvent(b.id, "force_ended", `Owner force-ended session · ${reason}`, { reason, at: now.toISOString() });
+  await addTimeline(b.id, `Session force-ended by owner · payout held for review · ${reason}`, "owner");
+  await pushActivity(`${b.customerName} · session force-ended by owner · payout held`, "complaint");
+  return true;
+}
+
+/** Owner sets/clears the payout hold after reviewing a flagged session. */
+export async function setSessionPayoutHold(bookingId: string, hold: boolean, reason?: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  await updateBooking(b.id, { payoutHold: hold });
+  await addTimeline(b.id, hold ? `Payout held by owner${reason ? ` · ${reason}` : ""}` : `Payout hold released by owner${reason ? ` · ${reason}` : ""}`, "owner");
+  if (hold) await pushActivity(`${b.customerName} · payout held by owner`, "complaint");
   return true;
 }
 
@@ -694,7 +880,11 @@ export async function getSessionEvents(bookingId: string) {
 }
 
 /** Validate QR token and start the session (arrival + timer). */
-export async function startSessionFromScan(id: string, tokenRaw: string): Promise<{ ok: boolean; reason?: string; booking?: typeof bookingsTable.$inferSelect }> {
+export async function startSessionFromScan(
+  id: string,
+  tokenRaw: string,
+  opts: { trainerUuid?: string | null } = {},
+): Promise<{ ok: boolean; reason?: string; booking?: typeof bookingsTable.$inferSelect }> {
   const token = tokenRaw.trim();
   let b = await getBookingByNoOrId(id);
   if (!b || b.visitToken !== token) {
@@ -717,8 +907,13 @@ export async function startSessionFromScan(id: string, tokenRaw: string): Promis
   if (["in_service", "completed", "departed", "cancelled"].includes(b.status ?? "")) {
     return { ok: false, reason: "bad_status_transition" };
   }
+  // A trainer may only start the booking assigned to them (owner exempt —
+  // the route passes no trainerUuid for owners).
+  if (opts.trainerUuid && b.trainerId !== opts.trainerUuid) {
+    return { ok: false, reason: "forbidden" };
+  }
   const now = new Date();
-  await updateBooking(b.id, { status: "in_service", arrivedAt: now, startedAt: now });
+  await updateBooking(b.id, { status: "in_service", arrivedAt: now, startedAt: now, ...issueEndOtpPatch(b, now) });
   await addTimeline(b.id, "Trainer arrived (QR verified) · session started", "trainer");
   await addSessionEvent(b.id, "scan", "QR token verified", { trainerId: b.trainerId ?? null });
   await addSessionEvent(b.id, "session_started", "Session timer started at scan", { at: now.toISOString() });
@@ -1128,6 +1323,9 @@ export interface LiveSessionRow {
   workoutTotal: number;
   qualityScore: number | null;
   qualityFlags: string[];
+  plannedMin: number;
+  disputeFlag: boolean;
+  payoutHold: boolean;
 }
 
 /** All bookings currently in service, with counted completed plan steps + workout item dual-verification. */
@@ -1199,6 +1397,8 @@ export async function getLiveSessions(): Promise<LiveSessionRow[]> {
     const flags: string[] = [];
     if (dualDone === 0 && items.length > 0) flags.push("No dual-verified items");
     if (!b.customerConfirmedAt && ["completed", "departed"].includes(b.status ?? "")) flags.push("Not customer-confirmed");
+    if (b.disputeFlag) flags.push("Customer dispute — payout held");
+    else if (b.payoutHold) flags.push("Payout held");
     const score = Math.max(0, Math.min(100, base));
     return {
       id: b.id,
@@ -1221,6 +1421,9 @@ export async function getLiveSessions(): Promise<LiveSessionRow[]> {
       workoutTotal: items.length,
       qualityScore: score,
       qualityFlags: flags,
+      plannedMin: b.durationMin,
+      disputeFlag: b.disputeFlag ?? false,
+      payoutHold: b.payoutHold ?? false,
     };
   });
 }
@@ -1263,7 +1466,12 @@ export async function extendBookingSession(
   const extensionPaise = Math.round((b.pricePaise / baseDuration) * extraMinutes);
   const newPricePaise = b.pricePaise + extensionPaise;
   const newDurationMin = baseDuration + extraMinutes;
-  await updateBooking(b.id, { pricePaise: newPricePaise, durationMin: newDurationMin });
+  const patch: Record<string, unknown> = { pricePaise: newPricePaise, durationMin: newDurationMin };
+  // Keep the end OTP valid for the extended session (plus the same grace).
+  if (b.endOtpExpiresAt) {
+    patch.endOtpExpiresAt = new Date(new Date(b.endOtpExpiresAt).getTime() + extraMinutes * 60 * 1000);
+  }
+  await updateBooking(b.id, patch);
   await addSessionEvent(b.id, "session_extended", `Session extended +${extraMinutes} min · ₹${Math.round(extensionPaise / 100)}`, {
     extraMinutes,
     extensionPaise,
@@ -1880,6 +2088,12 @@ export async function buildAdminState() {
         review: rv
           ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
           : undefined,
+        customerConfirmedAt: ts(b.customerConfirmedAt),
+        endedBy: b.endedBy ?? undefined,
+        payoutHold: b.payoutHold ?? false,
+        disputeFlag: b.disputeFlag ?? false,
+        refundFlag: b.refundFlag ?? false,
+        noShow: b.noShow ?? false,
         payment: { status: b.paymentStatus, mode: b.paymentMethod },
       };
     }),
@@ -2222,6 +2436,12 @@ export async function buildTrainerState(code: string) {
         review: rv
           ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
           : undefined,
+        customerConfirmedAt: ts(b.customerConfirmedAt),
+        endedBy: b.endedBy ?? undefined,
+        payoutHold: b.payoutHold ?? false,
+        disputeFlag: b.disputeFlag ?? false,
+        refundFlag: b.refundFlag ?? false,
+        noShow: b.noShow ?? false,
         payment: { status: b.paymentStatus, mode: b.paymentMethod },
       };
     }), ...claimable],
@@ -2259,7 +2479,13 @@ export async function markTrainerPaid(code: string) {
   if (!tr) throw new Error("trainer_not_found");
   const rows = await db.select().from(bookingsTable)
     .where(and(eq(bookingsTable.trainerId, tr.id), eq(bookingsTable.status, "departed")));
-  const payable = rows.filter((b) => b.paymentStatus !== "paid");
+  // Payout lock: never pay held/disputed sessions, and wait for the
+  // customer's receipt confirmation (or the 24h auto-release window).
+  const payable = rows.filter((b) => {
+    if (b.paymentStatus === "paid" || b.payoutHold || b.disputeFlag) return false;
+    if (b.customerConfirmedAt) return true;
+    return b.departedAt != null && Date.now() - new Date(b.departedAt).getTime() > PAYOUT_CONFIRM_WINDOW_MS;
+  });
   let totalPaise = 0;
   for (const b of payable) {
     await updateBooking(b.id, { paymentStatus: "paid" });

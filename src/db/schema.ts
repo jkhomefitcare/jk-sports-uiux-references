@@ -127,6 +127,15 @@ export const bookings = pgTable("bookings", {
   paymentRazorpayPaymentId: text("payment_razorpay_payment_id"),
   paymentSettledAt: timestamp("payment_settled_at", { withTimezone: true }),
   visitToken: text("visit_token"),
+  // Separate end-of-session OTP (minted at start, distinct from arrival OTP).
+  // Plaintext mirrors the existing `otp` pattern: it is only exposed to the
+  // booking's own customer while in_service; verification uses the hash.
+  endOtpHash: text("end_otp_hash"),
+  endOtp: text("end_otp"),
+  endOtpExpiresAt: timestamp("end_otp_expires_at", { withTimezone: true }),
+  endedBy: text("ended_by"), // trainer | owner
+  payoutHold: boolean("payout_hold").default(false).notNull(),
+  disputeFlag: boolean("dispute_flag").default(false).notNull(),
   planSteps: jsonb("plan_steps").default(sql`'[]'::jsonb`),
   customerConfirmedAt: timestamp("customer_confirmed_at", { withTimezone: true }),
   cancelReason: text("cancel_reason"),

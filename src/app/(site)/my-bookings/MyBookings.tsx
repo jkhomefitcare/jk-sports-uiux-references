@@ -8,7 +8,7 @@ import type { Booking } from "@/lib/api";
 import { MODE_LABEL, serviceOf } from "@/lib/data";
 import { getTrainer } from "@/lib/store";
 import { ago, cn, fmtDate, fmtSlot, fmtTime, inr, whatsappLink } from "@/lib/utils";
-import { confirmCustomerReceipt } from "@/lib/api";
+import { confirmCustomerReceipt, reportSessionDispute } from "@/lib/api";
 
 const digits = (p: string) => p.replace(/\D/g, "").slice(-10);
 
@@ -97,13 +97,32 @@ function BookingCard({ b }: { b: Booking }) {
     return sv?.checklist ?? [];
   })();
   const allChecklistVerified = svcChecklist.length > 0 && svcChecklist.every((c) => verifiedChecklist.includes(c));
-  const canConfirm = (b.status === "departed" || b.status === "completed") && !b.customerConfirmedAt && !b.review && allChecklistVerified;
+  const canConfirm = (b.status === "departed" || b.status === "completed") && !b.customerConfirmedAt && !b.review && !b.disputeFlag && allChecklistVerified;
   const lastAt = b.timeline[b.timeline.length - 1]?.at;
-  const showOtp = b.otp && ["assigned", "arrived", "in_service"].includes(b.status);
+  const showOtp = b.otp && ["assigned", "arrived"].includes(b.status);
+  const showEndOtp = b.status === "in_service" && Boolean(b.endOtp);
   const [now, setNow] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [disputeReason, setDisputeReason] = useState("");
+  const [disputeBusy, setDisputeBusy] = useState(false);
   const [verifiedChecklist, setVerifiedChecklist] = useState<string[]>([]);
+
+  const handleDispute = async () => {
+    if (!disputeReason.trim()) return;
+    setDisputeBusy(true);
+    try {
+      await reportSessionDispute(b.id, disputeReason.trim());
+      setDisputeOpen(false);
+      setDisputeReason("");
+      toast("Concern recorded — payout held while our team reviews. Please also talk to the trainer before they leave if you can.");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not record your concern");
+    } finally {
+      setDisputeBusy(false);
+    }
+  };
 
   const handleConfirmReceipt = async () => {
     setConfirmBusy(true);
@@ -288,6 +307,35 @@ function BookingCard({ b }: { b: Booking }) {
             </section>
           )}
 
+          {/* End-of-session OTP (live sessions only) */}
+          {showEndOtp && (
+            <section className="rounded-xl border border-primary-container/50 bg-primary-fixed/30 p-6">
+              <div className="mb-3 flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-fixed text-on-primary-fixed-variant">
+                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>lock_clock</span>
+                </span>
+                <h2 className="font-headline-sm text-headline-sm text-on-surface">Session End OTP</h2>
+                <span className="live-dot ml-auto" />
+              </div>
+              <p className="mb-4 font-body-sm text-body-sm text-on-surface-variant">
+                Your session is live. Share this <strong>end</strong> code with {tr ? tr.name.split(" ")[0] : "your trainer"} <strong>only when the session is truly finished</strong> — it is different from the arrival OTP, and the session cannot be closed without it.
+              </p>
+              <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
+                <div>
+                  <span className="mb-0.5 block font-label-sm text-label-sm text-on-surface-variant">End code:</span>
+                  <span className="font-price-tabular text-price-tabular tracking-widest tabular-nums text-on-surface">{b.endOtp ? b.endOtp.split("").join(" ") : "— — — —"}</span>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-label-sm text-label-sm text-primary">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  Live session
+                </span>
+              </div>
+              {b.disputeFlag && (
+                <p className="mt-3 font-body-sm text-body-sm text-error">You raised a concern — payout is held while our team reviews.</p>
+              )}
+            </section>
+          )}
+
           {/* Visit & price summary */}
           <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
             <div className="mb-4 flex items-center justify-between">
@@ -354,6 +402,21 @@ function BookingCard({ b }: { b: Booking }) {
                 <Link href={`/review/${b.bookingNo}?tab=complaint`} className={OUTLINE_BTN + " w-full"}>
                   Report a problem
                 </Link>
+              )}
+              {b.status === "in_service" && !b.disputeFlag && (
+                <button
+                  type="button"
+                  className={OUTLINE_BTN + " w-full"}
+                  onClick={() => setDisputeOpen(true)}
+                >
+                  <span className="material-symbols-outlined text-[18px] text-tertiary">report_problem</span>
+                  <span>Trainer left early / a problem</span>
+                </button>
+              )}
+              {b.disputeFlag && (
+                <p className="px-1 text-center font-body-sm text-body-sm text-tertiary">
+                  Concern recorded — trainer payout is held for owner review.
+                </p>
               )}
               {["arrived", "in_service"].includes(b.status) && (
                 <button
@@ -429,6 +492,44 @@ function BookingCard({ b }: { b: Booking }) {
                     className="flex-1 rounded-lg bg-primary-container px-4 py-3 font-label-sm text-label-sm text-on-primary hover:bg-primary transition-colors disabled:opacity-45"
                   >
                     {confirmBusy ? "Confirming…" : "Confirm receipt"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {disputeOpen && (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center bg-on-surface/50 backdrop-blur-sm" onClick={() => setDisputeOpen(false)}>
+              <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface">Report a problem</h3>
+                  <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setDisputeOpen(false)} aria-label="Close">
+                    <span className="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+                <p className="mb-4 font-body-sm text-body-sm text-on-surface-variant">
+                  Tell us what happened (trainer left early, session cut short…). This holds the trainer&apos;s payout for owner review — it does not end the session by itself, so please speak to the trainer before they leave if you can.
+                </p>
+                <textarea
+                  value={disputeReason}
+                  onChange={(e) => setDisputeReason(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-container"
+                  placeholder="e.g. Trainer left after 15 minutes of my 60-minute session"
+                />
+                <div className="mt-6 flex gap-2">
+                  <button
+                    onClick={() => setDisputeOpen(false)}
+                    className="flex-1 rounded-lg border border-outline-variant px-4 py-3 font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-low"
+                  >
+                    Back
+                  </button>
+                  <button
+                    disabled={disputeBusy || disputeReason.trim().length < 3}
+                    onClick={handleDispute}
+                    className="flex-1 rounded-lg bg-tertiary-container px-4 py-3 font-label-sm text-label-sm text-on-tertiary-fixed-variant hover:bg-tertiary-fixed transition-colors disabled:opacity-45"
+                  >
+                    {disputeBusy ? "Recording…" : "Record concern & hold payout"}
                   </button>
                 </div>
               </div>
@@ -558,13 +659,23 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
                   </div>
                 )}
                 <div className="bg-surface-container-lowest border border-outline-variant rounded-lg px-5 py-4 flex items-center justify-between">
-                  <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
+                  <span className="font-label-lg text-label-lg text-on-surface-variant">
+                    {upcoming.status === "in_service" ? "Session End OTP:" : "Arrival OTP:"}
+                  </span>
                   <span className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums">
-                    {upcoming.otp ? upcoming.otp.split("").join(" ") : "— — — —"}
+                    {upcoming.status === "in_service"
+                      ? upcoming.endOtp
+                        ? upcoming.endOtp.split("").join(" ")
+                        : "— — — —"
+                      : upcoming.otp
+                        ? upcoming.otp.split("").join(" ")
+                        : "— — — —"}
                   </span>
                 </div>
                 <p className="font-body-sm text-body-sm text-on-surface-variant">
-                  Share this code with your trainer at the door to begin the session.
+                  {upcoming.status === "in_service"
+                    ? "Your session is live — share this end code only when the session is truly finished."
+                    : "Share this code with your trainer at the door to begin the session."}
                 </p>
               </div>
             </div>

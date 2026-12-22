@@ -53,6 +53,20 @@ function OtpDigits({ value, onChange, filled = false, label }: { value: string; 
   );
 }
 
+/** Best-effort geolocation for the completion audit record. Denial/timeout
+ *  must never block ending a session — the server stores null then. */
+function tryGetGeo(): Promise<{ lat: number; lng: number } | null> {
+  return new Promise((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
+    const timer = setTimeout(() => resolve(null), 3000);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { clearTimeout(timer); resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+      () => { clearTimeout(timer); resolve(null); },
+      { timeout: 2500, maximumAge: 60000 },
+    );
+  });
+}
+
 function BackBar({ title, step }: { title: string; step?: string }) {
   return (
     <header className="flex items-center justify-between px-1 py-4">
@@ -331,6 +345,14 @@ export default function JobPage() {
               <span>Background-safe · Timer continues if locked</span>
             </div>
           </section>
+          {b.disputeFlag && (
+            <section aria-label="Customer concern" className="flex items-start gap-3 rounded-xl border border-error/40 bg-error-container/30 p-4">
+              <span className="material-symbols-outlined mt-0.5 text-error">warning</span>
+              <p className="font-body-sm text-body-sm text-on-surface">
+                The customer raised a concern about this session and payout is held for owner review. Finish the session properly, ask for the end OTP, and contact the owner if needed.
+              </p>
+            </section>
+          )}
           {b.status === "in_service" && (
             <section aria-label="Session extension" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -587,7 +609,18 @@ export default function JobPage() {
             <div className="flex gap-2">
               <button
                 className="flex-1 flex h-14 items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98]"
-                onClick={() => { if (b.status === "arrived") startService(b.id); setStage("report"); }}
+                disabled={busy}
+                onClick={async () => {
+                  // Starting (from "arrived") mints the customer's end OTP
+                  // server-side — await it so the OTP exists before the
+                  // customer is asked for it on the report screen.
+                  try {
+                    if (b.status === "arrived") { await startService(b.id); await s.refresh?.(); }
+                    setStage("report");
+                  } catch (e) {
+                    toast(e instanceof Error && e.message ? e.message : "Could not start the session — try again");
+                  }
+                }}
               >
                 <span>{t("completeSession")} →</span>
               </button>
@@ -727,8 +760,8 @@ export default function JobPage() {
                 <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>shield</span>
               </div>
               <div className="space-y-1">
-                <h2 className="font-headline-sm text-headline-sm text-on-surface">Completion OTP</h2>
-                <p className="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">Ask the customer for their 4-digit completion code to close the visit</p>
+                <h2 className="font-headline-sm text-headline-sm text-on-surface">End OTP</h2>
+                <p className="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">Ask the customer for the 4-digit <strong>end</strong> code on their live booking screen (it is different from the arrival OTP) to close the visit. The session can only end with this code.</p>
               </div>
             </div>
             <div className="pt-1">
@@ -786,18 +819,21 @@ export default function JobPage() {
             onClick={async () => {
               setBusy(true);
               try {
+                const geo = await tryGetGeo();
                 await completeService(b.id, {
                   checklist: checked,
                   notes: notes || "Session completed without issues.",
                   otp: otp2,
                   collected: undefined,
                   photos: photos.length ? photos : undefined,
+                  geo,
                 });
                 setStage(pendingPay ? "pay" : "flow");
                 if (!pendingPay) await markDeparted(b.id);
                 toast("Report submitted · service completed");
-              } catch {
-                toast("Wrong OTP — ask the customer again");
+              } catch (e) {
+                const msg = e instanceof Error ? e.message : "";
+                toast(msg && msg !== "wrong_otp" ? msg : "Wrong or expired end OTP — ask the customer for the end code on their booking screen");
               } finally {
                 setBusy(false);
               }
@@ -932,6 +968,11 @@ export default function JobPage() {
             <p className="font-semibold text-on-surface">{inr(Math.round((b.price - b.discount) * 0.6))}</p>
           </div>
         </div>
+        {b.payoutHold && (
+          <p className="mt-4 rounded-xl bg-tertiary-fixed p-3 text-left text-sm text-on-tertiary-fixed-variant">
+            Payout held for owner review{b.disputeFlag ? " — customer raised a concern" : ""}. The owner will release it after checking the session report.
+          </p>
+        )}
         {b.report && (
           <p className="mt-4 rounded-xl bg-surface-container-low p-3 text-left text-sm text-on-surface">“{b.report.notes}”</p>
         )}

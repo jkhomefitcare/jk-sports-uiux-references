@@ -56,6 +56,13 @@ export interface Booking {
   stepsDoneIdx?: number[];
   review?: Review;
   customerConfirmedAt?: number;
+  /** Separate end-of-session OTP (demo: plain, mirrors the http DTO rule —
+   *  only meaningful/customer-visible while in_service). */
+  endOtp?: string;
+  endOtpExpiresAt?: number;
+  endedBy?: string;
+  payoutHold?: boolean;
+  disputeFlag?: boolean;
   cancelReason?: string;
   cancelledBy?: string;
   followUpAt?: number;
@@ -265,12 +272,20 @@ function makeSeed(now: number): State {
   const mk = (o: Partial<Booking> & { id: string; service: string; customerId: string; date: string; time: string; status: BStatus }): Booking => {
     const c = customers.find((x) => x.id === o.customerId)!;
     const s = svc(o.service);
-    return {
+    const booking = {
       name: c.name, phone: c.phone, address: c.address, area: c.area, mode: s.modes[0], duration: s.duration,
       price: s.price, discount: 0, therapistPref: "any", sameDay: false, notes: "", painAreas: [], source: "website",
       otp: String(1000 + Math.floor(Math.random() * 8999)), createdAt: now - 5 * HOUR, timeline: [],
       payment: { status: "pending", mode: "none" }, ...o,
     } as Booking;
+    // Live seeded sessions already have a distinct end OTP (mirrors http start).
+    if (booking.status === "in_service" && !booking.endOtp) {
+      let code = String(1000 + Math.floor(Math.random() * 8999));
+      while (code === booking.otp) code = String(1000 + Math.floor(Math.random() * 8999));
+      booking.endOtp = code;
+      booking.endOtpExpiresAt = (booking.startedAt ?? now) + booking.duration * 60 * 1000 + 30 * 60 * 1000;
+    }
+    return booking;
   };
 
   const bookings: Booking[] = [
@@ -640,7 +655,7 @@ export function markPaid(id: string, mode: "cash" | "upi" | "online") {
 
 export function markArrived(id: string, otp: string): boolean {
   const b = snapshot().bookings.find((x) => x.id === id);
-  if (!b || b.otp !== otp) return false;
+  if (!b || b.status !== "assigned" || b.otp !== otp) return false;
   const t = getTrainer(b.trainerId);
   mutate((s) => ({
     ...s,
@@ -650,27 +665,54 @@ export function markArrived(id: string, otp: string): boolean {
   return true;
 }
 
+/** Demo mirror of the http end-OTP mint: distinct from the arrival OTP. */
+function mintEndOtp(arrivalOtp: string, durationMin: number, startedAt: number): { endOtp: string; endOtpExpiresAt: number } {
+  let code = String(1000 + Math.floor(Math.random() * 8999));
+  while (code === arrivalOtp) code = String(1000 + Math.floor(Math.random() * 8999));
+  return { endOtp: code, endOtpExpiresAt: startedAt + (durationMin || 60) * 60 * 1000 + 30 * 60 * 1000 };
+}
+
 export function startService(id: string) {
   const b = snapshot().bookings.find((x) => x.id === id);
   if (!b) return;
+  if (b.status === "in_service") return; // idempotent: never reset timer / re-mint end OTP
+  if (b.status !== "arrived") return;
   const t = getTrainer(b.trainerId);
+  const startedAt = Date.now();
+  const endOtp = mintEndOtp(b.otp, b.duration, startedAt);
   mutate((s) => ({
     ...s,
-    bookings: patchBooking(s, id, (x) => ({ ...x, status: "in_service", startedAt: Date.now(), timeline: [...x.timeline, { at: Date.now(), label: "Service started · timer running" }] })),
+    bookings: patchBooking(s, id, (x) => ({ ...x, status: "in_service", startedAt, ...endOtp, timeline: [...x.timeline, { at: startedAt, label: "Service started · timer running" }] })),
     activity: pushAct(s, `${t?.name} started service · ${svc(b.service).name} · ${b.name}`, "start"),
   }));
 }
 
 export function completeService(id: string, report: { checklist: string[]; notes: string }, otp: string, collected?: "cash" | "upi"): boolean {
   const b = snapshot().bookings.find((x) => x.id === id);
-  if (!b || b.otp !== otp) return false;
+  if (!b || b.status !== "in_service") return false;
+  const hasEndOtp = Boolean(b.endOtp);
+  const legacyFallback = !hasEndOtp;
+  if (hasEndOtp) {
+    if (b.endOtpExpiresAt && Date.now() > b.endOtpExpiresAt) return false;
+    if (b.endOtp !== otp) return false;
+  } else if (b.otp !== otp) return false;
+  const serviceChecklist: string[] = svc(b.service).checklist ?? [];
+  const submitted = [...new Set(report.checklist)];
+  if (!submitted.length || (serviceChecklist.length > 0 && submitted.some((c) => !serviceChecklist.includes(c)))) return false;
   const t = getTrainer(b.trainerId);
+  const now = Date.now();
+  const elapsedMin = b.startedAt ? (now - b.startedAt) / 60000 : 0;
+  const shortSession = elapsedMin < 0.8 * (b.duration || 60);
+  const partialChecklist = serviceChecklist.length > 0 && submitted.length < serviceChecklist.length;
+  const payoutHold = Boolean(b.payoutHold || b.disputeFlag || legacyFallback || shortSession || partialChecklist);
   mutate((s) => ({
     ...s,
     bookings: patchBooking(s, id, (x) => ({
-      ...x, status: "completed", completedAt: Date.now(), report,
+      ...x, status: "completed", completedAt: now, endedBy: "trainer", payoutHold,
+      endOtp: undefined, endOtpExpiresAt: undefined,
+      report: { ...report, checklist: submitted },
       payment: collected && x.payment.status !== "paid" ? { status: "paid", mode: collected } : x.payment,
-      timeline: [...x.timeline, { at: Date.now(), label: "Service completed · report submitted (OTP verified)" }],
+      timeline: [...x.timeline, { at: now, label: `Service completed · report submitted (end OTP verified)${shortSession ? ` · early end ${Math.round(elapsedMin)}/${b.duration} min · payout held` : ""}${legacyFallback ? " · legacy OTP · payout held" : ""}` }],
     })),
     activity: pushAct(s, `${t?.name} completed service for ${b.name} · report submitted`, "complete"),
   }));
@@ -679,12 +721,59 @@ export function completeService(id: string, report: { checklist: string[]; notes
 
 export function markDeparted(id: string) {
   const b = snapshot().bookings.find((x) => x.id === id);
-  if (!b) return;
+  if (!b || b.status !== "completed") return;
   const t = getTrainer(b.trainerId);
   mutate((s) => ({
     ...s,
     bookings: patchBooking(s, id, (x) => ({ ...x, status: "departed", departedAt: Date.now(), timeline: [...x.timeline, { at: Date.now(), label: "Trainer departed · feedback link sent" }] })),
     activity: pushAct(s, `${t?.name} departed · feedback link sent to ${b.name}`, "complete"),
+  }));
+}
+
+/** Demo mirror: customer concern during a live session — hold payout, never auto-end. */
+export function reportSessionDispute(id: string, reason: string) {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b || !["arrived", "in_service", "completed", "departed"].includes(b.status)) return;
+  mutate((st) => ({
+    ...st,
+    bookings: patchBooking(st, id, (x) => ({ ...x, disputeFlag: true, payoutHold: true, timeline: [...x.timeline, { at: Date.now(), label: `Customer raised a concern · payout held · ${reason}` }] })),
+    activity: pushAct(st, `${b.name} · session concern raised · payout held`, "complaint"),
+  }));
+}
+
+/** Demo mirror: owner force-end — always payout-held for review. */
+export function forceEndSession(id: string, reason: string) {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b || !["arrived", "in_service", "completed"].includes(b.status)) return;
+  const now = Date.now();
+  mutate((st) => ({
+    ...st,
+    bookings: patchBooking(st, id, (x) => ({
+      ...x,
+      status: "departed",
+      completedAt: x.completedAt ?? now,
+      departedAt: x.departedAt ?? now,
+      endedBy: "owner",
+      payoutHold: true,
+      endOtp: undefined,
+      endOtpExpiresAt: undefined,
+      timeline: [...x.timeline, { at: now, label: `Session force-ended by owner · payout held for review · ${reason}` }],
+    })),
+    activity: pushAct(st, `${b.name} · session force-ended by owner · payout held`, "complaint"),
+  }));
+}
+
+/** Demo mirror: owner payout-hold toggle. */
+export function setSessionPayoutHold(id: string, hold: boolean, reason?: string) {
+  const s = snapshot();
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b) return;
+  mutate((st) => ({
+    ...st,
+    bookings: patchBooking(st, id, (x) => ({ ...x, payoutHold: hold, timeline: [...x.timeline, { at: Date.now(), label: hold ? `Payout held by owner${reason ? ` · ${reason}` : ""}` : `Payout hold released by owner${reason ? ` · ${reason}` : ""}` }] })),
+    activity: hold ? pushAct(st, `${b.name} · payout held by owner`, "complaint") : st.activity,
   }));
 }
 
@@ -781,6 +870,7 @@ export function extendBookingSession(id: string, extraMinutes: number): { ok: bo
       ...x,
       price: newPrice,
       duration: newDuration,
+      endOtpExpiresAt: x.endOtpExpiresAt ? x.endOtpExpiresAt + extraMinutes * 60 * 1000 : x.endOtpExpiresAt,
       timeline: [...x.timeline, { at: Date.now(), label: `Session extended · +${extraMinutes} min · ₹${extensionRupees} (in-app, pro-rata)` }],
     })),
     activity: pushAct(st, `${b.name} · session extended +${extraMinutes} min · ₹${extensionRupees}`, "payment"),

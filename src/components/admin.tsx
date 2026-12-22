@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
 import { Avatar, Drawer, Stars, StatusBadge, toast } from "./ui";
-import { assignTrainer, cancelBooking, confirmBooking, dataMode, listExercises, markPaid, updateBookingPlan, upsertBookingWorkout, useAdminData, type ExerciseRow } from "@/lib/api";
+import { assignTrainer, cancelBooking, confirmBooking, dataMode, forceEndSession, listExercises, markPaid, setSessionPayoutHold, updateBookingPlan, upsertBookingWorkout, useAdminData, type ExerciseRow } from "@/lib/api";
 import { rankTrainerCandidates } from "@/lib/trainer-candidates";
 import { MODE_LABEL, TRAINERS } from "@/lib/data";
 import { bookingTotal, getTrainer, serviceOf, trainerStatus, useNow } from "@/lib/store";
@@ -69,6 +69,10 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
   type WorkoutDraftItem = { exerciseId?: string; name: string; sets: string; reps: string; durationSec: string; restSec: string; cues: string };
   const [workoutDraft, setWorkoutDraft] = useState<WorkoutDraftItem[]>([]);
   const [workoutBusy, setWorkoutBusy] = useState(false);
+  const [forceOpen, setForceOpen] = useState(false);
+  const [forceReason, setForceReason] = useState("");
+  const [forceBusy, setForceBusy] = useState(false);
+  const [holdBusy, setHoldBusy] = useState(false);
   const [library, setLibrary] = useState<ExerciseRow[]>([]);
   const [pickId, setPickId] = useState("");
   useEffect(() => {
@@ -377,6 +381,80 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
                 <div key={l as string} className="rounded-xl bg-surface-container-low p-2"><p className="text-on-surface-variant">{l as string}</p><p className="font-semibold text-on-surface">{v ? fmtTime(v as number) : "—"}</p></div>
               ))}
             </div>
+            {(b.disputeFlag || b.payoutHold || b.customerConfirmedAt) && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {b.disputeFlag && <span className="rounded bg-error-container px-2 py-1 font-label-sm text-label-sm text-error">Customer dispute — payout held</span>}
+                {!b.disputeFlag && b.payoutHold && <span className="rounded bg-tertiary-fixed px-2 py-1 font-label-sm text-label-sm text-on-tertiary-fixed-variant">Payout held for review</span>}
+                {b.customerConfirmedAt && <span className="rounded bg-primary-fixed px-2 py-1 font-label-sm text-label-sm text-primary">Customer confirmed receipt</span>}
+                {!b.customerConfirmedAt && ["completed", "departed"].includes(b.status) && <span className="rounded bg-surface-container px-2 py-1 font-label-sm text-label-sm text-on-surface-variant">Awaiting customer confirmation</span>}
+              </div>
+            )}
+            {["arrived", "in_service", "completed"].includes(b.status) && (
+              <div className="mt-4 border-t border-outline-variant/60 pt-4">
+                {!forceOpen ? (
+                  <button
+                    className="rounded-lg border border-error/50 px-3 py-2 font-label-sm text-label-sm text-error transition-colors hover:bg-error-container/40"
+                    onClick={() => setForceOpen(true)}
+                  >
+                    Force end session (owner)
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="block font-label-sm text-label-sm text-on-surface">Reason (required, audit-logged)</label>
+                    <textarea
+                      value={forceReason}
+                      onChange={(e) => setForceReason(e.target.value)}
+                      rows={2}
+                      className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container"
+                      placeholder="e.g. Trainer unreachable at planned end, customer asked to end…"
+                    />
+                    <p className="font-body-xs text-body-xs text-on-surface-variant">Force-ending always holds payout — release it below only after review.</p>
+                    <div className="flex gap-2">
+                      <button className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-low" onClick={() => { setForceOpen(false); setForceReason(""); }}>
+                        Keep session
+                      </button>
+                      <button
+                        disabled={forceBusy || forceReason.trim().length < 3}
+                        className="rounded-lg bg-error px-3 py-2 font-label-sm text-label-sm text-on-error transition-colors hover:bg-error/90 disabled:opacity-45"
+                        onClick={async () => {
+                          setForceBusy(true);
+                          try {
+                            await forceEndSession(b.id, forceReason.trim());
+                            toast("Session force-ended · payout held for review");
+                            setForceOpen(false); setForceReason("");
+                            await s.refresh?.();
+                          } catch (e) {
+                            toast(e instanceof Error ? e.message : "Could not force-end session");
+                          } finally { setForceBusy(false); }
+                        }}
+                      >
+                        {forceBusy ? "Ending…" : "Confirm force end"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {["completed", "departed"].includes(b.status) && (
+              <div className="mt-3">
+                <button
+                  disabled={holdBusy}
+                  className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-45"
+                  onClick={async () => {
+                    setHoldBusy(true);
+                    try {
+                      await setSessionPayoutHold(b.id, !b.payoutHold, b.payoutHold ? "Owner reviewed — releasing hold" : "Owner review — holding payout");
+                      toast(b.payoutHold ? "Payout hold released" : "Payout held");
+                      await s.refresh?.();
+                    } catch (e) {
+                      toast(e instanceof Error ? e.message : "Could not update payout hold");
+                    } finally { setHoldBusy(false); }
+                  }}
+                >
+                  {holdBusy ? "Updating…" : b.payoutHold ? "Release payout hold (after review)" : "Hold payout"}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -386,7 +464,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
             <div className="mt-2 flex flex-wrap gap-1.5">{b.report.checklist.map((c) => <span key={c} className="rounded-full bg-primary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-primary-fixed-variant">✓ {c}</span>)}</div>
             <p className="mt-3 font-body-md text-body-md text-on-surface">“{b.report.notes}”</p>
             {b.arrivedAt && b.departedAt && (
-              <p className="mt-3 font-body-sm text-body-sm text-on-surface-variant">On site {fmtTime(b.arrivedAt)} → {fmtTime(b.departedAt)} · <b>{Math.round((b.departedAt - b.arrivedAt) / 60000)} min</b> total · OTP verified</p>
+              <p className="mt-3 font-body-sm text-body-sm text-on-surface-variant">On site {fmtTime(b.arrivedAt)} → {fmtTime(b.departedAt)} · <b>{Math.round((b.departedAt - b.arrivedAt) / 60000)} min</b> total · {b.endedBy === "owner" ? "force-ended by owner" : "end OTP verified"}{b.payoutHold ? " · payout held" : ""}</p>
             )}
           </div>
         )}

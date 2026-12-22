@@ -19,7 +19,7 @@ const DICT: Record<TrainerLang, Record<string, string>> = {
     profileStrength: "Profile strength", noJobsHere: "No jobs here", tryAnother: "Try another filter.",
     viewJob: "View job", claimJob: "Claim this job", markDone: "Mark done", done: "Done",
     logError: "Log error", formErrors: "Form errors", workoutRoutine: "Workout routine",
-    sessionPlan: "Session plan", completeSession: "Complete Session", serviceChecklist: "Service Checklist",
+    sessionPlan: "Session plan", completeSession: "End Session", serviceChecklist: "Service Checklist",
     addPhoto: "Add Photo", previewTitle: "New job request",
     arrivalVerification: "Arrival Verification", sessionInProgress: "Session in Progress", inProgress: "In progress",
     completeReport: "Complete & Report", paymentCollection: "Payment Collection",
