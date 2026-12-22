@@ -6,6 +6,8 @@ import { FAQ_DATA, getFAQsForCategory } from "@/lib/faq";
 import { TrackEvent } from "@/components/track-event";
 import { SITE_URL } from "@/lib/site";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "FAQ — Physiotherapy, Massage & Booking in Rourkela | JK Home Fitcare",
   description:

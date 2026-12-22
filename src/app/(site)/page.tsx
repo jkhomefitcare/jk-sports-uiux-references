@@ -1,16 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
-import HeroOffer from "@/components/HeroOffer";
-import RealStats from "@/components/RealStats";
 import Reveal from "@/components/Reveal";
-import ReviewsSection from "@/components/ReviewsSection";
-import ServiceRating from "@/components/ServiceRating";
-import TestimonialCarousel from "./TestimonialCarousel";
+import RealStats from "@/components/RealStats";
 import { BUSINESS, FAQS, SERVICES as CATALOG_SERVICES } from "@/lib/data";
 import { getCurrentUserRole } from "@/lib/auth-server";
 
-/* Local optimized hero imagery (WebP) */
+import { DynamicReviewsSection, DynamicServiceRating, DynamicTestimonialCarousel, DynamicHeroOffer } from "@/components/DynamicComponents";
 const HERO_IMG = "/carewell-home-physiotherapy-session.webp";
 const TESTIMONIAL_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuBaCdXwGDzhFZmHPpR6JwnRgdwtqF0lDwWW0mqNWzp6p8BnJinZQJvuBFumBqevbt6WzVjPqs6uJh3oc3W4kYswHIjKsxZHnZpUBkgH_lW-pEB0QAv2bYsgG3M6WykuTW73-Ht0ferTnJr05TQ4qwbvfUnZKH864YM6vW4dqO2ga-hrp-Qo5Z9uc-WvU69vdFC0iujPidRAv99-KAAmJf8S4uyhXbeK5n4Dg1tvoxM";
@@ -44,12 +41,124 @@ const PRODUCTS = [
 
 const AREAS = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
 
+function HeroSkeleton() {
+  return (
+    <section className="relative w-full overflow-hidden bg-inverse-surface">
+      <div className="absolute inset-0 animate-pulse bg-inverse-surface/90" />
+      <div className="relative z-10 mx-auto max-w-7xl px-6 py-24 space-y-6">
+        <div className="h-4 w-48 bg-inverse-surface/30 rounded" />
+        <div className="h-12 w-3/4 bg-inverse-surface/30 rounded" />
+        <div className="h-6 w-1/2 bg-inverse-surface/30 rounded" />
+        <div className="h-10 w-48 bg-inverse-surface/30 rounded" />
+      </div>
+    </section>
+  );
+}
+
+function SectionSkeleton() {
+  return (
+    <div className="animate-pulse space-y-4">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="h-64 bg-surface-container-lowest animate-pulse rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
+function ServicesSkeleton() {
+  return (
+    <div className="animate-pulse space-y-4">
+      <div className="h-8 w-48 bg-surface-container-lowest rounded" />
+      <div className="h-6 w-3/4 bg-surface-container-lowest" />
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="h-72 bg-surface-container-lowest animate-pulse rounded-xl" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StatsSkeleton() {
+  return (
+    <div className="animate-pulse grid grid-cols-1 gap-6 md:grid-cols-3">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="space-y-2">
+          <div className="h-4 w-24 bg-surface-container-lowest rounded" />
+          <div className="h-12 w-20 bg-surface-container-lowest rounded" />
+          <div className="h-4 w-16 bg-surface-container-lowest rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CoachesSkeleton() {
+  return (
+    <div className="animate-pulse grid grid-cols-1 gap-5 md:grid-cols-3">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="h-80 bg-surface-container-lowest animate-pulse rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
+function EventsSkeleton() {
+  return (
+    <div className="animate-pulse grid grid-cols-1 gap-5 md:grid-cols-3">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="h-72 bg-surface-container-lowest animate-pulse rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
+function StoreSkeleton() {
+  return (
+    <div className="animate-pulse grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {[1, 2, 3, 4].map((i) => (
+        <div key={i} className="h-72 bg-surface-container-lowest animate-pulse rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
+function TestimonialsSkeleton() {
+  return (
+    <div className="animate-pulse space-y-4">
+      <div className="h-8 w-48 bg-surface-container-lowest rounded" />
+      <div className="h-6 w-3/4 bg-surface-container-lowest" />
+      <div className="h-48 bg-surface-container-lowest animate-pulse rounded-xl" />
+    </div>
+  );
+}
+
+function ReviewsSkeleton() {
+  return (
+    <div className="animate-pulse grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="h-48 bg-surface-container-lowest animate-pulse rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
+function FAQSkeleton() {
+  return (
+    <div className="animate-pulse grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="h-32 bg-surface-container-lowest animate-pulse rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
 export default async function HomePage() {
   const userRole = await getCurrentUserRole();
 
   return (
     <>
-      {/* 1. Cinematic Editorial Hero */}
+      {/* 1. Cinematic Editorial Hero — always eager (above fold) */}
       <section className="relative w-full overflow-hidden bg-inverse-surface">
         <div className="relative flex min-h-[calc(100svh-140px)] items-center lg:min-h-[760px]">
           <Image
@@ -107,15 +216,14 @@ export default async function HomePage() {
               <div className="grid w-full max-w-sm grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface">
                   <div className="flex items-center gap-2.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="h-9 w-9 rounded-full object-cover" src={TESTIMONIAL_IMG} alt="Verified client testimonial photo" />
+                    <Image className="h-9 w-9 rounded-full object-cover" src={TESTIMONIAL_IMG} alt="Verified client testimonial photo" width={36} height={36} />
                     <div className="flex text-tertiary">
                       {[0, 1, 2, 3, 4].map((i) => (
                         <span key={i} className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
                       ))}
                     </div>
                   </div>
-                  <p className="font-body-sm text-body-sm italic text-on-surface">“Punctual, gentle, and genuinely attentive.”</p>
+                  <p className="font-body-sm text-body-sm italic text-on-surface">&ldquo;Punctual, gentle, and genuinely attentive.&rdquo;</p>
                   <div className="flex items-center justify-between border-t border-outline-variant/60 pt-2 font-label-sm text-label-sm text-on-surface-variant">
                     <span>Verified Review</span>
                     <span className="font-bold tabular-nums text-primary">4.8 / 5</span>
@@ -142,247 +250,263 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <HeroOffer />
+      <DynamicHeroOffer />
 
-      {/* 2. Services */}
-      <section className="bg-surface py-12 lg:py-20" id="services">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end lg:mb-12">
-            <div>
-              <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Our Services</p>
-              <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">What we bring to your door</h2>
-            </div>
-            <p className="max-w-md font-body-md text-body-md text-on-surface-variant">Every session is delivered by an ID-verified specialist with transparent pricing and zero hidden charges.</p>
-          </div>
-          <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {CATALOG_SERVICES.map((s) => (
-              <article key={s.id} className="flex flex-col justify-between overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest transition-shadow hover:shadow-md">
-                <div>
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <Image
-                      fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      src={s.image}
-                      alt={`${s.name} service — ${s.description}`}
-                      className="h-full w-full object-cover"
-                    />
-                    <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                      {s.modes.map((m) => (
-                        <span key={m} className="rounded-full bg-surface-container-lowest/95 px-2.5 py-1 font-label-sm text-label-sm text-on-surface">{m}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="p-6">
-                    <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.name}</h3>
-                    <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{s.tagline}</p>
-                    <div className="mt-4 flex items-center gap-3 font-label-sm text-label-sm tabular-nums text-on-surface-variant">
-                      <span>{s.duration} min</span>
-                      <span>·</span>
-                      <span className="text-on-surface-variant">{s.modes.join(" · ")}</span>
-                      <span>·</span>
-                      <span className="inline-flex items-center gap-1 text-primary"><span className="material-symbols-outlined text-[15px]">verified</span> Verified</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between border-t border-outline-variant/50 px-6 pb-6 pt-4">
-                  <div>
-                    <span className="block font-body-sm text-body-sm text-on-surface-variant">Starting at</span>
-                    <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{`₹${s.price}`}</span>
-                  </div>
-                  <ArrowFillButton btnText="Book" href={`/services/${s.id}`} size="sm" />
-                </div>
-              </article>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 3. How a verified visit works */}
-      <section className="relative overflow-hidden bg-surface-container-low py-20">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-6 left-4 select-none font-display-xl text-[120px] font-bold leading-none tracking-tight text-surface-variant/60 md:text-[180px]">TRUST</div>
-        <div className="relative z-10 mx-auto max-w-7xl px-6">
-          <div className="mb-14 max-w-2xl">
-            <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-primary">How it works</p>
-            <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">How a verified visit works</h2>
-          </div>
-          <Reveal className="relative grid grid-cols-1 gap-8 md:grid-cols-4">
-            <div className="absolute left-12 right-12 top-7 hidden h-px bg-outline-variant md:block" />
-            {STEPS.map((st, i) => (
-              <div key={st.title} className="relative flex flex-col items-start">
-                <div className="z-10 mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest text-primary">
-                  <span className="material-symbols-outlined text-[24px]">{st.icon}</span>
-                </div>
-                <span className="mb-1 font-label-sm text-label-sm text-secondary">Step 0{i + 1}</span>
-                <h3 className="font-headline-sm text-headline-sm text-on-surface">{st.title}</h3>
-                <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">{st.desc}</p>
+      {/* 2. Services — streamed */}
+      <Suspense fallback={<ServicesSkeleton />}>
+        <section className="bg-surface py-12 lg:py-20" id="services">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end lg:mb-12">
+              <div>
+                <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Our Services</p>
+                <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">What we bring to your door</h2>
               </div>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 4. Bold Stat Band */}
-      <section className="diagonal-edge bg-primary-container py-16 text-on-primary lg:py-20">
-        <div className="mx-auto max-w-7xl px-6">
-          <Reveal>
-            <RealStats />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 5. Meet your care team */}
-      <section className="bg-surface py-12 lg:py-20" id="care-team">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-8 lg:mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Care Team</p>
-              <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Meet your care team</h2>
+              <p className="max-w-md font-body-md text-body-md text-on-surface-variant">Every session is delivered by an ID-verified specialist with transparent pricing and zero hidden charges.</p>
             </div>
-            <Link href="/care-team" className="inline-flex items-center gap-1 font-label-lg text-label-lg text-primary hover:underline">
-              <span>View all</span>
-              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-            </Link>
-          </div>
-          <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {COACHES.map((c) => (
-              <article key={c.name} className="flex flex-col justify-between gap-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
-                <div>
-                  <div className="flex items-start justify-between gap-4">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="h-20 w-20 rounded-xl object-cover" src={c.img} alt={c.name} />
-                    <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-low px-2.5 py-1 font-label-sm text-label-sm text-primary">
-                      <span className="material-symbols-outlined text-[14px]">verified</span> ID-verified
-                    </span>
+            <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {CATALOG_SERVICES.map((s) => (
+                <article key={s.id} className="flex flex-col justify-between overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest transition-shadow hover:shadow-md">
+                  <div>
+                    <div className="relative aspect-[4/3] overflow-hidden">
+                      <Image
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        src={s.image}
+                        alt={`${s.name} service — ${s.description}`}
+                        className="h-full w-full object-cover"
+                      />
+                      <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+                        {s.modes.map((m) => (
+                          <span key={m} className="rounded-full bg-surface-container-lowest/95 px-2.5 py-1 font-label-sm text-label-sm text-on-surface">{m}</span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="p-6">
+                      <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.name}</h3>
+                      <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{s.tagline}</p>
+                      <div className="mt-4 flex items-center gap-3 font-label-sm text-label-sm tabular-nums text-on-surface-variant">
+                        <span>{s.duration} min</span>
+                        <span>·</span>
+                        <span className="text-on-surface-variant">{s.modes.join(" · ")}</span>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-1 text-primary"><span className="material-symbols-outlined text-[15px]">verified</span> Verified</span>
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="mt-4 font-headline-sm text-headline-sm text-secondary">{c.name}</h3>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">{c.role}</p>
-                  <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{c.langs}</p>
-                  <div className="mt-3 flex items-center gap-3 font-label-sm text-label-sm tabular-nums">
-                    <span className="inline-flex items-center gap-1 text-tertiary">
-                      <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span> {c.rating}
-                    </span>
-                    <span className="text-on-surface-variant">· {c.next}</span>
+                  <div className="flex items-center justify-between border-t border-outline-variant/50 px-6 pb-6 pt-4">
+                    <div>
+                      <span className="block font-body-sm text-body-sm text-on-surface-variant">Starting at</span>
+                      <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{`₹${s.price}`}</span>
+                    </div>
+                    <ArrowFillButton btnText="Book" href={`/services/${s.id}`} size="sm" />
                   </div>
-                </div>
-                <Link href="/care-team" className="inline-flex items-center gap-1 font-label-lg text-label-lg text-primary hover:underline">
-                  <span>View profile</span>
-                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </Link>
-              </article>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 6. Events & Workshops */}
-      <section className="bg-surface-container-low py-12 lg:py-20" id="events">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-8 lg:mb-12">
-            <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-tertiary">Community</p>
-            <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Events &amp; workshops</h2>
-          </div>
-          <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {EVENTS.map((e) => (
-              <article key={e.name} className="flex flex-col justify-between gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
-                <div>
-                  <div className="mb-4 flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-tertiary-fixed px-3 py-1 font-label-sm text-label-sm text-on-tertiary-fixed">{e.badge}</span>
-                    <span className="font-label-sm text-label-sm tabular-nums text-secondary">{e.spots}</span>
-                  </div>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface">{e.name}</h3>
-                  <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">{e.venue}</p>
-                </div>
-                <div className="flex items-center justify-between border-t border-outline-variant/50 pt-4">
-                  <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{e.price}</span>
-                  <ArrowFillButton btnText="Register now" href="/events" size="sm" />
-                </div>
-              </article>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 7. Equipment Store Preview */}
-      <section className="bg-surface py-12 lg:py-20" id="store">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-8 lg:mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Recovery Gear</p>
-              <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Equipment store preview</h2>
-            </div>
-            <Link href="/store" className="inline-flex items-center gap-1 font-label-lg text-label-lg text-primary hover:underline">
-              <span>Visit store</span>
-              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-            </Link>
-          </div>
-          <Reveal className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {PRODUCTS.map((p) => (
-              <article key={p.name} className="flex flex-col justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
-                <div>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="mb-4 aspect-square w-full rounded-lg object-cover" src={p.img} alt={p.name} />
-                  <span className={`font-label-sm text-label-sm ${p.stock === "Low stock" ? "text-tertiary" : "text-primary"}`}>{p.stock}</span>
-                  <h3 className="mt-1 font-headline-sm text-headline-sm text-on-surface">{p.name}</h3>
-                  <p className="mt-1 font-price-tabular text-price-tabular tabular-nums text-on-surface">{p.price}</p>
-                </div>
-                <div className="flex flex-wrap gap-1.5 border-t border-outline-variant/50 pt-2">
-                  {["Pickup", "COD", "UPI"].map((t) => (
-                    <span key={t} className="rounded bg-surface-container-low px-2 py-0.5 font-label-sm text-label-sm text-on-surface-variant">{t}</span>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 7b. Verified reviews (real data) */}
-      <ReviewsSection />
-
-      {/* 8. Testimonial Warmth Block */}
-      <section className="relative overflow-hidden bg-secondary-fixed/50 py-12 lg:py-20">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-10 right-8 select-none font-display-xl text-[220px] leading-none text-secondary/10">”</div>
-        <TestimonialCarousel />
-      </section>
-
-      {/* 9. Service Area + Contact */}
-      <section className="bg-surface py-12 lg:py-20" id="contact">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-6">
-            <div>
-              <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Service Area</p>
-              <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Serving Rourkela neighbourhoods</h2>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              {AREAS.map((a) => (
-                <span key={a} className="rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface">{a}</span>
+                </article>
               ))}
-            </div>
-            <p className="font-body-md text-body-md text-on-surface-variant">Home visits, hospital bedside care, and in-centre sessions across Rourkela, Odisha.</p>
+            </Reveal>
           </div>
-          <div className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-8 lg:col-span-6">
-            <h3 className="font-headline-sm text-headline-sm text-on-surface">JK Home Fitcare Centre</h3>
-            <div className="space-y-3 font-body-md text-body-md text-on-surface-variant">
-              <p className="flex items-start gap-3">
-                <span className="material-symbols-outlined mt-0.5 text-[20px] text-primary">location_on</span>
-                <span>{BUSINESS.address}</span>
-              </p>
-              <p className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-[20px] text-primary">call</span>
-                <a className="font-semibold text-on-surface hover:text-primary" href={`tel:${BUSINESS.phone.replace(/\s/g, "")}`}>{BUSINESS.phone}</a>
-              </p>
-              <p className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-[20px] text-primary">mail</span>
-                <a className="hover:text-primary" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
-              </p>
-              <p className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-[20px] text-primary">schedule</span>
-                <span>Mon – Sun · {BUSINESS.hours}</span>
-              </p>
+        </section>
+      </Suspense>
+
+      {/* 3. How it works — streamed */}
+      <Suspense fallback={<SectionSkeleton />}>
+        <section className="relative overflow-hidden bg-surface-container-low py-20">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-6 left-4 select-none font-display-xl text-[120px] font-bold leading-none tracking-tight text-surface-variant/60 md:text-[180px]">TRUST</div>
+          <div className="relative z-10 mx-auto max-w-7xl px-6">
+            <div className="mb-14 max-w-2xl">
+              <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-primary">How it works</p>
+              <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">How a verified visit works</h2>
+            </div>
+            <Reveal className="relative grid grid-cols-1 gap-8 md:grid-cols-4">
+              <div className="absolute left-12 right-12 top-7 hidden h-px bg-outline-variant md:block" />
+              {STEPS.map((st, i) => (
+                <div key={st.title} className="relative flex flex-col items-start">
+                  <div className="z-10 mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest text-primary">
+                    <span className="material-symbols-outlined text-[24px]">{st.icon}</span>
+                  </div>
+                  <span className="mb-1 font-label-sm text-label-sm text-secondary">Step 0{i + 1}</span>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface">{st.title}</h3>
+                  <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">{st.desc}</p>
+                </div>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+      </Suspense>
+
+      {/* 4. Bold Stat Band — streamed */}
+      <Suspense fallback={<StatsSkeleton />}>
+        <section className="diagonal-edge bg-primary-container py-16 text-on-primary lg:py-20">
+          <div className="mx-auto max-w-7xl px-6">
+            <Reveal>
+              <RealStats />
+            </Reveal>
+          </div>
+        </section>
+      </Suspense>
+
+      {/* 5. Meet your care team — streamed */}
+      <Suspense fallback={<CoachesSkeleton />}>
+        <section className="bg-surface py-12 lg:py-20" id="care-team">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-8 lg:mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Care Team</p>
+                <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Meet your care team</h2>
+              </div>
+              <Link href="/care-team" className="inline-flex items-center gap-1 font-label-lg text-label-lg text-primary hover:underline">
+                <span>View all</span>
+                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </Link>
+            </div>
+            <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              {COACHES.map((c) => (
+                <article key={c.name} className="flex flex-col justify-between gap-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <Image className="h-20 w-20 rounded-xl object-cover" src={c.img} alt={c.name} width={80} height={80} />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-low px-2.5 py-1 font-label-sm text-label-sm text-primary">
+                        <span className="material-symbols-outlined text-[14px]">verified</span> ID-verified
+                      </span>
+                    </div>
+                    <h3 className="mt-4 font-headline-sm text-headline-sm text-secondary">{c.name}</h3>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">{c.role}</p>
+                    <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{c.langs}</p>
+                    <div className="mt-3 flex items-center gap-3 font-label-sm text-label-sm tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-tertiary">
+                        <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span> {c.rating}
+                      </span>
+                      <span className="text-on-surface-variant">· {c.next}</span>
+                    </div>
+                  </div>
+                  <Link href="/care-team" className="inline-flex items-center gap-1 font-label-lg text-label-lg text-primary hover:underline">
+                    <span>View profile</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </Link>
+                </article>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+      </Suspense>
+
+      {/* 6. Events & Workshops — streamed */}
+      <Suspense fallback={<EventsSkeleton />}>
+        <section className="bg-surface-container-low py-12 lg:py-20" id="events">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-8 lg:mb-12">
+              <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-tertiary">Community</p>
+              <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Events &amp; workshops</h2>
+            </div>
+            <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              {EVENTS.map((e) => (
+                <article key={e.name} className="flex flex-col justify-between gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                  <div>
+                    <div className="mb-4 flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-tertiary-fixed px-3 py-1 font-label-sm text-label-sm text-on-tertiary-fixed">{e.badge}</span>
+                      <span className="font-label-sm text-label-sm tabular-nums text-secondary">{e.spots}</span>
+                    </div>
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface">{e.name}</h3>
+                    <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">{e.venue}</p>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-outline-variant/50 pt-4">
+                    <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{e.price}</span>
+                    <ArrowFillButton btnText="Register now" href="/events" size="sm" />
+                  </div>
+                </article>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+      </Suspense>
+
+      {/* 7. Equipment Store Preview — streamed */}
+      <Suspense fallback={<StoreSkeleton />}>
+        <section className="bg-surface py-12 lg:py-20" id="store">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-8 lg:mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Recovery Gear</p>
+                <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Equipment store preview</h2>
+              </div>
+              <Link href="/store" className="inline-flex items-center gap-1 font-label-lg text-label-lg text-primary hover:underline">
+                <span>Visit store</span>
+                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </Link>
+            </div>
+            <Reveal className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {PRODUCTS.map((p) => (
+                <article key={p.name} className="flex flex-col justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+                  <div>
+                    <Image className="mb-4 aspect-square w-full rounded-lg object-cover" src={p.img} alt={p.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw" />
+                    <span className={`font-label-sm text-label-sm ${p.stock === "Low stock" ? "text-tertiary" : "text-primary"}`}>{p.stock}</span>
+                    <h3 className="mt-1 font-headline-sm text-headline-sm text-on-surface">{p.name}</h3>
+                    <p className="mt-1 font-price-tabular text-price-tabular tabular-nums text-on-surface">{p.price}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 border-t border-outline-variant/50 pt-2">
+                    {["Pickup", "COD", "UPI"].map((t) => (
+                      <span key={t} className="rounded bg-surface-container-low px-2 py-0.5 font-label-sm text-label-sm text-on-surface-variant">{t}</span>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+      </Suspense>
+
+      {/* 7b. Verified reviews — streamed */}
+      <Suspense fallback={<ReviewsSkeleton />}>
+        <DynamicReviewsSection />
+      </Suspense>
+
+      {/* 8. Testimonial Warmth Block — streamed */}
+      <Suspense fallback={<TestimonialsSkeleton />}>
+        <section className="relative overflow-hidden bg-secondary-fixed/50 py-12 lg:py-20">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-10 right-8 select-none font-display-xl text-[220px] leading-none text-secondary/10">”</div>
+          <DynamicTestimonialCarousel />
+        </section>
+      </Suspense>
+
+      {/* 9. Service Area + Contact — streamed */}
+      <Suspense fallback={<SectionSkeleton />}>
+        <section className="bg-surface py-12 lg:py-20" id="contact">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-6 lg:grid-cols-12">
+            <div className="space-y-6 lg:col-span-6">
+              <div>
+                <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Service Area</p>
+                <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Serving Rourkela neighbourhoods</h2>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {AREAS.map((a) => (
+                  <span key={a} className="rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface">{a}</span>
+                ))}
+              </div>
+              <p className="font-body-md text-body-md text-on-surface-variant">Home visits, hospital bedside care, and in-centre sessions across Rourkela, Odisha.</p>
+            </div>
+            <div className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-8 lg:col-span-6">
+              <h3 className="font-headline-sm text-headline-sm text-on-surface">JK Home Fitcare Centre</h3>
+              <div className="space-y-3 font-body-md text-body-md text-on-surface-variant">
+                <p className="flex items-start gap-3">
+                  <span className="material-symbols-outlined mt-0.5 text-[20px] text-primary">location_on</span>
+                  <span>{BUSINESS.address}</span>
+                </p>
+                <p className="flex items-center gap-3">
+                  <span className="material-symbols-outlined text-[20px] text-primary">call</span>
+                  <a className="font-semibold text-on-surface hover:text-primary" href={`tel:${BUSINESS.phone.replace(/\s/g, "")}`}>{BUSINESS.phone}</a>
+                </p>
+                <p className="flex items-center gap-3">
+                  <span className="material-symbols-outlined text-[20px] text-primary">mail</span>
+                  <a className="hover:text-primary" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
+                </p>
+                <p className="flex items-center gap-3">
+                  <span className="material-symbols-outlined text-[20px] text-primary">schedule</span>
+                  <span>Mon – Sun · {BUSINESS.hours}</span>
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Suspense>
 
       {/* 10. Final CTA Band */}
       <section className="bg-inverse-surface py-12 text-inverse-on-surface lg:py-20" id="book">
@@ -412,37 +536,39 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 11. FAQ + FAQPage schema */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: FAQS.map((f) => ({
-              "@type": "Question",
-              name: f.q,
-              acceptedAnswer: { "@type": "Answer", text: f.a },
-            })),
-          }),
-        }}
-      />
-      <section className="bg-surface py-12 lg:py-20">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-8">
-            <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">FAQ</p>
-            <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Frequently Asked Questions</h2>
+      {/* 11. FAQ + FAQPage schema — streamed */}
+      <Suspense fallback={<FAQSkeleton />}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: FAQS.map((f) => ({
+                "@type": "Question",
+                name: f.q,
+                acceptedAnswer: { "@type": "Answer", text: f.a },
+              })),
+            }),
+          }}
+        />
+        <section className="bg-surface py-12 lg:py-20">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-8">
+              <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">FAQ</p>
+              <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Frequently Asked Questions</h2>
+            </div>
+            <Reveal className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {FAQS.map((f) => (
+                <article key={f.q} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface">{f.q}</h3>
+                  <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">{f.a}</p>
+                </article>
+              ))}
+            </Reveal>
           </div>
-          <Reveal className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {FAQS.map((f) => (
-              <article key={f.q} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
-                <h3 className="font-headline-sm text-headline-sm text-on-surface">{f.q}</h3>
-                <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">{f.a}</p>
-              </article>
-            ))}
-          </Reveal>
-        </div>
-      </section>
+        </section>
+      </Suspense>
     </>
   );
 }

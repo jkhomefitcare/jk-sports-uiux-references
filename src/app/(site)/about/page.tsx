@@ -6,6 +6,8 @@ import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { SITE_URL } from "@/lib/site";
 import { SERVICES, TRAINERS } from "@/lib/data";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "About — JK Home Fitcare",
   description:

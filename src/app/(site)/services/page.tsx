@@ -8,6 +8,8 @@ export const metadata = {
   alternates: { canonical: `${SITE_URL}/services` },
 };
 
+export const revalidate = 3600; // ISR: rebuild at most once per hour
+
 export default function ServicesPage() {
   return <ServicesClient />;
 }

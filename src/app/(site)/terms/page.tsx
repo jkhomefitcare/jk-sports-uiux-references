@@ -3,6 +3,8 @@ import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { TERMS_VERSION, LEGAL_EFFECTIVE_DATE } from "@/lib/legal";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "Terms & Conditions — JK Home Fitcare, Rourkela",
   description:

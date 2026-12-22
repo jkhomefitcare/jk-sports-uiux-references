@@ -3,6 +3,8 @@ import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { PRIVACY_VERSION, LEGAL_EFFECTIVE_DATE } from "@/lib/legal";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "Privacy Policy — JK Home Fitcare, Rourkela",
   description:

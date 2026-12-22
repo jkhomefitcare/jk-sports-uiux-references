@@ -4,6 +4,8 @@ import { PRODUCTS } from "@/lib/data";
 
 import { SITE_URL } from "@/lib/site";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "Store — Physio-Curated Wellness & Recovery Gear | JK Home Fitcare",
   description:
