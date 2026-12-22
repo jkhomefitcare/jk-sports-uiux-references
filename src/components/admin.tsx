@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
 import { Avatar, Drawer, Stars, StatusBadge, toast } from "./ui";
 import { assignTrainer, cancelBooking, confirmBooking, dataMode, forceEndSession, listExercises, markPaid, setSessionPayoutHold, updateBookingPlan, upsertBookingWorkout, useAdminData, type ExerciseRow } from "@/lib/api";
+import { ExerciseVisual } from "@/components/ExerciseVisual";
 import { rankTrainerCandidates } from "@/lib/trainer-candidates";
 import { MODE_LABEL, TRAINERS } from "@/lib/data";
 import { bookingTotal, getTrainer, serviceOf, trainerStatus, useNow } from "@/lib/store";
@@ -66,7 +67,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
   // Sync the plan draft when the selected booking changes (adjust state during
   // render — avoids a setState-in-effect cascade).
   const [prevBookingId, setPrevBookingId] = useState(b?.id);
-  type WorkoutDraftItem = { exerciseId?: string; name: string; sets: string; reps: string; durationSec: string; restSec: string; cues: string };
+  type WorkoutDraftItem = { exerciseId?: string; name: string; category?: string; mediaUrl?: string | null; sets: string; reps: string; durationSec: string; restSec: string; cues: string };
   const [workoutDraft, setWorkoutDraft] = useState<WorkoutDraftItem[]>([]);
   const [workoutBusy, setWorkoutBusy] = useState(false);
   const [forceOpen, setForceOpen] = useState(false);
@@ -89,13 +90,15 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
         ? b.workout.items.map((i) => ({
             exerciseId: i.exerciseId ?? undefined,
             name: i.name,
+            category: i.category,
+            mediaUrl: i.mediaUrl ?? undefined,
             sets: i.sets != null ? String(i.sets) : "",
             reps: i.reps != null ? String(i.reps) : "",
             durationSec: i.durationSec != null ? String(i.durationSec) : "",
             restSec: i.restSec != null ? String(i.restSec) : "",
             cues: i.cues ?? "",
           }))
-        : (b?.plan ?? []).map((p) => ({ name: p.title, sets: "", reps: "", durationSec: "", restSec: "", cues: p.detail ?? "" })),
+        : (b?.plan ?? []).map((p) => ({ name: p.title, category: "General", sets: "", reps: "", durationSec: "", restSec: "", cues: p.detail ?? "" })),
     );
   }
   const workoutLocked = Boolean(b?.workout?.items?.some((i) => i.trainerDoneAt || i.customerDoneAt));
@@ -239,6 +242,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
                 <div key={i} className="rounded-xl border border-sage-100 p-3">
                   <div className="mb-2 flex items-center gap-2">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-fixed font-label-sm text-label-sm text-primary">{i + 1}</span>
+                    <ExerciseVisual mediaUrl={item.mediaUrl} category={item.category} name={item.name} imgClassName="h-11 w-16" className="w-16 shrink-0" />
                     <input className="input flex-1" value={item.name} disabled={workoutLocked} onChange={(e) => setWorkoutDraft(workoutDraft.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Exercise name" />
                     {!workoutLocked && (
                       <>
@@ -266,12 +270,16 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
                   <option value="">Pick from exercise library…</option>
                   {library.map((ex) => <option key={ex.id} value={ex.id}>{ex.category} · {ex.name}</option>)}
                 </select>
+                {pickId && (() => {
+                  const picked = library.find((e) => e.id === pickId);
+                  return picked ? <ExerciseVisual mediaUrl={picked.mediaUrl} category={picked.category} name={picked.name} subcategory={picked.subcategory} cues={picked.cues} imgClassName="h-14 w-24" className="w-24 shrink-0" /> : null;
+                })()}
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() => {
                     const ex = library.find((e) => e.id === pickId);
                     if (!ex) return toast("Pick an exercise first");
-                    setWorkoutDraft([...workoutDraft, { exerciseId: ex.id, name: ex.name, sets: "", reps: "", durationSec: "", restSec: "", cues: ex.cues ?? "" }]);
+                    setWorkoutDraft([...workoutDraft, { exerciseId: ex.id, name: ex.name, category: ex.category, mediaUrl: ex.mediaUrl ?? undefined, sets: "", reps: "", durationSec: "", restSec: "", cues: ex.cues ?? "" }]);
                     setPickId("");
                   }}
                 >
@@ -287,6 +295,7 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
                   onClick={async () => {
                     const items = workoutDraft.filter((x) => x.name.trim()).map((x) => ({
                       exerciseId: x.exerciseId || undefined,
+                      mediaUrl: x.mediaUrl || undefined,
                       name: x.name.trim(),
                       sets: x.sets ? Number(x.sets) : null,
                       reps: x.reps ? Number(x.reps) : null,

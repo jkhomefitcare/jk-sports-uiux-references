@@ -440,6 +440,10 @@ export const workoutItems = pgTable("workout_items", {
   restSec: integer("rest_sec"),
   cues: text("cues"),
   targetAreas: text("target_areas").array().notNull().default(sql`'{}'::text[]`),
+  // Snapshot of the library exercise's illustration at assignment time, so
+  // trainer/customer see exactly what was assigned even if the library
+  // entry is later edited. Fallback at read time: the live exercise row.
+  mediaUrl: text("media_url"),
   trainerDoneAt: timestamp("trainer_done_at", { withTimezone: true }),
   trainerDoneBy: text("trainer_done_by"),
   customerDoneAt: timestamp("customer_done_at", { withTimezone: true }),

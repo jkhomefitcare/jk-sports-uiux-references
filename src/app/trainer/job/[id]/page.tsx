@@ -13,6 +13,7 @@ import { MODE_LABEL } from "@/lib/data";
 import { serviceOf } from "@/lib/store";
 import { cn, fmtDate, fmtSlot, inr } from "@/lib/utils";
 import ScanQrOverlay from "./ScanQrOverlay";
+import { ExerciseVisual } from "@/components/ExerciseVisual";
 
 function OtpDigits({ value, onChange, filled = false, label }: { value: string; onChange: (v: string) => void; filled?: boolean; label: string }) {
   const digits = [0, 1, 2, 3].map((i) => value[i] ?? "");
@@ -416,6 +417,16 @@ export default function JobPage() {
                   ].filter(Boolean).join(" · ");
                   return (
                     <div key={item.id} className={cn("rounded-lg border p-3.5", trainerDone ? "border-primary-container bg-primary-fixed/40" : "border-outline-variant")}>
+                      <ExerciseVisual
+                        mediaUrl={item.mediaUrl}
+                        category={item.category}
+                        name={item.name}
+                        subcategory={item.subcategory}
+                        cues={item.cues}
+                        expandable
+                        imgClassName="h-40"
+                        className="mb-3"
+                      />
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-label-lg text-label-lg text-on-surface">{i + 1}. {item.name}</p>

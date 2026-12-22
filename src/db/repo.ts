@@ -955,6 +955,7 @@ export interface WorkoutItemInput {
   restSec?: number | null;
   cues?: string | null;
   targetAreas?: string[];
+  mediaUrl?: string | null;
 }
 
 function workoutItemStatus(r: { trainerDoneAt: Date | null; customerDoneAt: Date | null }) {
@@ -983,7 +984,12 @@ type WorkoutAssignmentRow = typeof workoutAssignmentsTable.$inferSelect;
 type WorkoutItemRowDb = typeof workoutItemsTable.$inferSelect;
 type WorkoutErrorRowDb = typeof workoutErrorsTable.$inferSelect;
 
-function mapWorkoutDto(assignment: WorkoutAssignmentRow, items: WorkoutItemRowDb[], errors: WorkoutErrorRowDb[]) {
+function mapWorkoutDto(
+  assignment: WorkoutAssignmentRow,
+  items: WorkoutItemRowDb[],
+  errors: WorkoutErrorRowDb[],
+  mediaByExerciseId?: Map<string, string | null>,
+) {
   return {
     id: assignment.id,
     title: assignment.title,
@@ -1002,6 +1008,9 @@ function mapWorkoutDto(assignment: WorkoutAssignmentRow, items: WorkoutItemRowDb
       restSec: i.restSec ?? null,
       cues: i.cues ?? null,
       targetAreas: i.targetAreas ?? [],
+      // Assigned snapshot first (what was assigned), then the live library
+      // illustration for items created before snapshots existed.
+      mediaUrl: i.mediaUrl ?? (i.exerciseId ? mediaByExerciseId?.get(i.exerciseId) ?? null : null),
       trainerDoneAt: ts(i.trainerDoneAt) ?? null,
       customerDoneAt: ts(i.customerDoneAt) ?? null,
       status: workoutItemStatus(i),
@@ -1033,6 +1042,11 @@ async function fetchWorkoutMaps(bookingUuids: string[]) {
   const errors = itemIds.length
     ? await db.select().from(workoutErrorsTable).where(inArray(workoutErrorsTable.itemId, itemIds))
     : [];
+  const exerciseIds = [...new Set(items.map((i) => i.exerciseId).filter(Boolean))] as string[];
+  const exMediaRows = exerciseIds.length
+    ? await db.select({ id: exercisesTable.id, mediaUrl: exercisesTable.mediaUrl }).from(exercisesTable).where(inArray(exercisesTable.id, exerciseIds))
+    : [];
+  const mediaByExerciseId = new Map(exMediaRows.map((e) => [e.id, e.mediaUrl ?? null]));
   const itemsBy = new Map<string, WorkoutItemRowDb[]>();
   for (const i of items) {
     const list = itemsBy.get(i.assignmentId) ?? [];
@@ -1048,7 +1062,7 @@ async function fetchWorkoutMaps(bookingUuids: string[]) {
   for (const a of assignments) {
     if (!a.bookingId) continue;
     const aItems = itemsBy.get(a.id) ?? [];
-    out.set(a.bookingId, mapWorkoutDto(a, aItems, aItems.flatMap((i) => errorsByItem.get(i.id) ?? [])));
+    out.set(a.bookingId, mapWorkoutDto(a, aItems, aItems.flatMap((i) => errorsByItem.get(i.id) ?? []), mediaByExerciseId));
   }
   return out;
 }
@@ -1068,6 +1082,7 @@ function synthesizeLegacyWorkout(booking: typeof bookingsTable.$inferSelect) {
     sets: null, reps: null, durationSec: null, restSec: null,
     cues: s.detail ?? null,
     targetAreas: [],
+    mediaUrl: null,
     trainerDoneAt: null, trainerDoneBy: null,
     customerDoneAt: null, customerDoneBy: null,
     createdAt: booking.createdAt ?? new Date(),
@@ -1161,6 +1176,7 @@ export async function upsertBookingWorkout(
       restSec: i.restSec ?? null,
       cues: i.cues?.trim() || ex?.cues || null,
       targetAreas: i.targetAreas?.length ? i.targetAreas : (ex?.targetAreas ?? []),
+      mediaUrl: ex?.mediaUrl ?? i.mediaUrl?.trim() ?? null,
     };
   });
 

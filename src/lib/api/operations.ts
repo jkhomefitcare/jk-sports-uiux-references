@@ -715,11 +715,11 @@ export interface ExerciseRow {
 }
 
 const DEMO_EXERCISES: ExerciseRow[] = [
-  { id: "demo-1", name: "March in Place", category: "Warmup", subcategory: "General", targetAreas: ["Legs"], cues: "Stand tall, swing arms", commonErrors: ["Slouching"], difficulty: "beginner", active: true },
+  { id: "demo-1", name: "March in Place", category: "Warmup", subcategory: "General", targetAreas: ["Legs"], cues: "Stand tall, swing arms", commonErrors: ["Slouching"], difficulty: "beginner", active: true, mediaUrl: "/exercises/march-in-place.svg" },
   { id: "demo-2", name: "Suryanamaskar Sequence", category: "Warmup", subcategory: "Suryanamaskar", targetAreas: ["Full body"], cues: "Move step by step with breath", commonErrors: ["Rushing steps"], difficulty: "intermediate", active: true },
   { id: "demo-3", name: "Wall Push-up", category: "Pushup", subcategory: "Wall", targetAreas: ["Chest", "Shoulders"], cues: "Straight line head to heels", commonErrors: ["Elbows flaring"], difficulty: "beginner", active: true },
   { id: "demo-4", name: "Standard Push-up", category: "Pushup", subcategory: "Standard", targetAreas: ["Chest", "Core"], cues: "Straight plank line", commonErrors: ["Sagging hips", "Half reps"], difficulty: "intermediate", active: true },
-  { id: "demo-5", name: "Bodyweight Squat", category: "Strength", subcategory: "Squat", targetAreas: ["Legs", "Glutes"], cues: "Knees track over toes", commonErrors: ["Knees caving inward"], difficulty: "beginner", active: true },
+  { id: "demo-5", name: "Bodyweight Squat", category: "Strength", subcategory: "Squat", targetAreas: ["Legs", "Glutes"], cues: "Knees track over toes", commonErrors: ["Knees caving inward"], difficulty: "beginner", active: true, mediaUrl: "/exercises/bodyweight-squat.svg" },
   { id: "demo-6", name: "Glute Bridge", category: "Strength", subcategory: "Hip", targetAreas: ["Glutes"], cues: "Squeeze at top", commonErrors: ["Lower-back arch"], difficulty: "beginner", active: true },
 ];
 
@@ -760,7 +760,7 @@ export async function upsertBookingWorkout(
   bookingId: string,
   payload: {
     title?: string; scheduledDate?: string | null;
-    items: { exerciseId?: string; name?: string; category?: string; subcategory?: string; sets?: number | null; reps?: number | null; durationSec?: number | null; restSec?: number | null; cues?: string | null; targetAreas?: string[] }[];
+    items: { exerciseId?: string; name?: string; category?: string; subcategory?: string; sets?: number | null; reps?: number | null; durationSec?: number | null; restSec?: number | null; cues?: string | null; targetAreas?: string[]; mediaUrl?: string | null }[];
   },
 ): Promise<void> {
   if (dataMode() === "demo") return;

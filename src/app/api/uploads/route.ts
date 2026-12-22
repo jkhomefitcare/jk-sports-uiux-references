@@ -26,6 +26,7 @@ const ALLOWED_FOLDERS = new Set([
   "sessions",
   "complaints",
   "avatars",
+  "exercises",
 ]);
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
 

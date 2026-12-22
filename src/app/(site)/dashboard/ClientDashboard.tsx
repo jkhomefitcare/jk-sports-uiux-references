@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AuthGate } from "@/components/AuthGate";
 import VisitQr from "@/components/VisitQr";
+import { ExerciseVisual } from "@/components/ExerciseVisual";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { completeWorkoutItem, dataMode, getBookingsByPhone, getCustomerWorkouts, type Booking, type CustomerWorkout } from "@/lib/api";
 import { EVENTS, PRODUCTS, SERVICES, TRAINERS } from "@/lib/data";
@@ -449,6 +450,16 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                     {i.customerDoneAt ? "✓" : idx + 1}
                   </span>
                   <div className="min-w-0 flex-1">
+                    <ExerciseVisual
+                      mediaUrl={i.mediaUrl}
+                      category={i.category}
+                      name={i.name}
+                      subcategory={i.subcategory}
+                      cues={i.cues}
+                      expandable
+                      imgClassName="h-28"
+                      className="mb-2 max-w-[240px]"
+                    />
                     <p className="font-label-lg text-label-lg text-on-surface">{i.name}</p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant">
                       {[i.sets ? `${i.sets} sets` : null, i.reps ? `${i.reps} reps` : null, i.durationSec ? `${i.durationSec}s` : null].filter(Boolean).join(" · ") || i.category}

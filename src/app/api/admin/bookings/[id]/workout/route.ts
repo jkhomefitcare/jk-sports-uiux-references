@@ -16,6 +16,7 @@ const itemSchema = z.object({
   durationSec: z.coerce.number().int().min(0).max(7200).nullable().optional(),
   restSec: z.coerce.number().int().min(0).max(3600).nullable().optional(),
   cues: z.string().trim().max(500).nullable().optional(),
+  mediaUrl: z.string().trim().max(600).nullable().optional(),
   targetAreas: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
 }).refine((v) => Boolean(v.exerciseId || v.name?.trim()), { message: "Each item needs an exercise" });
 

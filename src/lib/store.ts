@@ -94,6 +94,7 @@ export interface WorkoutItemRow {
   restSec?: number | null;
   cues?: string | null;
   targetAreas: string[];
+  mediaUrl?: string | null;
   trainerDoneAt?: number | null;
   customerDoneAt?: number | null;
   status: "pending" | "trainer_done" | "customer_done" | "dual_verified";

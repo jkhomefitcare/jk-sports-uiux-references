@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin";
 import { toast } from "@/components/ui";
 import { createExercise, deactivateExercise, listExercises, updateExerciseRow, type ExerciseRow } from "@/lib/api";
+import { ExerciseCategoryIcon, ExerciseVisual } from "@/components/ExerciseVisual";
+import { uploadToStorage } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 const EMPTY = { name: "", category: "Warmup", subcategory: "", targetAreas: "", description: "", cues: "", commonErrors: "", difficulty: "beginner", mediaUrl: "" };
@@ -18,6 +20,7 @@ export default function AdminWorkouts() {
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [uploadBusy, setUploadBusy] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -113,7 +116,7 @@ export default function AdminWorkouts() {
       <div className="overflow-x-auto rounded-xl border border-outline-variant bg-surface-container-lowest">
         <table className="w-full min-w-[720px] text-left">
           <thead className="border-b border-outline-variant bg-surface-container-low">
-            <tr><th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Exercise</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Category</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Targets</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Difficulty</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Status</th><th className="px-5 py-3 text-right font-label-sm text-label-sm text-on-surface-variant">Actions</th></tr>
+            <tr><th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Exercise</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Illustration</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Category</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Targets</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Difficulty</th><th className="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Status</th><th className="px-5 py-3 text-right font-label-sm text-label-sm text-on-surface-variant">Actions</th></tr>
           </thead>
           <tbody className="divide-y divide-outline-variant">
             {visible.map((r) => (
@@ -121,6 +124,17 @@ export default function AdminWorkouts() {
                 <td className="px-5 py-3">
                   <p className="font-label-lg text-label-lg text-on-surface">{r.name}</p>
                   {r.subcategory && <p className="font-body-sm text-body-sm text-on-surface-variant">{r.subcategory}</p>}
+                </td>
+                <td className="px-4 py-3">
+                  {r.mediaUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.mediaUrl} alt={`${r.name} illustration`} loading="lazy" className="h-11 w-[72px] rounded-md border border-outline-variant bg-surface-container-lowest object-contain" />
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-2 py-1 font-label-sm text-label-sm text-on-tertiary-fixed-variant">
+                      <ExerciseCategoryIcon category={r.category} className="h-4 w-4" />
+                      Missing
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3"><span className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm text-on-surface-variant">{r.category}</span></td>
                 <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface-variant">{(r.targetAreas ?? []).join(", ") || "—"}</td>
@@ -136,8 +150,8 @@ export default function AdminWorkouts() {
                 </td>
               </tr>
             ))}
-            {loading && <tr><td colSpan={6} className="px-5 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">Loading exercises…</td></tr>}
-            {!loading && visible.length === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">No exercises match — add your first one.</td></tr>}
+            {loading && <tr><td colSpan={7} className="px-5 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">Loading exercises…</td></tr>}
+            {!loading && visible.length === 0 && <tr><td colSpan={7} className="px-5 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">No exercises match — add your first one.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -172,7 +186,39 @@ export default function AdminWorkouts() {
                     <option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
                   </select>
                 </div>
-                <div><label className={label} htmlFor="ex-media">Image / video URL</label><input id="ex-media" className={input} value={form.mediaUrl} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} placeholder="https://…" /></div>
+                <div><label className={label} htmlFor="ex-media">Image / video URL</label><input id="ex-media" className={input} value={form.mediaUrl} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} placeholder="https://… or /exercises/wall-pushup.svg" /></div>
+              </div>
+              <div>
+                <span className={label}>Illustration (start → end poses)</span>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-outline-variant bg-surface-container-low/60 px-4 py-3 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadBusy(true);
+                      try {
+                        const url = await uploadToStorage(file, "exercises");
+                        setForm((f) => ({ ...f, mediaUrl: url }));
+                        toast("Illustration uploaded — preview below");
+                      } catch (err) {
+                        toast(err instanceof Error ? err.message : "Upload failed");
+                      } finally {
+                        setUploadBusy(false);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                  <span className="material-symbols-outlined text-primary">upload</span>
+                  {uploadBusy ? "Uploading…" : form.mediaUrl ? "Replace illustration" : "Upload illustration"}
+                </label>
+                {form.mediaUrl ? (
+                  <ExerciseVisual mediaUrl={form.mediaUrl} category={form.category} name={form.name || "Exercise"} subcategory={form.subcategory} cues={form.cues} expandable imgClassName="h-36" className="mt-2" />
+                ) : (
+                  <p className="mt-1.5 font-body-xs text-body-xs text-on-surface-variant">No illustration yet — trainer/customer see the category icon placeholder until one is added.</p>
+                )}
               </div>
               <div><label className={label} htmlFor="ex-desc">Description</label><textarea id="ex-desc" rows={2} className={input} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
               <div className="flex gap-2 pt-2">
