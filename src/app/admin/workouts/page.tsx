@@ -171,7 +171,7 @@ export default function AdminWorkouts() {
                   <label className={label} htmlFor="ex-cat">Category *</label>
                   <input id="ex-cat" className={input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} list="exercise-categories" placeholder="Warmup / Pushup / Rehab…" />
                   <datalist id="exercise-categories">
-                    {["Warmup", "Mobility", "Strength", "Pushup", "Rehab", "Breathing", "Cool-down"].map((c) => <option key={c} value={c} />)}
+                    {["Warmup", "Mobility", "Strength", "Pushup", "Rehab", "Balance", "Breathing", "Cool-down"].map((c) => <option key={c} value={c} />)}
                   </datalist>
                 </div>
                 <div><label className={label} htmlFor="ex-sub">Variant / subcategory</label><input id="ex-sub" className={input} value={form.subcategory} onChange={(e) => setForm({ ...form, subcategory: e.target.value })} placeholder="e.g. Wall" /></div>

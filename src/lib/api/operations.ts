@@ -455,7 +455,9 @@ export interface FollowUpRow {
 
 export async function getFollowUps(): Promise<FollowUpRow[]> {
   if (dataMode() === "demo") return [];
-  return httpGet<FollowUpRow[]>("/api/admin/follow-ups");
+  // Route wraps the list: GET /api/admin/follow-ups -> { followUps: [...] }
+  const res = await httpGet<FollowUpRow[] | { followUps: FollowUpRow[] }>("/api/admin/follow-ups");
+  return Array.isArray(res) ? res : (res?.followUps ?? []);
 }
 
 export async function computeSessionQuality(bookingId: string): Promise<{ ok: boolean; score: number; flags: string[]; totalItems: number; dualDone: number; formDeduction: number; rating: number | null } | null> {
@@ -720,7 +722,11 @@ const DEMO_EXERCISES: ExerciseRow[] = [
   { id: "demo-3", name: "Wall Push-up", category: "Pushup", subcategory: "Wall", targetAreas: ["Chest", "Shoulders"], cues: "Straight line head to heels", commonErrors: ["Elbows flaring"], difficulty: "beginner", active: true },
   { id: "demo-4", name: "Standard Push-up", category: "Pushup", subcategory: "Standard", targetAreas: ["Chest", "Core"], cues: "Straight plank line", commonErrors: ["Sagging hips", "Half reps"], difficulty: "intermediate", active: true },
   { id: "demo-5", name: "Bodyweight Squat", category: "Strength", subcategory: "Squat", targetAreas: ["Legs", "Glutes"], cues: "Knees track over toes", commonErrors: ["Knees caving inward"], difficulty: "beginner", active: true, mediaUrl: "/exercises/bodyweight-squat.svg" },
-  { id: "demo-6", name: "Glute Bridge", category: "Strength", subcategory: "Hip", targetAreas: ["Glutes"], cues: "Squeeze at top", commonErrors: ["Lower-back arch"], difficulty: "beginner", active: true },
+  { id: "demo-6", name: "Glute Bridge", category: "Strength", subcategory: "Hip", targetAreas: ["Glutes"], cues: "Squeeze at top", commonErrors: ["Lower-back arch"], difficulty: "beginner", active: true, mediaUrl: "/exercises/glute-bridge.svg" },
+  { id: "demo-7", name: "Wall Push-up", category: "Pushup", subcategory: "Wall", targetAreas: ["Chest", "Arms"], cues: "Body straight, hands on wall", commonErrors: ["Bending at hips"], difficulty: "beginner", active: true, mediaUrl: "/exercises/wall-pushup.svg" },
+  { id: "demo-8", name: "Forearm Plank", category: "Strength", subcategory: "Core", targetAreas: ["Core"], cues: "Elbows under shoulders, squeeze glutes", commonErrors: ["Hips sagging"], difficulty: "intermediate", active: true, mediaUrl: "/exercises/forearm-plank.svg" },
+  { id: "demo-9", name: "Single-Leg Stand", category: "Balance", subcategory: "Static", targetAreas: ["Ankles", "Core"], cues: "Soft knee, eyes forward", commonErrors: ["Looking down"], difficulty: "beginner", active: true, mediaUrl: "/exercises/single-leg-stand.svg" },
+  { id: "demo-10", name: "Seated Hamstring Stretch", category: "Mobility", subcategory: "Hamstring", targetAreas: ["Hamstrings"], cues: "Hinge at hips, flat back", commonErrors: ["Rounding back"], difficulty: "beginner", active: true, mediaUrl: "/exercises/seated-hamstring-stretch.svg" },
 ];
 
 export async function listExercises(opts: { category?: string } = {}): Promise<ExerciseRow[]> {

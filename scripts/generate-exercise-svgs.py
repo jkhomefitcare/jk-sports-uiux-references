@@ -52,7 +52,11 @@ def offset(p, dx=-10, dy=-4):
     return (p[0] + dx, p[1] + dy)
 
 
-def person(p, highlight=None):
+def person(p, highlight=None, far=None, spine=None):
+    if far:
+        p = {**p, "far": far}
+    if spine:
+        p = {**p, "spine": spine}
     """Side-view figure from joint points (panel-local coords).
 
     p keys: head, shoulder, hip, elbow, wrist, knee, ankle;
@@ -248,6 +252,239 @@ ex("deep-breathing", seated(False), seated(True))
 # Suryanamaskar (prayer -> forward fold)
 ex("suryanamaskar", person(standing(arm="prayer")),
     person(dict(head=(252, 346), shoulder=(232, 318), hip=(172, 240), knee=(176, 322), ankle=(180, 402), elbow=(238, 362), wrist=(246, 408))))
+
+
+# ================= expanded library (0019) =================
+
+def up_arrow(x, y, h=34):
+    return (f'<line x1="{x}" y1="{y}" x2="{x}" y2="{y-h}" stroke="{TEAL}" stroke-width="5" stroke-linecap="round"/>'
+            f'<path d="M {x-8} {y-h+10} L {x} {y-h-2} L {x+8} {y-h+10} Z" fill="{TEAL}"/>')
+
+
+def down_arrow(x, y, h=34):
+    return (f'<line x1="{x}" y1="{y}" x2="{x}" y2="{y+h}" stroke="{TEAL}" stroke-width="5" stroke-linecap="round"/>'
+            f'<path d="M {x-8} {y+h-10} L {x} {y+h+2} L {x+8} {y+h-10} Z" fill="{TEAL}"/>')
+
+
+def front_standing(arm_l, arm_r, leg_l=None, leg_r=None, head_c=(198, 100), neck=(198, 142), hip=(198, 252)):
+    if leg_l is None:
+        leg_l = ((186, 326), (178, 402))
+    if leg_r is None:
+        leg_r = ((210, 326), (218, 402))
+    return front_person(head_c, neck, hip, arm_l, arm_r, leg_l, leg_r)
+
+
+# --- Warmup additions ---
+ex("jumping-jacks",
+   front_standing(((164, 224), (158, 292)), ((232, 224), (238, 292))),
+   front_standing(((132, 148), (104, 72)), ((264, 148), (292, 72)),
+                  leg_l=((164, 326), (138, 402)), leg_r=((232, 326), (258, 402))))
+
+ex("shoulder-shrugs",
+   front_standing(((162, 224), (158, 292)), ((234, 224), (238, 292))),
+   front_standing(((158, 228), (154, 294)), ((238, 228), (242, 294)), head_c=(198, 114), neck=(198, 156), hip=(198, 258))
+   + up_arrow(138, 210) + up_arrow(258, 210))
+
+ex("torso-twists",
+   front_standing(((118, 165), (56, 170)), ((278, 165), (340, 170))),
+   front_standing(((238, 192), (292, 208)), ((256, 186), (308, 198)), head_c=(208, 102)))
+
+ex("wrist-circles",
+   front_standing(((172, 224), (168, 292)), ((224, 200), (252, 176))),
+   front_standing(((172, 224), (168, 292)), ((224, 200), (252, 176)))
+   + '<circle cx="258" cy="170" r="24" fill="none" stroke="#0F766E" stroke-width="4" stroke-dasharray="7 6"/><path d="M 258 146 L 250 158 L 266 158 Z" fill="#0F766E"/>')
+
+# --- Mobility additions ---
+ex("chest-opener",
+   front_standing(((168, 226), (176, 294)), ((228, 226), (220, 294))),
+   front_standing(((148, 232), (196, 288)), ((248, 232), (200, 288)), head_c=(198, 92)))
+
+ex("cross-body-shoulder-stretch",
+   front_standing(((164, 224), (160, 292)), ((232, 224), (236, 292))),
+   front_standing(((158, 214), (138, 188)), ((214, 162), (104, 176)), head_c=(206, 100)))
+
+ex("seated-hamstring-stretch",
+   person(dict(head=(158, 222), shoulder=(154, 262), hip=(150, 356), knee=(238, 384), ankle=(328, 396), elbow=(150, 318), wrist=(148, 392)),
+          far=dict(knee=(176, 332), ankle=(152, 398), elbow=(138, 318), wrist=(136, 392))),
+   person(dict(head=(242, 282), shoulder=(216, 298), hip=(150, 356), knee=(238, 384), ankle=(328, 396), elbow=(262, 334), wrist=(302, 374)),
+          far=dict(knee=(176, 332), ankle=(152, 398), elbow=(228, 330), wrist=(258, 372))),
+   mat(), mat())
+
+ex("standing-calf-stretch",
+   person(dict(head=(286, 176), shoulder=(262, 216), hip=(206, 284), knee=(252, 336), ankle=(296, 404), elbow=(288, 228), wrist=(340, 214)),
+          far=dict(knee=(196, 330), ankle=(168, 404), elbow=(302, 238), wrist=(342, 224))),
+   person(dict(head=(274, 188), shoulder=(250, 228), hip=(192, 292), knee=(244, 338), ankle=(300, 404), elbow=(282, 240), wrist=(342, 226)),
+          far=dict(knee=(182, 334), ankle=(150, 404), elbow=(296, 250), wrist=(344, 236))),
+   wall(), wall())
+
+ex("childs-pose",
+   person(dict(head=(162, 222), shoulder=(158, 264), hip=(150, 334), knee=(214, 402), ankle=(126, 410), elbow=(172, 302), wrist=(188, 338))),
+   person(dict(head=(272, 380), shoulder=(238, 362), hip=(150, 332), knee=(212, 402), ankle=(124, 410), elbow=(296, 398), wrist=(350, 404))),
+   mat(), mat())
+
+# --- Pushup additions ---
+ex("decline-pushup",
+   person(dict(head=(296, 332), shoulder=(262, 338), hip=(172, 316), knee=(128, 308), ankle=(98, 302), elbow=(268, 362), wrist=(274, 404))),
+   person(dict(head=(298, 362), shoulder=(260, 362), hip=(174, 334), knee=(130, 320), ankle=(100, 306), elbow=(246, 380), wrist=(276, 404))),
+   chair(x=44, seat_y=292), chair(x=44, seat_y=292))
+
+ex("pike-pushup",
+   person(dict(head=(278, 282), shoulder=(260, 262), hip=(158, 178), knee=(114, 290), ankle=(94, 402), elbow=(276, 332), wrist=(292, 404))),
+   person(dict(head=(280, 338), shoulder=(256, 302), hip=(156, 188), knee=(112, 294), ankle=(94, 402), elbow=(262, 352), wrist=(292, 404))),
+   mat(), mat())
+
+# --- Strength additions ---
+ex("forearm-plank",
+   person(plank()),
+   person(dict(head=(292, 282), shoulder=(252, 298), hip=(138, 318), knee=(88, 356), ankle=(48, 398), elbow=(254, 402), wrist=(302, 404), far=dict(elbow=(242, 408), wrist=(290, 408)))),
+   mat(), mat())
+
+ex("side-plank",
+   person(dict(head=(186, 294), shoulder=(168, 326), hip=(216, 344), knee=(206, 392), ankle=(166, 404), elbow=(172, 268), wrist=(178, 210)),
+          far=dict(knee=(230, 354), ankle=(212, 400), elbow=(152, 398), wrist=(202, 402))),
+   person(dict(head=(188, 292), shoulder=(170, 324), hip=(238, 334), knee=(284, 338), ankle=(326, 340), elbow=(178, 268), wrist=(184, 208)),
+          far=dict(knee=(284, 346), ankle=(324, 350), elbow=(154, 400), wrist=(204, 402))),
+   mat(), mat())
+
+ex("dead-bug",
+   person(dict(head=(84, 372), shoulder=(112, 384), hip=(198, 392), knee=(212, 330), ankle=(218, 272), elbow=(126, 318), wrist=(132, 252))),
+   person(dict(head=(84, 372), shoulder=(112, 384), hip=(198, 392), knee=(262, 378), ankle=(324, 390), elbow=(104, 312), wrist=(82, 262))),
+   mat(), mat())
+
+ex("reverse-lunge",
+   person(standing()),
+   person(dict(head=(210, 168), shoulder=(204, 208), hip=(196, 284), knee=(244, 330), ankle=(242, 404), elbow=(218, 268), wrist=(232, 320)),
+          far=dict(knee=(142, 332), ankle=(104, 398), elbow=(192, 268), wrist=(202, 318))))
+
+ex("sumo-squat",
+   front_standing(((164, 224), (160, 292)), ((232, 224), (236, 292)),
+                  leg_l=((170, 326), (132, 402)), leg_r=((226, 326), (264, 402))),
+   front_standing(((168, 276), (196, 312)), ((228, 276), (200, 312)),
+                  leg_l=((152, 340), (118, 402)), leg_r=((244, 340), (278, 402)),
+                  head_c=(198, 138), neck=(198, 178), hip=(198, 292)))
+
+step_prop = '<rect x="236" y="338" width="118" height="72" rx="6" fill="#C9BBA3"/><line x1="236" y1="338" x2="354" y2="338" stroke="#A68F6D" stroke-width="4"/>'
+ex("step-up",
+   person(dict(head=(232, 196), shoulder=(226, 240), hip=(220, 300), knee=(272, 300), ankle=(278, 340), elbow=(238, 296), wrist=(252, 346)),
+          far=dict(knee=(204, 340), ankle=(196, 404), elbow=(214, 296), wrist=(224, 346))),
+   person(dict(head=(252, 118), shoulder=(248, 162), hip=(254, 228), knee=(272, 282), ankle=(278, 340), elbow=(260, 218), wrist=(274, 268)),
+          far=dict(knee=(292, 282), ankle=(298, 340), elbow=(236, 218), wrist=(250, 268))),
+   step_prop, step_prop)
+
+ex("standing-calf-raise",
+   person(dict(head=(292, 176), shoulder=(268, 216), hip=(240, 284), knee=(244, 342), ankle=(248, 404), elbow=(296, 228), wrist=(340, 214)),
+          far=dict(knee=(258, 342), ankle=(262, 404), elbow=(308, 238), wrist=(342, 224))),
+   person(dict(head=(292, 170), shoulder=(268, 210), hip=(240, 278), knee=(246, 334), ankle=(252, 386), elbow=(296, 222), wrist=(340, 210)),
+          far=dict(knee=(260, 334), ankle=(266, 386), elbow=(308, 232), wrist=(342, 220)))
+   + up_arrow(232, 378, 30) + up_arrow(282, 378, 30),
+   wall(), wall())
+
+ex("chair-dips",
+   person(dict(head=(262, 168), shoulder=(244, 212), hip=(254, 262), knee=(300, 330), ankle=(330, 402), elbow=(232, 262), wrist=(224, 306))),
+   person(dict(head=(264, 196), shoulder=(246, 240), hip=(256, 302), knee=(302, 340), ankle=(330, 402), elbow=(222, 302), wrist=(224, 306))),
+   chair(), chair())
+
+ex("superman",
+   person(dict(head=(312, 384), shoulder=(268, 392), hip=(168, 398), knee=(104, 404), ankle=(52, 408), elbow=(312, 400), wrist=(348, 404))),
+   person(dict(head=(308, 352), shoulder=(264, 366), hip=(168, 382), knee=(106, 362), ankle=(56, 338), elbow=(304, 356), wrist=(344, 334)),
+          far=dict(knee=(112, 390), ankle=(66, 378), elbow=(308, 384), wrist=(342, 376))),
+   mat(), mat())
+
+ex("wall-sit",
+   person(dict(head=(214, 104), shoulder=(210, 150), hip=(206, 238), knee=(204, 320), ankle=(208, 404), elbow=(222, 220), wrist=(230, 288))),
+   person(dict(head=(140, 188), shoulder=(132, 232), hip=(128, 326), knee=(216, 322), ankle=(222, 406), elbow=(146, 292), wrist=(152, 352))),
+   '<rect x="96" y="80" width="16" height="330" fill="#C9BBA3"/><line x1="112" y1="80" x2="112" y2="410" stroke="#A68F6D" stroke-width="3"/>',
+   '<rect x="96" y="80" width="16" height="330" fill="#C9BBA3"/><line x1="112" y1="80" x2="112" y2="410" stroke="#A68F6D" stroke-width="3"/>')
+
+# --- Rehab additions ---
+ex("quad-set",
+   person(dict(head=(84, 374), shoulder=(112, 386), hip=(198, 394), knee=(268, 396), ankle=(332, 400), elbow=(152, 406), wrist=(198, 408))),
+   person(dict(head=(84, 374), shoulder=(112, 386), hip=(198, 392), knee=(268, 392), ankle=(332, 400), elbow=(152, 406), wrist=(198, 408)))
+   + down_arrow(268, 336, 30),
+   mat(), mat())
+
+ex("heel-slide",
+   person(dict(head=(84, 376), shoulder=(112, 388), hip=(198, 394), knee=(262, 398), ankle=(326, 402), elbow=(152, 408), wrist=(198, 410))),
+   person(dict(head=(84, 376), shoulder=(112, 388), hip=(198, 392), knee=(232, 332), ankle=(238, 402), elbow=(152, 408), wrist=(198, 410))),
+   mat(), mat())
+
+ex("straight-leg-raise",
+   person(dict(head=(84, 376), shoulder=(112, 388), hip=(198, 394), knee=(264, 398), ankle=(328, 402), elbow=(152, 408), wrist=(198, 410))),
+   person(dict(head=(84, 376), shoulder=(112, 388), hip=(198, 394), knee=(268, 322), ankle=(330, 254), elbow=(152, 408), wrist=(198, 410)),
+          far=dict(knee=(210, 340), ankle=(212, 402), elbow=(140, 406), wrist=(186, 408))),
+   mat(), mat())
+
+ex("clamshell",
+   person(dict(head=(88, 356), shoulder=(122, 366), hip=(192, 374), knee=(244, 362), ankle=(238, 398), elbow=(164, 388), wrist=(210, 398))),
+   person(dict(head=(88, 356), shoulder=(122, 366), hip=(192, 374), knee=(244, 362), ankle=(238, 398), elbow=(164, 388), wrist=(210, 398)),
+          far=dict(knee=(238, 308), ankle=(232, 366), elbow=(176, 392), wrist=(222, 402))),
+   mat(), mat())
+
+ex("standing-hip-abduction",
+   front_standing(((164, 224), (160, 292)), ((232, 224), (236, 292))),
+   front_standing(((164, 224), (160, 292)), ((244, 250), (292, 282)),
+                  leg_l=((186, 326), (180, 402)), leg_r=((226, 302), (288, 336))))
+
+ex("chin-tuck",
+   person(dict(head=(206, 100), shoulder=(178, 152), hip=(174, 240), knee=(172, 320), ankle=(176, 404), elbow=(186, 222), wrist=(192, 292))),
+   person(dict(head=(188, 102), shoulder=(178, 152), hip=(174, 240), knee=(172, 320), ankle=(176, 404), elbow=(186, 222), wrist=(192, 292)))
+   + '<path d="M 238 96 L 222 102" stroke="#0F766E" stroke-width="5" stroke-linecap="round"/><path d="M 232 90 L 220 102 L 232 114 Z" fill="#0F766E"/>')
+
+ex("pelvic-tilt",
+   person(dict(head=(84, 372), shoulder=(112, 384), hip=(196, 376), knee=(246, 330), ankle=(250, 404), elbow=(152, 404), wrist=(198, 406)), spine=(152, 392)),
+   person(dict(head=(84, 372), shoulder=(112, 384), hip=(196, 394), knee=(246, 330), ankle=(250, 404), elbow=(152, 404), wrist=(198, 406)), spine=(152, 400))
+   + down_arrow(196, 330, 26),
+   mat(), mat())
+
+ex("wall-slide",
+   front_standing(((164, 196), (164, 150)), ((232, 196), (232, 150))),
+   front_standing(((162, 170), (166, 96)), ((234, 170), (230, 96)), head_c=(198, 106)))
+
+# --- Balance additions ---
+ex("single-leg-stand",
+   front_standing(((120, 170), (66, 176)), ((276, 170), (330, 176))),
+   front_standing(((120, 170), (66, 176)), ((276, 170), (330, 176)),
+                  leg_l=((186, 326), (180, 402)), leg_r=((218, 312), (238, 352))))
+
+ex("tandem-stand",
+   front_standing(((124, 176), (76, 190)), ((272, 176), (320, 190)),
+                  leg_l=((186, 326), (172, 402)), leg_r=((210, 326), (226, 402))),
+   person(dict(head=(190, 96), shoulder=(186, 142), hip=(182, 232), knee=(196, 320), ankle=(202, 404), elbow=(140, 176), wrist=(96, 186)),
+          far=dict(knee=(176, 320), ankle=(176, 406), elbow=(224, 176), wrist=(268, 168))))
+
+ex("heel-toe-walk",
+   person(dict(head=(196, 100), shoulder=(192, 146), hip=(188, 234), knee=(200, 318), ankle=(206, 404), elbow=(204, 214), wrist=(212, 280))),
+   person(dict(head=(200, 98), shoulder=(196, 144), hip=(192, 232), knee=(238, 300), ankle=(258, 398), elbow=(182, 212), wrist=(172, 278)),
+          far=dict(knee=(168, 322), ankle=(132, 396), elbow=(216, 214), wrist=(228, 282))))
+
+# --- Breathing additions ---
+ex("diaphragmatic-breathing",
+   person(dict(head=(84, 366), shoulder=(112, 380), hip=(196, 392), knee=(248, 332), ankle=(254, 404), elbow=(158, 372), wrist=(186, 386))),
+   person(dict(head=(84, 366), shoulder=(112, 380), hip=(196, 392), knee=(248, 332), ankle=(254, 404), elbow=(158, 364), wrist=(188, 378)), spine=(152, 384)),
+   mat(), mat())
+
+ex("box-breathing",
+   seated(False),
+   seated(True) + '<rect x="132" y="150" width="132" height="150" rx="10" fill="none" stroke="#0F766E" stroke-width="4" stroke-dasharray="10 8"/>')
+
+ex("pursed-lip-breathing",
+   front_standing(((164, 240), (154, 302)), ((232, 240), (242, 302)), head_c=(198, 98), neck=(198, 140), hip=(198, 252)),
+   front_standing(((170, 246), (162, 304)), ((226, 246), (234, 304)), head_c=(204, 112), neck=(200, 152), hip=(196, 256))
+   + '<path d="M 226 118 q 22 -6 34 2 M 228 132 q 20 -4 30 4" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>')
+
+# --- Cool-down additions ---
+ex("standing-forward-fold",
+   person(standing()),
+   person(dict(head=(250, 348), shoulder=(230, 320), hip=(174, 242), knee=(180, 324), ankle=(184, 404), elbow=(240, 366), wrist=(232, 332))))
+
+ex("neck-side-stretch",
+   front_standing(((164, 224), (160, 292)), ((232, 224), (236, 292))),
+   front_standing(((164, 224), (160, 292)), ((238, 232), (264, 296)), head_c=(222, 112), neck=(204, 150)))
+
+ex("cobra-stretch",
+   person(dict(head=(312, 388), shoulder=(268, 394), hip=(168, 400), knee=(104, 406), ankle=(52, 410), elbow=(312, 406), wrist=(344, 408))),
+   person(dict(head=(304, 318), shoulder=(264, 340), hip=(168, 396), knee=(104, 404), ankle=(52, 408), elbow=(284, 386), wrist=(292, 406))),
+   mat(), mat())
 
 
 def main():

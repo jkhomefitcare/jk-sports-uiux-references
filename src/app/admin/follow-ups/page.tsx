@@ -16,7 +16,7 @@ export default function FollowUpsPage() {
   useEffect(() => {
     let alive = true;
     getFollowUps()
-      .then((rows) => { if (alive) { setFollowUps(rows); setLoadedAt(Date.now()); setLoaded(true); } })
+      .then((rows) => { if (alive) { setFollowUps(Array.isArray(rows) ? rows : []); setLoadedAt(Date.now()); setLoaded(true); } })
       .catch(() => { if (alive) { setError("Could not load follow-ups."); setLoadedAt(Date.now()); setLoaded(true); } });
     return () => { alive = false; };
   }, []);
@@ -92,7 +92,7 @@ export default function FollowUpsPage() {
                       {f.bookingNo} · {f.status}
                     </p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant">
-                      Due{overdue ? " (overdue)" : ""}: {f.followUpAt ? fmtDate(new Date(f.followUpAt).toISOString()) : "—"}
+                      Due{overdue ? " (overdue)" : ""}: {f.followUpAt ? fmtDate(String(f.followUpAt).slice(0, 10)) : "—"}
                       {f.rating !== null && ` · ${f.rating}★ review`}
                     </p>
                   </div>
