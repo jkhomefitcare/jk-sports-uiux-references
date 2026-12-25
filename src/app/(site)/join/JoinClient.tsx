@@ -3,11 +3,12 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
+import posthog from "posthog-js";
+import { createBrowserClient } from "@supabase/ssr";
 import { toast } from "@/components/ui";
 import { applyAsTrainer } from "@/lib/api";
 import { AREAS } from "@/lib/data";
 import { uploadToStorage } from "@/lib/supabase";
-import posthog from "posthog-js";
 import { cn } from "@/lib/utils";
 import TrainerAgreementContent from "@/components/legal/TrainerAgreementContent";
 import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
@@ -97,7 +98,14 @@ export function JoinClient() {
         refCode,
         acceptedTrainerAgreement: true,
       });
-      try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_application_submitted", { role }); } catch { /* analytics optional */ }
+      try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_application_submitted", {
+        role: r.label,
+        experience_years: Number(exp),
+        specialty_count: specialties.length,
+        area_count: areas.length,
+        has_photo: Boolean(photoUrl),
+        linked_to_account: Boolean(clerkUser),
+      }); } catch { /* analytics optional */ }
       setDone(true);
     } catch (e) {
       try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_application_failed", { message: e instanceof Error ? e.message : "unknown" }); } catch { /* analytics optional */ }

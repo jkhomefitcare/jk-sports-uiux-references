@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import posthog from "posthog-js";
 import { Fragment, useMemo, useState } from "react";
 import RazorpayModal from "@/components/RazorpayModal";
 import { WhatsAppBubble, toast } from "@/components/ui";
@@ -10,7 +11,6 @@ import type { Booking } from "@/lib/api";
 import { AREAS, COUPONS, MODE_LABEL, Mode, PAIN_AREAS, SERVICES, TIME_SLOTS } from "@/lib/data";
 import { useNow } from "@/lib/store";
 import { addDays, cn, fmtDate, fmtSlot, inr, ymd } from "@/lib/utils";
-import { TERMS_VERSION } from "@/lib/legal";
 
 const STEPS = ["Service", "Place", "Time", "Details", "Confirm"];
 const TITLES = ["What do you need?", "Where should we come?", "Select a date & time", "Your details", "Review & confirm"];
@@ -41,18 +41,13 @@ export default function BookingWizard() {
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState("");
   const [payOnline, setPayOnline] = useState(false);
-  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [pendingOnline, setPendingOnline] = useState<{ booking: Booking; orderId: string; keyId: string } | null>(null);
   const [rzp, setRzp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<Booking | null>(null);
 
   const service = SERVICES.find((s) => s.id === serviceId);
-  // Discount calculated in rupees (no rounding) to match backend paise calculation:
-  // backend does Math.round(pricePaise * COUPONS[code]) which equals price * COUPONS[code] * 100 rounded.
-  // Using unrounded rupees here keeps frontend amount * 100 in sync with backend pricePaise - discountPaise.
-  const discount = service && applied ? service.price * COUPONS[applied] : 0;
+  const discount = service && applied ? Math.round(service.price * COUPONS[applied]) : 0;
   const total = service ? service.price - discount : 0;
 
   const days = useMemo(() => (now ? Array.from({ length: 7 }, (_, i) => addDays(new Date(now), i)) : []), [now]);
@@ -79,7 +74,7 @@ export default function BookingWizard() {
     (step === 1 && !!mode && !!area && (mode === "centre" || address.trim().length > 4)) ||
     (step === 2 && !!effectiveDate && !!time) ||
     (step === 3 && name.trim().length > 1 && phoneOk) ||
-    (step === 4 && acceptedTerms);
+    step === 4;
 
   const submit = async (paid: boolean) => {
     if (!service || !mode || submitting) return;
@@ -88,8 +83,16 @@ export default function BookingWizard() {
       const { booking, razorpayOrderId, keyId } = await createBooking({
         serviceSlug: service.id, mode, date: effectiveDate, time, sameDay, therapistPref: pref,
         name: name.trim(), phone, address: address.trim(), area,
-        notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid, whatsappOptIn,
-        acceptedTerms: true, termsVersion: TERMS_VERSION,
+        notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid,
+      });
+      posthog.capture("booking_created", {
+        service_id: service.id,
+        mode,
+        area,
+        same_day: sameDay,
+        pay_online: paid,
+        coupon_code: applied || undefined,
+        amount_inr: total,
       });
       // Remember the booking number on this device so the dashboard and
       // My Bookings find this session without re-typing the phone.
@@ -117,6 +120,7 @@ export default function BookingWizard() {
     const c = coupon.trim().toUpperCase();
     if (COUPONS[c]) {
       setApplied(c);
+      posthog.capture("coupon_applied", { coupon_code: c, service_id: serviceId || undefined });
       toast("Coupon applied — 10% off");
     } else toast("Invalid coupon code");
   };
@@ -124,7 +128,7 @@ export default function BookingWizard() {
   const forwardLabel = step < 4 ? `Continue to ${STEPS[step + 1]} →` : submitting ? "Placing booking…" : payOnline ? `Pay ${inr(total)} & request` : "Confirm booking";
   const forwardClick = () => {
     if (step < 4) setStep(step + 1);
-    else if (payOnline) submit(true);
+    else if (payOnline) setRzp(true);
     else submit(false);
   };
 
@@ -202,7 +206,7 @@ export default function BookingWizard() {
             <ol className="mt-4 space-y-4 font-body-sm text-body-sm">
               {[
                 ["Owner is notified", "A WhatsApp alert + CRM entry is created instantly."],
-                ["Confirmation call / message", "We confirm price, timing and any special needs. For packages, we also schedule all sessions."],
+                ["Confirmation call / message", "We confirm price, timing and any special needs."],
                 ["Trainer assigned", "You get trainer name, photo and your arrival OTP."],
                 ["Service & feedback", "Share OTP on arrival. Rate your experience after."],
               ].map(([t, d], i) => (
@@ -216,7 +220,7 @@ export default function BookingWizard() {
           <div className="rounded-xl border border-outline-variant bg-surface-container-low p-6">
             <p className="mb-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Preview · WhatsApp to you</p>
             <WhatsAppBubble>
-              Hi {done.customerName.split(" ")[0]} 👋 Thanks for booking with <b>JK Home Fitcare</b>!<br />
+              Hi {done.customerName.split(" ")[0]} 👋 Thanks for booking with <b>JK Sports &amp; Wellness</b>!<br />
               Ref <b>{done.bookingNo}</b> · {service.name}<br />
               📅 {fmtDate(done.date)}, {fmtSlot(done.time)}<br />
               We&apos;ll confirm shortly. Questions? Reply here.
@@ -317,7 +321,7 @@ export default function BookingWizard() {
                         serviceId === s.id ? "border-primary-container bg-primary-fixed text-on-primary-fixed ring-2 ring-primary-fixed-dim" : "border-outline-variant bg-surface-container-lowest hover:border-primary")}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={s.image} alt={s.name} className="h-16 w-16 rounded-xl object-cover" />
+                      <img src={s.image} alt="" className="h-16 w-16 rounded-xl object-cover" />
                       <span className="min-w-0 flex-1">
                         <span className="block font-headline-sm text-headline-sm text-on-surface">{s.emoji} {s.name}</span>
                         <span className="block font-body-sm text-body-sm text-on-surface-variant">{s.duration} min · {inr(s.price)}</span>
@@ -456,17 +460,6 @@ export default function BookingWizard() {
                       <input className="input rounded-l-none" type="tel" inputMode="numeric" autoComplete="tel" maxLength={14} value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ""))} placeholder="98765 43210" />
                     </div>
                   </div>
-                  <label className="flex cursor-pointer items-start gap-2.5 sm:col-span-2">
-                    <input
-                      type="checkbox"
-                      checked={whatsappOptIn}
-                      onChange={(e) => setWhatsappOptIn(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#128c7e]"
-                    />
-                    <span className="font-body-sm text-body-sm text-on-surface-variant">
-                      Send my booking updates and offers on WhatsApp (optional). You can reply STOP anytime to opt out.
-                    </span>
-                  </label>
                   <div className="sm:col-span-2">
                     <label className="label">Therapist preference</label>
                     <div className="flex flex-wrap gap-2">
@@ -501,7 +494,6 @@ export default function BookingWizard() {
                       ["Place", `${mode ? MODE_LABEL[mode] : ""} · ${area}`],
                       ["When", `${fmtDate(effectiveDate)} · ${fmtSlot(time)}${sameDay ? " (same-day)" : ""}`],
                       ["Customer", `${name} · +91 ${phone}`],
-                      ["WhatsApp updates", whatsappOptIn ? "Yes — reminders & offers" : "No"],
                       ["Address", address || "—"],
                       ["Preference", pref === "any" ? "No therapist preference" : `${pref === "female" ? "Female" : "Male"} therapist`],
                     ].map(([k, v]) => (
@@ -513,7 +505,6 @@ export default function BookingWizard() {
                     <div className="flex justify-between"><span className="text-on-surface-variant">Service price</span><span className="tabular-nums font-semibold text-on-surface">{inr(service.price)}</span></div>
                     {discount > 0 && <div className="mt-1 flex justify-between"><span className="text-on-surface-variant">Discount ({applied})</span><span className="tabular-nums font-semibold text-primary">− {inr(discount)}</span></div>}
                     <div className="mt-2 flex justify-between border-t border-outline-variant pt-2 font-headline-sm text-headline-sm"><span>Total</span><span className="tabular-nums">{inr(total)}</span></div>
-                    <p className="mt-3 border-t border-outline-variant pt-2 text-on-surface-variant">For multi-session packages, our team will contact you to schedule all sessions after booking.</p>
                   </div>
 
                   <label className="label mt-6">Have a coupon?</label>
@@ -524,24 +515,6 @@ export default function BookingWizard() {
                   {applied && <p className="mt-2 font-body-sm text-body-sm text-primary">✓ {applied} applied — you save {inr(discount)}</p>}
 
                   <div className="mt-6">{payPills}</div>
-
-                  <label className="mt-6 flex cursor-pointer items-start gap-2.5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
-                    <input
-                      type="checkbox"
-                      checked={acceptedTerms}
-                      onChange={(e) => setAcceptedTerms(e.target.checked)}
-                      className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-outline-variant text-primary-container focus:ring-2 focus:ring-primary-container"
-                    />
-                    <span className="font-body-sm text-body-sm text-on-surface-variant">
-                      I agree to the JK Home Fitcare{" "}
-                      <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Terms &amp; Conditions</Link>{" "}
-                      (including booking all follow-up sessions and extensions strictly through JK Home Fitcare) and{" "}
-                      <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Privacy Policy</Link>.
-                    </span>
-                  </label>
-                  {step === 4 && !acceptedTerms && (
-                    <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">Please accept the Terms &amp; Conditions and Privacy Policy to confirm your booking.</p>
-                  )}
                 </div>
               )}
             </div>
@@ -596,7 +569,7 @@ export default function BookingWizard() {
 
             <div className="space-y-3 border-y border-outline-variant py-4">
               <div className="flex items-center justify-between font-body-md text-body-md text-on-surface-variant">
-                <span>Service price</span>
+                <span>Session fee</span>
                 <span className="tabular-nums text-on-surface">{service ? inr(service.price) : "—"}</span>
               </div>
               {discount > 0 && (
@@ -610,10 +583,6 @@ export default function BookingWizard() {
                 <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{service ? inr(total) : "—"}</span>
               </div>
             </div>
-
-            <p className="rounded-lg bg-surface-container-low p-3 font-body-sm text-body-sm text-on-surface-variant">
-              Multi-session package? Our team schedules all sessions with you after booking.
-            </p>
 
             {payPills}
 
@@ -632,11 +601,12 @@ export default function BookingWizard() {
         amount={total}
         title={service?.name ?? ""}
         orderId={pendingOnline?.orderId}
-        keyId={(pendingOnline?.keyId ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '')) ?? undefined}
+        keyId={pendingOnline?.keyId}
         prefill={{ name: name.trim(), contact: phone.trim() }}
         onClose={() => {
           setRzp(false);
           if (pendingOnline) {
+            posthog.capture("booking_payment_cancelled", { service_id: serviceId, amount_inr: total });
             setPendingOnline(null);
             toast("Payment cancelled — your booking is saved; pay at the visit (cash / UPI).");
           }
@@ -648,18 +618,15 @@ export default function BookingWizard() {
           if (pending && paymentId !== "visit" && signature) {
             try {
               await verifyPayment({ orderId: pending.orderId, paymentId, signature });
+              posthog.capture("booking_payment_completed", { service_id: serviceId, amount_inr: total, booking_no: pending.booking.bookingNo });
               toast("Payment received — booking confirmed");
-              setDone(pending.booking);
-              setStep(5);
-              window.scrollTo({ top: 0, behavior: "smooth" });
             } catch (e) {
-              toast(e instanceof Error ? e.message : "Payment verification failed — we'll confirm by phone.");
+              toast(e instanceof Error ? e.message : "Payment recorded, but verification failed — we'll confirm by phone.");
             }
-          } else if (pending && paymentId === "visit") {
-            setDone(pending.booking);
-            setStep(5);
-            window.scrollTo({ top: 0, behavior: "smooth" });
           }
+          setDone(pending?.booking ?? null);
+          setStep(5);
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
     </div>
