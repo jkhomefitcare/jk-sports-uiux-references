@@ -87,7 +87,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   yoga: {
     category: "Yoga",
     emoji: "🧘",
-    image: img(4148940),
+    image: "/images/section-banners/yoga-fitness.jpg",
     description:
       "Structured yoga classes that combine movement, breathwork (pranayama) and posture work (asana). Build flexibility, stamina and core strength with a supervised plan.",
     includes: ["Initial assessment", "Guided yoga sessions", "Pranayama and asana practice", "Progress check-ins"],
@@ -97,7 +97,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   massage: {
     category: "Massage",
     emoji: "💆",
-    image: img(7233275),
+    image: "/images/section-banners/massage-therapy.jpg",
     description:
       "Targeted manual and oil-based bodywork to release muscular tension, improve circulation and support recovery. The therapist adjusts pressure to your comfort.",
     includes: ["Consultation and pressure check", "Therapist at your home or the JK Centre", "Premium oil or dry technique", "Aftercare advice"],
@@ -107,7 +107,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   endocrine: {
     category: "Therapy",
     emoji: "🩺",
-    image: img(20860596),
+    image: "/images/section-banners/endocrine-yoga.jpg",
     description:
       "One-on-one therapeutic yoga for hormonal balance, metabolic regulation and gland support. The plan is adjusted to your condition and progress.",
     includes: ["Condition assessment", "Personalised yoga plan", "Guided 60-min sessions", "Progress review"],
@@ -117,7 +117,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   weight: {
     category: "Therapy",
     emoji: "⚖️",
-    image: img(416754),
+    image: "/images/section-banners/weight-management.jpg",
     description:
       "An individual weight-management programme built around your metabolic and endocrine needs. It combines supervised movement, yoga and lifestyle guidance.",
     includes: ["Initial assessment", "Personalised movement plan", "Guided sessions", "Progress tracking"],
@@ -127,7 +127,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   kriya: {
     category: "Therapy",
     emoji: "💧",
-    image: img(4148940),
+    image: "/images/section-banners/yogic-kriya.jpg",
     description:
       "A traditional supervised yogic cleansing (Shatkarma) procedure. A trained therapist guides the technique safely and explains the aftercare.",
     includes: ["Safety screening", "Supervised cleansing procedure", "Step-by-step guidance", "Aftercare instructions"],
@@ -137,7 +137,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   hydro: {
     category: "Therapy",
     emoji: "♨️",
-    image: img(23330922),
+    image: "/images/section-banners/hydro-therapy.jpg",
     description:
       "Therapeutic water and steam therapy to support detoxification, ease joint stiffness and improve circulation. A therapist supervises your comfort and safety.",
     includes: ["Therapist supervision", "Water or steam setup", "Comfort and safety check", "Aftercare guidance"],
@@ -147,7 +147,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   rehab: {
     category: "Rehab",
     emoji: "🩺",
-    image: img(20860596),
+    image: "/images/section-banners/medical-rehab.jpg",
     description:
       "A long-term one-on-one rehabilitation programme for post-surgical recovery, neurological conditions and chronic joint or spinal problems. It includes 60 supervised sessions over 3 months.",
     includes: ["Initial assessment", "60 supervised sessions", "Individual rehab plan", "Progress reviews"],
@@ -157,7 +157,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   pregnancy: {
     category: "Pregnancy",
     emoji: "🤰",
-    image: img(20860610),
+    image: "/images/section-banners/pregnancy-care.jpg",
     description:
       "A trimester-specific prenatal or postnatal movement programme. It includes 60 supervised sessions over 3 months, adjusted to your stage and comfort.",
     includes: ["Initial assessment", "60 guided sessions", "Safe movement plan", "Progress check-ins"],
@@ -167,7 +167,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   mental: {
     category: "Mental Health",
     emoji: "🧠",
-    image: img(4148940),
+    image: "/images/section-banners/mental-stress.jpg",
     description:
       "A mind-body programme that combines relaxation, breathwork and therapeutic guidance. It includes 20 sessions over 30 days.",
     includes: ["Initial assessment", "20 guided sessions", "Breathwork and relaxation", "Progress reviews"],
@@ -177,7 +177,7 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   misc: {
     category: "Therapy",
     emoji: "✨",
-    image: img(7233275),
+    image: "/images/section-banners/misc-therapies.jpg",
     description:
       "A specialised therapy or custom-duration individual package. A trained therapist confirms your plan and session duration at assessment.",
     includes: ["Initial assessment", "Supervised session", "Personalised plan", "Aftercare guidance"],
@@ -190,7 +190,7 @@ function chartService(group: ChartGroupKey, input: ChartServiceInput): Service {
   return {
     ...CHART_GROUPS[group],
     ...input,
-    image: input.image ?? img(nextChartImage()),
+    image: input.image ?? CHART_GROUPS[group].image,
     modes: [...input.modes],
     group,
   };
@@ -263,7 +263,6 @@ const CHART_SERVICES: Service[] = [
     price: 2000,
     duration: 60,
     modes: INDIVIDUAL_MODES,
-    image: img(6628601),
   }),
   chartService("massage", {
     id: "marma-point-massage",
@@ -585,7 +584,6 @@ const CHART_SERVICES: Service[] = [
     duration: 120,
     modes: INDIVIDUAL_MODES,
     emoji: "💧",
-    image: img(4148940),
   }),
   chartService("misc", {
     id: "shirodhara",
@@ -866,7 +864,7 @@ export interface EventItem {
 export const EVENTS: EventItem[] = [
   {
     id: "e1", name: "Rourkela Fitness Challenge 2026", type: "Challenge", fee: 299, date: "2026-12-20", deadline: "2026-12-15",
-    venue: "Biju Patnaik Stadium, Rourkela", max: 100, base: 54, image: img(30994841),
+    venue: "Biju Patnaik Stadium, Rourkela", max: 100, base: 54, image: "/images/section-banners/yoga-fitness.jpg",
     description: "A one-day multi-station fitness challenge — strength, stamina and agility. Individual and team categories, medals for top three and certificates for every finisher.",
     categories: ["Men (18–35)", "Women (18–35)", "Masters (35+)", "Team of 3"],
     highlights: ["Digital certificate for all", "Free recovery massage booth", "Medals & trophies", "T-shirt included"],
@@ -874,21 +872,21 @@ export const EVENTS: EventItem[] = [
   },
   {
     id: "e2", name: "Rourkela 5K Wellness Run", type: "Fitness Run", fee: 199, date: "2027-01-10", deadline: "2027-01-05",
-    venue: "Hockey Stadium Loop, Rourkela", max: 300, base: 118, image: img(10313667),
+    venue: "Hockey Stadium Loop, Rourkela", max: 300, base: 118, image: "/images/section-banners/yoga-fitness.jpg",
     description: "A friendly 5K community run for all fitness levels with timed results, post-run stretch zone and a JK physiotherapist on-site.",
     categories: ["5K Run", "5K Walk", "Kids 1.5K"],
     highlights: ["Timing chip", "Hydration points", "Finisher medal", "On-site physio"],
   },
   {
     id: "e3", name: "Sports Injury Prevention Workshop", type: "Workshop", fee: 499, date: "2026-12-19", deadline: "2026-12-16",
-    venue: "JK Centre, Rourkela", max: 40, base: 29, image: img(13538710),
+    venue: "JK Centre, Rourkela", max: 40, base: 29, image: "/images/section-banners/medical-rehab.jpg",
     description: "A hands-on workshop for athletes, parents and coaches — warm-up science, taping basics, early injury signs and return-to-play guidance with our physiotherapists.",
     categories: ["Athlete", "Coach", "Parent"],
     highlights: ["Hands-on practice", "Take-home guide", "Certificate", "Q&A with physios"],
   },
   {
     id: "e4", name: "Back-Pain Rehab Workshop", type: "Workshop", fee: 349, date: "2026-12-13", deadline: "2026-12-10",
-    venue: "JK Centre, Rourkela", max: 30, base: 12, image: img(20860596),
+    venue: "JK Centre, Rourkela", max: 30, base: 12, image: "/images/section-banners/medical-rehab.jpg",
     description: "Desk-job back pain? Learn posture fixes, mobility drills and a daily 10-minute routine taught by our physio team.",
     categories: ["Beginner", "Office-goer"],
     highlights: ["Personal posture check", "10-minute daily routine", "Printed plan", "Free 15-min consult"],
@@ -905,14 +903,14 @@ export interface Post {
 }
 
 export const POSTS: Post[] = [
-  { id: "b1", title: "5 recovery habits every weekend athlete should follow", tag: "Recovery", date: "18 Nov 2026", excerpt: "From sleep to stretching and when to book a sports massage — a physio-approved checklist.", image: img(6628601, 800, 500) },
-  { id: "b2", title: "JK Home Fitcare opens steam & sauna at Rourkela centre", tag: "News", date: "10 Nov 2026", excerpt: "Private cabins now open from 9 AM. Book as a standalone session or add to a massage.", image: img(37816601, 800, 500) },
-  { id: "b3", title: "Back pain at your desk? Try this 10-minute routine", tag: "Physio tips", date: "02 Nov 2026", excerpt: "Three simple mobility drills our physiotherapists recommend to office-goers.", image: img(20860610, 800, 500) },
+  { id: "b1", title: "5 recovery habits every weekend athlete should follow", tag: "Recovery", date: "18 Nov 2026", excerpt: "From sleep to stretching and when to book a sports massage — a physio-approved checklist.", image: "/images/services/sports-massage.jpg" },
+  { id: "b2", title: "JK Home Fitcare opens steam & sauna at Rourkela centre", tag: "News", date: "10 Nov 2026", excerpt: "Private cabins now open from 9 AM. Book as a standalone session or add to a massage.", image: "/images/services/steam-sauna.jpg" },
+  { id: "b3", title: "Back pain at your desk? Try this 10-minute routine", tag: "Physio tips", date: "02 Nov 2026", excerpt: "Three simple mobility drills our physiotherapists recommend to office-goers.", image: "/images/services/physiotherapy.jpg" },
 ];
 
 export const GALLERY = [
-  img(7233275, 700, 700), img(10313667, 700, 500), img(20860610, 700, 560), img(4148940, 700, 480),
-  img(23330922, 700, 700), img(6628601, 700, 520), img(30994841, 700, 560), img(13538710, 700, 500),
+  "/images/services/home-massage.jpg", "/images/services/sports-massage.jpg", "/images/services/physiotherapy.jpg", "/images/services/rehab-program.jpg",
+  "/images/services/sports-training.jpg", "/images/services/strength-conditioning.jpg", "/images/services/steam-sauna.jpg", "/images/services/hospital-care.jpg",
 ];
 
 export const TESTIMONIALS = [

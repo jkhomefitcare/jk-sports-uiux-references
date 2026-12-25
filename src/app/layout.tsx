@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: `${SITE_URL}/carewell-home-physiotherapy-session.webp`,
+        url: `${SITE_URL}//images/hero/hero.jpg`,
         width: 1200,
         height: 630,
         alt: "JK Home Fitcare — verified physiotherapy and sports massage in Rourkela",
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     title: "Physiotherapy at Home in Rourkela | Massage, Physio, Sports Training",
     description:
       "Verified sports massage, physiotherapy, and personal training at home, hospital, or JK Centre in Rourkela, Odisha.",
-    images: [`${SITE_URL}/carewell-home-physiotherapy-session.webp`],
+    images: [`${SITE_URL}//images/hero/hero.jpg`],
   },
   icons: { icon: "/favicon.svg" },
   alternates: { canonical: `${SITE_URL}/` },
@@ -67,10 +67,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${poppins.variable}`}>
       <head>
-        <link rel="preconnect" href="https://images.pexels.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="preload" as="image" href="/carewell-home-physiotherapy-session.webp" type="image/webp" />
+        <link rel="preload" as="image" href="//images/hero/hero.jpg" type="image/webp" />
         <link rel="preload" as="font" href="https://fonts.gstatic.com/s/materialsymbolsoutlined/v269/kJEhBvYX7BgnkSrU3T8OhrdDw4oELdPIeeII9v6oFsI.woff2" crossOrigin="anonymous" />
         <MaterialSymbolsLink />
       </head>
@@ -90,7 +89,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     url: SITE_URL,
                     telephone: "+91 97764 14450",
                     email: "hello@jkhomefitcare.in",
-                    image: `${SITE_URL}/carewell-home-physiotherapy-session.webp`,
+                    image: `${SITE_URL}//images/hero/hero.jpg`,
                     address: {
                       "@type": "PostalAddress",
                       streetAddress: "Gopabandhu Palli, near Electry Office",

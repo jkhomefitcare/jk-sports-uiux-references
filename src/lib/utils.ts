@@ -6,8 +6,30 @@ export function inr(n: number) {
   return "₹" + Math.round(n).toLocaleString("en-IN");
 }
 
+const LOCAL_IMAGES = [
+  "/images/services/home-massage.jpg",
+  "/images/services/sports-massage.jpg",
+  "/images/services/physiotherapy.jpg",
+  "/images/services/rehab-program.jpg",
+  "/images/services/sports-training.jpg",
+  "/images/services/strength-conditioning.jpg",
+  "/images/services/steam-sauna.jpg",
+  "/images/services/hospital-care.jpg",
+  "/images/section-banners/yoga-fitness.jpg",
+  "/images/section-banners/massage-therapy.jpg",
+  "/images/section-banners/endocrine-yoga.jpg",
+  "/images/section-banners/hydro-therapy.jpg",
+  "/images/section-banners/medical-rehab.jpg",
+  "/images/section-banners/mental-stress.jpg",
+  "/images/section-banners/misc-therapies.jpg",
+  "/images/section-banners/pregnancy-care.jpg",
+  "/images/section-banners/weight-management.jpg",
+  "/images/section-banners/yogic-kriya.jpg",
+  "/images/hero/hero.jpg",
+];
+
 export function img(id: number, w = 1200, h = 800) {
-  return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=${h}&w=${w}`;
+  return LOCAL_IMAGES[id % LOCAL_IMAGES.length];
 }
 
 export function ymd(d: Date) {

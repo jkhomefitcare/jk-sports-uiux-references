@@ -11,35 +11,35 @@ const testimonials = [
       "Training at home with my coach changed everything. I finally stuck to a routine, my energy is up, and I feel stronger every single week.",
     name: "Priya Sharma",
     designation: "Strength training client · Bengaluru",
-    src: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=80",
+    src: "/images/services/strength-conditioning.jpg",
   },
   {
     quote:
       "The sessions fit around my work schedule and the plan actually adapts when I'm travelling. Booking, tracking progress, everything just works.",
     name: "Arjun Mehta",
     designation: "Fat-loss programme client · Mumbai",
-    src: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=80",
+    src: "/images/section-banners/weight-management.jpg",
   },
   {
     quote:
       "After my knee injury I needed someone who understood rehab, not just reps. The coach built me back up safely and patiently.",
     name: "Kavya Nair",
     designation: "Post-rehab mobility client · Kochi",
-    src: "https://images.unsplash.com/photo-1546483875-ad9014c88eba?auto=format&fit=crop&w=900&q=80",
+    src: "/images/section-banners/medical-rehab.jpg",
   },
   {
     quote:
       "I've tried gyms, apps, and freelancers. Having one verified coach show up and handle the form checks made all the difference.",
     name: "Rohan Kapoor",
     designation: "Home fitness client · Delhi",
-    src: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=80",
+    src: "/images/services/sports-training.jpg",
   },
   {
     quote:
       "The verified reviews matched reality. My trainer is punctual, the workouts are structured, and I'm seeing results I can measure.",
     name: "Ananya Rao",
     designation: "Yoga & strength client · Hyderabad",
-    src: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=900&q=80",
+    src: "/images/section-banners/yoga-fitness.jpg",
   },
 ];
 
@@ -158,7 +158,7 @@ export default function ArrowFillButtonDemo() {
               <Image
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                src="https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80"
+                src="/images/hero/hero.jpg"
                 alt="Members training together in a bright studio beside large windows"
                 className="absolute inset-0 h-full w-full object-cover"
               />
