@@ -177,10 +177,11 @@ export function hashOtp(otp: string): string {
   return createHash("sha256").update(otp).digest("hex");
 }
 
-/** Legacy plaintext values are accepted; new bookings store hash + plain (plain is what the customer sees). */
+/** Legacy plaintext values are accepted; new bookings store hash only (otp is null). */
 export function otpMatches(b: { otpHash: string | null; otp?: string | null }, otp: string): boolean {
+  // Back-compat: legacy bookings may store plaintext OTP; new bookings store hash only.
   if (b.otp && b.otp === otp) return true;
-  return b.otpHash === otp || b.otpHash === hashOtp(otp);
+  return b.otpHash === hashOtp(otp);
 }
 
 /* ------------------------- session-end hardening ------------------------- */

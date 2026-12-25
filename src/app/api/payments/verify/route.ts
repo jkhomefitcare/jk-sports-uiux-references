@@ -4,6 +4,8 @@ import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-s
 import { track } from "@/lib/posthog-server";
 import { z } from "zod";
 
+const PAY_VERIFY_FAIL_LIMIT = 5; // per IP per minute — failed signature attempts
+
 export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
@@ -28,6 +30,10 @@ export async function POST(request: Request) {
     return err("not_implemented", "Online payment verification is not configured.", 501);
   }
 
+  // Additional rate limit on failed signature attempts (separate bucket so
+  // legitimate retries after a typo aren't blocked by a brute-force attempt).
+  const failKey = `pay-verify-fail:${clientIp(request)}`;
+
   const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", "Invalid payment payload");
 
@@ -37,6 +43,11 @@ export async function POST(request: Request) {
   const b = Buffer.from(signature, "hex");
 
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    if (!rateLimit(failKey, PAY_VERIFY_FAIL_LIMIT)) {
+      track("payment_verify_brute_force", clientIp(request), { orderId });
+      return err("rate_limited", "Too many failed verification attempts — try again in a minute", 429);
+    }
+    track("payment_verify_failed", clientIp(request), { orderId });
     return err("unauthorized", "Payment signature verification failed", 400);
   }
 
