@@ -16,37 +16,33 @@ interface RevealProps {
  * (once). Uses IntersectionObserver under the hood (passive — no scroll
  * listeners) and animates only transform/opacity. Respects reduced motion.
  *
- * Falls back to animating on mount for elements already in the viewport,
- * since IntersectionObserver doesn't always fire immediately on all browsers
- * (notably Chrome and mobile) for above-fold content.
+ * Above-fold content (already in viewport on mount) animates immediately
+ * instead of waiting for IntersectionObserver, which doesn't always fire
+ * reliably on Chrome/mobile for elements already in view.
  */
 export default function Reveal({ children, className, delay = 0, y = 16 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
   const reduce = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
+  const [alreadyVisible, setAlreadyVisible] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    // If already in viewport on mount (e.g. above-the-fold hero content),
-    // animate immediately instead of waiting for IntersectionObserver,
-    // which may not fire on all browsers for elements already in view.
-    if (ref.current && !inView) {
+    if (ref.current) {
       const rect = ref.current.getBoundingClientRect();
-      const alreadyVisible = rect.top < window.innerHeight && rect.bottom > 0;
-      if (alreadyVisible) {
-        setMounted(true);
+      const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+      if (isVisible) {
+        setAlreadyVisible(true);
       }
     }
   }, []);
 
-  const shouldAnimate = inView || mounted;
+  const shouldAnimate = inView || alreadyVisible;
 
   return (
     <motion.div
       ref={ref}
       className={className}
-      initial={{ opacity: 0, y: reduce ? 0 : y }}
+      initial={!shouldAnimate ? { opacity: 0, y: reduce ? 0 : y } : false}
       animate={shouldAnimate ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
     >
