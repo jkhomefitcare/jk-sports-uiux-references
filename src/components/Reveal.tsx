@@ -16,9 +16,11 @@ interface RevealProps {
  * (once). Uses IntersectionObserver under the hood (passive — no scroll
  * listeners) and animates only transform/opacity. Respects reduced motion.
  *
- * Above-fold content (already in viewport on mount) animates immediately
- * instead of waiting for IntersectionObserver, which doesn't always fire
- * reliably on Chrome/mobile for elements already in view.
+ * The element starts hidden (opacity: 0) via inline style so it's never
+ * visible before animation. When it enters the viewport (or is already in
+ * the viewport on mount), it animates to opacity: 1. This works reliably on
+ * Chrome/mobile where IntersectionObserver may not fire immediately for
+ * above-fold content.
  */
 export default function Reveal({ children, className, delay = 0, y = 16 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -42,8 +44,14 @@ export default function Reveal({ children, className, delay = 0, y = 16 }: Revea
     <motion.div
       ref={ref}
       className={className}
-      initial={{ opacity: 0, y: reduce ? 0 : y }}
-      animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: reduce ? 0 : y }}
+      style={{
+        opacity: 0,
+        transform: `translateY(${reduce ? 0 : y}px)`,
+      }}
+      animate={{
+        opacity: shouldAnimate ? 1 : 0,
+        y: shouldAnimate ? 0 : reduce ? 0 : y,
+      }}
       transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
