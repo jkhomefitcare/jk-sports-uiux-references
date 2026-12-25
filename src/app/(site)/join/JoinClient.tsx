@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
+import { useUser } from "@clerk/nextjs";
 import posthog from "posthog-js";
 import { createBrowserClient } from "@supabase/ssr";
 import { toast } from "@/components/ui";
@@ -9,11 +10,8 @@ import { applyAsTrainer } from "@/lib/api";
 import { AREAS } from "@/lib/data";
 import { uploadToStorage } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import TrainerAgreementContent from "@/components/legal/TrainerAgreementContent";
+import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
 
 const ROLES = [
   { key: "physiotherapy", label: "Physiotherapist", services: ["physiotherapy", "rehab-program", "hospital-care"] },
@@ -25,7 +23,10 @@ const ROLES = [
 const SPECIALTIES = ["Sports rehab", "Back pain", "Post-op care", "Mobility", "Deep tissue", "Elder care", "Yoga / breathwork", "Nutrition"];
 
 export function JoinClient() {
-  const [session, setSession] = useState<{ user: { email?: string | null; user_metadata?: { full_name?: string; avatar_url?: string } } | null; loading: boolean }>({ user: null, loading: true });
+  const { user: clerkUser } = useUser();
+  const refCode = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("ref") ?? undefined : undefined;
+  const signedInEmail = clerkUser?.primaryEmailAddress?.emailAddress ?? null;
+  const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -42,22 +43,19 @@ export function JoinClient() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [acceptedAgreement, setAcceptedAgreement] = useState(false);
 
-  // Load Supabase session and pre-fill from user metadata
-  useEffect(() => {
-    let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const user = data.session?.user ?? null;
-      setSession({ user, loading: false });
-      if (user) {
-        setName(user.user_metadata?.full_name ?? "");
-        setEmail(user.email ?? "");
-        if (user.user_metadata?.avatar_url) setPhoto(user.user_metadata.avatar_url);
-      }
-    });
-    return () => { mounted = false; };
-  }, []);
+  // Pre-fill name/email from the Clerk user when signed in (once per account).
+  // Adjusting state during render is the React-recommended pattern here —
+  // the Clerk user is an external value that arrives asynchronously.
+  if (clerkUser && prefilledFor !== clerkUser.id) {
+    setPrefilledFor(clerkUser.id);
+    setName(clerkUser.fullName ?? "");
+    setEmail(clerkUser.primaryEmailAddress?.emailAddress ?? "");
+  }
+  // Profile photo: a user-chosen upload wins; otherwise fall back to the
+  // signed-in Clerk user's avatar (derived, no state needed).
+  const effectivePhoto = photo ?? (clerkUser?.hasImage ? clerkUser.imageUrl : null);
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -70,7 +68,7 @@ export function JoinClient() {
     setPhotoName(f.name);
   };
 
-  const valid = name.trim().length > 1 && /.+@.+\..+/.test(email) && /^\d{10}$/.test(phone.replace(/\D/g, "")) && bio.trim().length > 10;
+  const valid = name.trim().length > 1 && /.+@.+\..+/.test(email) && /^\d{10}$/.test(phone.replace(/\D/g, "")) && bio.trim().length > 10 && acceptedAgreement;
 
   const submit = async () => {
     if (!valid || busy) return;
@@ -80,12 +78,13 @@ export function JoinClient() {
       let photoUrl: string | undefined;
       if (photoFile) {
         photoUrl = await uploadToStorage(photoFile, "trainers");
-      } else if (photo && !photo.startsWith("blob:")) {
-        photoUrl = photo;
+        try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_photo_uploaded", { folder: "trainers" }); } catch { /* analytics optional */ }
+      } else if (effectivePhoto && !effectivePhoto.startsWith("blob:")) {
+        photoUrl = effectivePhoto;
       }
       await applyAsTrainer({
         name: name.trim(),
-        email: email.trim() || session.user?.email || "",
+        email: email.trim() || signedInEmail || "",
         phone: "+91 " + phone.replace(/\D/g, "").slice(-10),
         role: r.label,
         services: r.services,
@@ -96,18 +95,23 @@ export function JoinClient() {
         bio: bio.trim(),
         gender,
         photo: photoUrl ?? undefined,
+        refCode,
+        acceptedTrainerAgreement: true,
       });
-      posthog.capture("trainer_application_submitted", {
+      try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_application_submitted", {
         role: r.label,
         experience_years: Number(exp),
         specialty_count: specialties.length,
         area_count: areas.length,
         has_photo: Boolean(photoUrl),
-        linked_to_account: Boolean(session.user),
-      });
+        linked_to_account: Boolean(clerkUser),
+      }); } catch { /* analytics optional */ }
       setDone(true);
-    } catch {
-      toast("Could not submit your application — please try again.");
+    } catch (e) {
+      try { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.capture("trainer_application_failed", { message: e instanceof Error ? e.message : "unknown" }); } catch { /* analytics optional */ }
+      // Surface the server's own message (validation / rate limit / login
+      // required) instead of hiding every failure behind one generic toast.
+      toast(e instanceof Error && e.message ? e.message : "Could not submit your application — please try again.");
     } finally {
       setBusy(false);
     }
@@ -128,7 +132,7 @@ export function JoinClient() {
               Sign in when approved
             </Link>
           </div>
-          {!session.user && (
+          {!clerkUser && (
             <p className="mt-4 font-body-sm text-body-sm text-on-surface-variant">
               Tip: create a free account now to link this application to your login — after approval, that account becomes your trainer app.
             </p>
@@ -157,10 +161,10 @@ export function JoinClient() {
         {/* photo */}
         <div className="flex flex-col items-center gap-4 sm:flex-row">
           <div className="relative shrink-0">
-            {photo ? (
+            {effectivePhoto ? (
               // Local preview may be a blob: URL — next/image does not support it.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo} alt="Profile preview" className="h-24 w-24 rounded-full border-2 border-primary-fixed object-cover" />
+              <img src={effectivePhoto} alt="Profile preview" className="h-24 w-24 rounded-full border-2 border-primary-fixed object-cover" />
             ) : (
               <div className="flex h-24 w-24 items-center justify-center rounded-full bg-surface-container text-primary">
                 <span className="material-symbols-outlined text-[36px]">person</span>
@@ -193,10 +197,10 @@ export function JoinClient() {
             <input id="j-email" type="email" className={input} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="flex items-end">
-            {session.user ? (
+            {clerkUser ? (
               <div className="w-full rounded-lg border border-primary-container bg-primary-fixed/40 px-4 py-3">
                 <p className="font-label-sm text-label-sm text-primary">✓ Will be linked to your account</p>
-                <p className="mt-0.5 font-body-sm text-body-sm text-on-surface">{session.user.email}</p>
+                <p className="mt-0.5 font-body-sm text-body-sm text-on-surface">{signedInEmail}</p>
               </div>
             ) : (
               <div className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
@@ -281,11 +285,35 @@ export function JoinClient() {
           <textarea id="j-bio" rows={4} className={input} placeholder="Credentials, experience, and what customers can expect from you…" value={bio} onChange={(e) => setBio(e.target.value)} />
         </div>
 
+        {/* Partner agreement (mandatory digital acceptance) */}
+        <div>
+          <p className={label}>Trainer Partner Agreement · {TRAINER_AGREEMENT_VERSION}</p>
+          <div
+            aria-label="Trainer Partner, Confidentiality and Non-Circumvention Agreement"
+            className="max-h-72 overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-low p-5"
+          >
+            <TrainerAgreementContent />
+          </div>
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={acceptedAgreement}
+              onChange={(e) => setAcceptedAgreement(e.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-outline-variant text-primary-container focus:ring-2 focus:ring-primary-container"
+            />
+            <span className="font-body-sm text-body-sm text-on-surface-variant">
+              I have read and agree to the Trainer Partner, Confidentiality &amp; Non-Circumvention Agreement ({TRAINER_AGREEMENT_VERSION}),
+              including the non-circumvention covenant, in-app routing of extensions, and the 60/40 revenue share. I understand
+              my acceptance is recorded with a timestamp, IP address, and device details.
+            </span>
+          </label>
+        </div>
+
         <button className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98] disabled:opacity-45" disabled={!valid || busy} onClick={submit}>
           <span className="material-symbols-outlined text-[20px]">send</span>
           {busy ? "Submitting…" : "Submit application"}
         </button>
-        {!valid && <p className="text-center font-body-sm text-body-sm text-on-surface-variant">Complete all fields (phone 10 digits, a short bio) to submit.</p>}
+        {!valid && <p className="text-center font-body-sm text-body-sm text-on-surface-variant">Complete all fields, accept the Partner Agreement, and use a 10-digit phone to submit.</p>}
       </div>
     </div>
   );

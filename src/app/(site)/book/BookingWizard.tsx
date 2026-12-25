@@ -94,6 +94,12 @@ export default function BookingWizard() {
         coupon_code: applied || undefined,
         amount_inr: total,
       });
+      // Remember the booking number on this device so the dashboard and
+      // My Bookings find this session without re-typing the phone.
+      try {
+        const bookPhone = booking.customerPhone.replace(/\D/g, "").slice(-10);
+        if (bookPhone.length === 10) window.localStorage.setItem("jk-customer-phone", bookPhone);
+      } catch { /* storage unavailable */ }
       if (paid && razorpayOrderId && keyId) {
         // Real gateway: stash booking + order, open checkout.
         setPendingOnline({ booking, orderId: razorpayOrderId, keyId });

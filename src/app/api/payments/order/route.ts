@@ -1,5 +1,5 @@
 import { getBookingByNoOrId, storeRazorpayOrder } from "@/db/repo";
-import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, rateLimit, clientIp, unpackError } from "@/lib/api-server";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -8,11 +8,20 @@ const bodySchema = z.object({
   bookingNo: z.string().min(1),
 });
 
-/* POST /api/payments/order — create a REAL Razorpay order for a booking (public).
+const PAY_ORDER_LIMIT = 10; // per IP per minute
+
+/* POST /api/payments/order — create a REAL Razorpay order for a booking.
    Requires RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET on the server. */
 export async function POST(request: Request) {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  // Rate limit: prevent Razorpay API abuse and order spam.
+  if (!rateLimit(`pay-order:${clientIp(request)}`, PAY_ORDER_LIMIT)) {
+    return err("rate_limited", "Too many payment order requests — try again in a minute", 429);
+  }
+
+  // Strip BOM (\uFEFF) that can be injected by some env-var tools; it would
+  // otherwise corrupt the Basic auth header sent to Razorpay.
+  const keyId = process.env.RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '');
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.replace(/^\uFEFF/, '');
   if (!keyId || !keySecret) {
     return err("not_implemented", "Online payment gateway is not configured yet — pay at the visit (cash / UPI).", 501);
   }
@@ -24,7 +33,25 @@ export async function POST(request: Request) {
     const b = await getBookingByNoOrId(parsed.data.bookingNo);
     if (!b) return err("not_found", "Booking not found", 404);
 
-    const amountPaise = Math.max(1, b.pricePaise - (b.discountPaise ?? 0));
+    // Idempotency: if a Razorpay order already exists for this booking, return it
+    // instead of creating a duplicate order on Razorpay's side.
+    if (b.paymentRazorpayOrderId) {
+      return ok({
+        razorpayOrderId: b.paymentRazorpayOrderId,
+        keyId,
+        amountPaise: b.pricePaise - (b.discountPaise ?? 0),
+        currency: "INR",
+      }, 200);
+    }
+
+    const rawAmountPaise = b.pricePaise - (b.discountPaise ?? 0);
+    if (rawAmountPaise < 100) {
+      return err("validation_error", "Minimum order amount is ₹1.00 (100 paise)", 400);
+    }
+    if (rawAmountPaise > 2_00_00_000) { // ₹20 lakh cap
+      return err("validation_error", "Order amount too large", 400);
+    }
+    const amountPaise = Math.max(100, rawAmountPaise);
 
     const res = await fetch("https://api.razorpay.com/v1/orders", {
       method: "POST",
@@ -47,7 +74,7 @@ export async function POST(request: Request) {
 
     await storeRazorpayOrder(b.bookingNo, data.id);
 
-    return ok({ razorpayOrderId: data.id, keyId, amountPaise, currency: "INR" }, 201);
+    return ok({ razorpayOrderId: data.id, amountPaise, currency: "INR" }, 201);
   } catch (e) {
     return unpackError(e);
   }

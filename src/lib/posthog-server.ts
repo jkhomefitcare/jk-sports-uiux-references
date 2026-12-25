@@ -1,28 +1,26 @@
 import { PostHog } from "posthog-node";
 
-let posthogServer: PostHog | null = null;
+const apiKey = process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.POSTHOG_PROJECT_API_KEY;
+const host = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com";
 
-// Returns a shared server-side PostHog client, or null when PostHog is not configured.
-export function getPostHogServer(): PostHog | null {
-  const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
-  if (!token) {
-    if (process.env.NODE_ENV !== "production") {
-      console.warn(
-        "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is configured"
-      );
-    }
-    return null;
+export const posthog = apiKey ? new PostHog(apiKey, { host }) : null;
+
+/** Fire a server-side event. No-op when PostHog isn't configured. */
+export function track(event: string, distinctId: string, properties: Record<string, unknown> = {}) {
+  if (!posthog) return;
+  try {
+    posthog.capture({ distinctId, event, properties });
+  } catch {
+    // Analytics must never break business logic.
   }
+}
 
-  posthogServer ??= new PostHog(token, {
-    host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-    // Route handlers are short-lived, so send immediately
-    flushAt: 1,
-    flushInterval: 0,
-    requestTimeout: 2000,
-    fetchRetryCount: 0,
-    // Uncaught exceptions and unhandled promise rejections (Node.js runtime only)
-    enableExceptionAutocapture: process.env.NEXT_RUNTIME === "nodejs",
-  });
-  return posthogServer;
+/** Identify a known user (e.g. after login) on the server side. */
+export function identifyUser(distinctId: string, properties: Record<string, unknown> = {}) {
+  if (!posthog) return;
+  try {
+    posthog.identify({ distinctId, properties });
+  } catch {
+    // no-op
+  }
 }

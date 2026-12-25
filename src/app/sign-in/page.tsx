@@ -1,7 +1,10 @@
-import SignInForm from "./SignInForm";
+﻿import { ProSignInAnimation } from "@/components/ui/pro-sign-in-animation";
 
-export const metadata = { title: "Sign in — JK Sports & Wellness" };
+export const metadata = {
+  title: "Sign in — JK Home Fitcare",
+  robots: { index: false, follow: false },
+};
 
 export default function SignInPage() {
-  return <SignInForm />;
+  return <ProSignInAnimation />;
 }

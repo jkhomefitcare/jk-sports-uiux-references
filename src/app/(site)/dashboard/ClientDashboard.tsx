@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AuthGate } from "@/components/AuthGate";
+import VisitQr from "@/components/VisitQr";
+import { ExerciseVisual } from "@/components/ExerciseVisual";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
-import { dataMode, getBookingsByPhone, type Booking } from "@/lib/api";
+import { completeWorkoutItem, dataMode, getBookingsByPhone, getCustomerWorkouts, type Booking, type CustomerWorkout } from "@/lib/api";
 import { EVENTS, PRODUCTS, SERVICES, TRAINERS } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 /**
  * Demo fallback phone — used only in demo mode (NEXT_PUBLIC_DATA_MODE=demo)
- * when the signed-in user has no phone in their Supabase metadata, so the
+ * when the signed-in user has no phone on their Clerk profile, so the
  * prototype has data to render. In http mode the dashboard shows empty states
  * until the customer links a phone.
  */
@@ -49,7 +51,7 @@ const todayStr = () => {
 
 const svcName = (id: string) => SERVICES.find((s) => s.id === id)?.name ?? id;
 
-const UPCOMING_STATUSES = ["confirmed", "assigned", "arrived", "in_service"];
+const UPCOMING_STATUSES = ["new", "confirmed", "assigned", "arrived", "in_service"];
 const DONE_STATUSES = ["completed", "departed"];
 
 /** Eased count-up for numbers (compositor-free, rAF-based). */
@@ -73,10 +75,42 @@ function CountUp({ value, className }: { value: number; className?: string }) {
 
 export default function ClientDashboard({ user }: { user: { id: string; email: string | null; name: string; phone: string | null } }) {
   const [bookings, setBookings] = useState<Booking[] | null>(null);
+  const [workouts, setWorkouts] = useState<CustomerWorkout[]>([]);
+  const [checkinBusy, setCheckinBusy] = useState<string | null>(null);
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
   const reduce = useReducedMotion();
 
-  const phone = user.phone || (dataMode() === "demo" ? DEMO_DEFAULT_PHONE : null);
+  const [savedPhone, setSavedPhone] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    try { return window.localStorage.getItem("jk-customer-phone"); } catch { return null; }
+  });
+  const [phoneInput, setPhoneInput] = useState("");
+
+  // An explicitly linked booking number (saved on this device at checkout or
+  // via the prompt below) wins over the Clerk profile phone — customers often
+  // book with a different number than the one on their sign-in profile.
+  const phone = savedPhone || user.phone || (dataMode() === "demo" ? DEMO_DEFAULT_PHONE : null);
+
+  useEffect(() => {
+    let mounted = true;
+    getCustomerWorkouts()
+      .then((w) => { if (mounted) setWorkouts(w); })
+      .catch(() => { if (mounted) setWorkouts([]); });
+    return () => { mounted = false; };
+  }, []);
+
+  const checkIn = async (itemId: string) => {
+    setCheckinBusy(itemId);
+    try {
+      await completeWorkoutItem(itemId, "customer");
+      const fresh = await getCustomerWorkouts().catch(() => []);
+      setWorkouts(fresh);
+    } catch {
+      // keep current state; user can retry
+    } finally {
+      setCheckinBusy(null);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -177,7 +211,40 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
         )}
 
         <div className="space-y-8">
-          {/* 1. Welcome header */}
+          {/* Link booking phone (no phone on profile, or none of the bookings
+              found for the current number — booked with a different number) */}
+      {(!phone || bookings.length === 0) && dataMode() === "http" && (
+        <section className="rounded-xl border border-primary/30 bg-primary-fixed/40 p-5">
+          <h2 className="font-headline-sm text-headline-sm text-on-surface">Link your booking number</h2>
+          <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+            Not seeing your session? Enter the mobile number you booked with to see your sessions, arrival QR code and history on this device.
+          </p>
+          <form
+            className="mt-3 flex max-w-md gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const d = phoneInput.replace(/\D/g, "").slice(-10);
+              if (d.length !== 10) return;
+              try { window.localStorage.setItem("jk-customer-phone", d); } catch { /* ignore */ }
+              setSavedPhone(d);
+            }}
+          >
+            <input
+              inputMode="tel"
+              aria-label="Booking mobile number"
+              placeholder="98XXX XXXXX"
+              className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container"
+              value={phoneInput}
+              onChange={(e) => setPhoneInput(e.target.value)}
+            />
+            <button type="submit" className="shrink-0 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
+              Show my sessions
+            </button>
+          </form>
+        </section>
+      )}
+
+      {/* 1. Welcome header */}
           <section className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
@@ -266,26 +333,47 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                   </div>
                 </div>
 
-                {upcoming.otp && (
+                {(upcoming.visitToken || upcoming.otp || upcoming.endOtp) && (
                   <div className="lg:col-span-5">
                     <div className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-6">
                       <div className="flex items-center justify-between">
                         <span className="font-label-sm text-label-sm text-on-surface-variant">Arrival Verification</span>
                         <span className="material-symbols-outlined text-primary">shield_person</span>
                       </div>
-                      <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-4">
-                        <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
-                        <motion.span
-                          className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums"
-                          initial={{ opacity: 0, scale: reduce ? 1 : 0.85 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.25, duration: 0.55, delay: 0.15 }}
-                        >
-                          {upcoming.otp}
-                        </motion.span>
-                      </div>
+                      {upcoming.visitToken && (
+                        <div className="text-center">
+                          <div className="mx-auto w-fit rounded-xl border border-outline-variant bg-white p-3">
+                            <VisitQr value={upcoming.visitToken} size={150} />
+                          </div>
+                          <p className="mt-2 font-label-lg text-label-lg text-on-surface">Show this QR to your trainer</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">Trainer scans it at arrival — the session starts automatically.</p>
+                        </div>
+                      )}
+                      {upcoming.status === "in_service" && upcoming.endOtp && (
+                        <div className="flex items-center justify-between rounded-lg border border-primary-container/50 bg-primary-fixed/30 px-5 py-4">
+                          <span className="font-label-lg text-label-lg text-on-surface-variant">Session End OTP:</span>
+                          <motion.span className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums">
+                            {upcoming.endOtp.split("").join(" ")}
+                          </motion.span>
+                        </div>
+                      )}
+                      {upcoming.otp && upcoming.status !== "in_service" && (
+                        <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-4">
+                          <span className="font-label-lg text-label-lg text-on-surface-variant">Arrival OTP:</span>
+                          <motion.span
+                            className="font-price-tabular text-price-tabular tracking-widest text-primary tabular-nums"
+                            initial={{ opacity: 0, scale: reduce ? 1 : 0.85 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.25, duration: 0.55, delay: 0.15 }}
+                          >
+                            {upcoming.otp}
+                          </motion.span>
+                        </div>
+                      )}
                       <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        Share this code with your therapist at your door to begin the session.
+                        {upcoming.status === "in_service"
+                          ? "Your session is live — share this end code only when the session is truly finished. Open the booking to report a problem if the trainer leaves early."
+                          : "Share this code with your therapist at your door to begin the session."}
                       </p>
                     </div>
                   </div>
@@ -337,7 +425,100 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
             </div>
           </section>
 
-          {/* 4. Two-column main content */}
+          {/* 3b. Workout routine (dual check-in) */}
+      {(() => {
+        const todayWorkout = workouts.find((w) => w.scheduledDate === todayStr() && w.items.some((i) => !i.customerDoneAt)) ?? workouts.find((w) => w.items.some((i) => !i.customerDoneAt));
+        if (!todayWorkout) return null;
+        return (
+          <section aria-label="Today's Routine" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="font-label-sm text-label-sm font-semibold uppercase tracking-[0.14em] text-primary">Your routine</p>
+                <h2 className="mt-1 font-headline-md text-headline-md text-on-surface">{todayWorkout.title}</h2>
+                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                  {todayWorkout.service} · {todayWorkout.scheduledDate ? fmtDate(todayWorkout.scheduledDate) : todayWorkout.date} · Form score {todayWorkout.score.formScore}/100
+                </p>
+              </div>
+              <a href={`/api/customer/reports/booking/${encodeURIComponent(todayWorkout.bookingId)}/pdf`} className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-low">
+                <span className="material-symbols-outlined text-[16px]">download</span>Session PDF
+              </a>
+            </div>
+            <div className="space-y-2.5">
+              {todayWorkout.items.map((i, idx) => (
+                <div key={i.id} className={cn("flex items-center gap-3 rounded-xl border p-4", i.customerDoneAt ? "border-primary/30 bg-primary-fixed/40" : "border-outline-variant bg-surface-container-lowest")}>
+                  <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-label-sm text-label-sm", i.customerDoneAt ? "bg-primary-container text-on-primary" : "bg-surface-container text-on-surface-variant")}>
+                    {i.customerDoneAt ? "✓" : idx + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <ExerciseVisual
+                      mediaUrl={i.mediaUrl}
+                      category={i.category}
+                      name={i.name}
+                      subcategory={i.subcategory}
+                      cues={i.cues}
+                      expandable
+                      imgClassName="h-28"
+                      className="mb-2 max-w-[240px]"
+                    />
+                    <p className="font-label-lg text-label-lg text-on-surface">{i.name}</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">
+                      {[i.sets ? `${i.sets} sets` : null, i.reps ? `${i.reps} reps` : null, i.durationSec ? `${i.durationSec}s` : null].filter(Boolean).join(" · ") || i.category}
+                      {i.cues ? ` · ${i.cues}` : ""}
+                    </p>
+                    <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
+                      You: {i.customerDoneAt ? "done ✓" : "pending"} · Trainer: {i.trainerDoneAt ? "done ✓" : "pending"} · {i.status === "dual_verified" ? "Dual-verified" : ""}
+                    </p>
+                  </div>
+                  {!i.customerDoneAt && (
+                    <button
+                      disabled={checkinBusy === i.id}
+                      onClick={() => void checkIn(i.id)}
+                      className="shrink-0 rounded-lg bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary disabled:opacity-50"
+                    >
+                      {checkinBusy === i.id ? "Saving…" : "Check in"}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* 3c. Workout history + progress reports */}
+      {workouts.length > 0 && (
+        <section aria-label="Workout History" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-headline-md text-headline-md text-on-surface">Workout history</h2>
+            <div className="flex gap-2">
+              <a href="/api/customer/reports/summary?days=7" className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-low">
+                <span className="material-symbols-outlined text-[16px]">download</span>Weekly PDF
+              </a>
+              <a href="/api/customer/reports/summary?days=30" className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-low">
+                <span className="material-symbols-outlined text-[16px]">download</span>Monthly PDF
+              </a>
+            </div>
+          </div>
+          <div className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface-container-lowest">
+            {workouts.slice(0, 8).map((w) => (
+              <div key={w.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-label-lg text-label-lg text-on-surface">{w.service} <span className="font-normal text-on-surface-variant">· {w.title}</span></p>
+                  <p className="font-body-sm text-body-sm tabular-nums text-on-surface-variant">
+                    {fmtDate(w.scheduledDate ?? w.date)} · {w.score.dualDone}/{w.score.total} dual-verified · {w.errors.length} form error{w.errors.length === 1 ? "" : "s"}
+                  </p>
+                </div>
+                <span className="rounded-full bg-primary-fixed px-2.5 py-1 font-label-sm text-label-sm tabular-nums text-on-primary-fixed-variant">Form {w.score.formScore}/100</span>
+                <a href={`/api/customer/reports/booking/${encodeURIComponent(w.bookingId)}/pdf`} className="inline-flex items-center gap-1 font-label-sm text-label-sm text-primary hover:underline">
+                  <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>PDF
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 4. Two-column main content */}
           <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
             {/* Left: recent sessions & recovery notes */}
             <div className="space-y-5 lg:col-span-8">

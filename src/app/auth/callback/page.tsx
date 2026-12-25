@@ -1,67 +1,33 @@
-"use client";
+﻿"use client";
 
-import { useEffect } from "react";
-import { createBrowserClient } from "@supabase/ssr";
-import { resolveRole } from "@/lib/roles";
 import { useRouter } from "next/navigation";
-import { toast } from "@/components/ui";
-
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import { HandleSSOCallback } from "@clerk/nextjs";
 
 /**
- * Auth callback page — handles Supabase OAuth redirects (Google) and email
- * confirmation links. The browser client uses the PKCE flow: it detects the
- * `code` in the URL, exchanges it for a session and fires `SIGNED_IN`, so we
- * just wait for that (or an existing session) and redirect by role.
+ * OAuth (Google) callback — Clerk returns the user here after Google.
+ * <HandleSSOCallback /> finishes the sign-in/sign-up (including any
+ * Protect challenge) and calls one of the navigate handlers below.
  */
 export default function AuthCallback() {
   const router = useRouter();
 
-  useEffect(() => {
-    let done = false;
-    const go = (role?: string) => {
-      if (done) return;
-      done = true;
-      const dest = role === "owner" ? "/admin" : role === "trainer" ? "/trainer" : "/dashboard";
-      router.replace(dest);
-    };
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) {
-        go(resolveRole({ email: session.user.email, role: session.user.user_metadata?.role }));
-      }
-    });
-
-    // Session may already exist (or be set right after code exchange).
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) {
-        go(resolveRole({ email: data.session.user.email, role: data.session.user.user_metadata?.role }));
-      }
-    });
-
-    // Welcome toast for email-confirmation signups.
-    try {
-      if (new URLSearchParams(window.location.search).get("type") === "signup") {
-        toast("Email confirmed! Welcome to JK Sports & Wellness.");
-      }
-    } catch {
-      /* ignore */
-    }
-
-    // Fallback: if nothing happened (e.g. direct visit to this page), go home.
-    const t = setTimeout(() => go(), 8000);
-    return () => {
-      subscription.unsubscribe();
-      clearTimeout(t);
-    };
-  }, [router]);
-
   return (
-    <div className="flex min-h-screen items-center justify-center font-body-md text-body-md text-on-surface-variant">
-      <span className="material-symbols-outlined mr-2 animate-pulse">hourglass_empty</span> Finishing sign-in…
-    </div>
+    <HandleSSOCallback
+      navigateToApp={({ session, decorateUrl }) => {
+        // Pending session task (e.g. forced MFA setup): do not navigate
+        // into the app — Clerk handles the task flow itself.
+        if (session?.currentTask) return;
+        const url = decorateUrl("/auth/land");
+        if (url.startsWith("http")) {
+          window.location.href = url;
+        } else {
+          router.push(url);
+        }
+      }}
+      // Needs another step (e.g. MFA / device trust) — our sign-in form handles it.
+      navigateToSignIn={() => router.push("/sign-in")}
+      // Needs more info to finish sign-up (rare with Google) — restart at sign-up.
+      navigateToSignUp={() => router.push("/sign-up")}
+    />
   );
 }

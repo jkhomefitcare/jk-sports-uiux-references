@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Modal } from "./ui";
 import { inr } from "@/lib/utils";
 
@@ -34,26 +34,35 @@ export default function RazorpayModal({
   open, amount, title, orderId, keyId, prefill, onClose, onSuccess,
 }: RazorpayModalProps) {
   const scriptRef = useRef<HTMLScriptElement | null>(null);
+  const [razorpayReady, setRazorpayReady] = useState(false);
 
+  // Load checkout.js on demand when the modal opens with an order.
   useEffect(() => {
     if (!open) return;
-    if (orderId && !window.Razorpay && !scriptRef.current) {
-      const s = document.createElement("script");
-      s.src = "https://checkout.razorpay.com/v1/checkout.js";
-      s.async = true;
-      document.body.appendChild(s);
-      scriptRef.current = s;
-    }
+    if (window.Razorpay || scriptRef.current) return;
+    if (!orderId) return;
+
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.async = true;
+    s.onload = () => setRazorpayReady(true);
+    s.onerror = () => {
+      console.error("Razorpay checkout.js failed to load");
+      setRazorpayReady(false);
+    };
+    document.body.appendChild(s);
+    scriptRef.current = s;
   }, [open, orderId]);
 
+  // Instantiate and open the Razorpay gateway once the script is ready.
   useEffect(() => {
-    if (!open || !orderId || !keyId || !window.Razorpay) return;
+    if (!open || !orderId || !keyId || !window.Razorpay || !razorpayReady) return;
 
     const rzp = new window.Razorpay({
       key: keyId,
-      amount,
+      // amount is taken from the server-created order_id; do not trust client-side amount.
       currency: "INR",
-      name: "JK Sports & Wellness",
+      name: "JK Home Fitcare",
       description: title,
       order_id: orderId,
       prefill: prefill ?? { name: "", contact: "" },
@@ -79,7 +88,7 @@ export default function RazorpayModal({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, orderId, keyId, amount]);
+  }, [open, orderId, keyId, amount, razorpayReady, onSuccess, onClose, prefill, title]);
 
   if (!open) return null;
 
@@ -91,7 +100,7 @@ export default function RazorpayModal({
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-widest text-sky-200">Online payment</p>
-              <p className="mt-1 font-semibold">JK Sports &amp; Wellness</p>
+              <p className="mt-1 font-semibold">JK Home Fitcare</p>
               <p className="text-xs text-sky-200">{title}</p>
             </div>
             <p className="text-2xl font-bold">{inr(amount)}</p>

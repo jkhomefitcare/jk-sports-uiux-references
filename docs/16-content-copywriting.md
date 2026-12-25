@@ -1,10 +1,10 @@
-# 16 — Content / Copywriting (authoritative copy)
+﻿# 16 — Content / Copywriting (authoritative copy)
 
 > Use this text verbatim on the site. Do not let agents invent marketing copy. PLACEHOLDER = supply real values before launch.
 
 ## 1. Brand & contact
 
-- Business name: **JK Sports & Wellness**
+- Business name: **JK Home Fitcare**
 - Tagline: **Wellness that comes to you.**
 - City: Rourkela, Odisha, India
 - Phone: +91 98765 43200 (PLACEHOLDER)

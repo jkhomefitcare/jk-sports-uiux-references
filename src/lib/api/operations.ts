@@ -20,7 +20,7 @@
 
 import { dataMode } from "./mode";
 
-import { httpGet, httpPost, httpPatch, httpDelete } from "./http";
+import { httpGet, httpPost, httpPatch, httpPut, httpDelete } from "./http";
 
 import type {
 
@@ -154,6 +154,31 @@ function bookingToDto(b: import("@/lib/store").Booking): Booking {
 
     otp: b.otp, // demo-only
 
+    endOtp: b.status === "in_service" ? b.endOtp : undefined,
+    endedBy: b.endedBy,
+    payoutHold: b.payoutHold ?? false,
+    disputeFlag: b.disputeFlag ?? false,
+
+    customerConfirmedAt: b.customerConfirmedAt ? new Date(b.customerConfirmedAt).toISOString() : undefined,
+
+    cancelReason: b.cancelReason ?? undefined,
+
+    cancelledBy: b.cancelledBy ?? undefined,
+
+    followUpAt: b.followUpAt ? new Date(b.followUpAt).toISOString() : undefined,
+
+    followUpDone: b.followUpDone ?? false,
+
+    noShow: b.noShow ?? false,
+
+    refundFlag: b.refundFlag ?? false,
+
+    termsVersion: b.termsVersion ?? undefined,
+
+    termsAcceptedAt: b.termsAcceptedAt ? new Date(b.termsAcceptedAt).toISOString() : undefined,
+
+    privacyConsentAt: b.privacyConsentAt ? new Date(b.privacyConsentAt).toISOString() : undefined,
+
   };
 
 }
@@ -198,6 +223,13 @@ export interface CreateBookingInput {
 
   payOnline: boolean;
 
+  whatsappOptIn?: boolean;
+
+  /** Mandatory Terms & Privacy consent (must be true to book). */
+  acceptedTerms: true;
+
+  termsVersion?: string;
+
 }
 
 
@@ -208,11 +240,11 @@ export async function createBooking(input: CreateBookingInput): Promise<{ bookin
 
     const b = demoCreateBooking(input as unknown as NewBooking);
 
-    return { booking: bookingToDto(b), razorpayOrderId: undefined };
+    return { booking: bookingToDto(b), razorpayOrderId: `demo_order_${b.id}`, keyId: "rzp_test_demo" };
 
   }
 
-  return httpPost<{ booking: Booking; razorpayOrderId?: string }>("/api/bookings", input);
+  return httpPost<{ booking: Booking; razorpayOrderId?: string; keyId?: string }>("/api/bookings", input);
 
 }
 
@@ -280,7 +312,7 @@ export async function completeService(
 
   bookingId: string,
 
-  input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi" },
+  input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi"; photos?: string[]; geo?: { lat: number; lng: number } | null },
 
 ): Promise<void> {
 
@@ -309,6 +341,129 @@ export async function markDeparted(bookingId: string): Promise<void> {
 }
 
 
+
+export async function confirmCustomerReceipt(bookingId: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { confirmCustomerReceipt: demoConfirmCustomerReceipt } = await import("@/lib/store");
+    return demoConfirmCustomerReceipt(bookingId);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/confirm-receipt");
+}
+
+/** Customer raises a concern (trainer left early, etc.) — holds payout, never ends the session. */
+export async function reportSessionDispute(bookingId: string, reason: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { reportSessionDispute: demoDispute } = await import("@/lib/store");
+    return demoDispute(bookingId, reason);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/dispute", { reason });
+}
+
+/** Owner force-ends a stuck/live session (always payout-held for review). */
+export async function forceEndSession(bookingId: string, reason: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { forceEndSession: demoForceEnd } = await import("@/lib/store");
+    return demoForceEnd(bookingId, reason);
+  }
+  return httpPost("/api/admin/bookings/" + encodeURIComponent(bookingId) + "/force-end", { reason });
+}
+
+/** Owner holds/releases payout on a departed session after review. */
+export async function setSessionPayoutHold(bookingId: string, hold: boolean, reason?: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { setSessionPayoutHold: demoSetHold } = await import("@/lib/store");
+    return demoSetHold(bookingId, hold, reason);
+  }
+  return httpPost("/api/admin/bookings/" + encodeURIComponent(bookingId) + "/payout-hold", { hold, reason });
+}
+
+export async function cancelEmergency(bookingId: string, reason: string, cancelledBy: "trainer" | "customer"): Promise<void> {
+  if (dataMode() === "demo") {
+    const { cancelEmergency: demoCancelEmergency } = await import("@/lib/store");
+    return demoCancelEmergency(bookingId, reason, cancelledBy);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/cancel-emergency", { reason });
+}
+
+/** Log a customer-requested in-app session extension (+15/+30 min, pro-rata). */
+export async function extendBookingSession(bookingId: string, extraMinutes: 15 | 30): Promise<{ durationMin: number; pricePaise: number; extensionPaise: number }> {
+  if (dataMode() === "demo") {
+    const { extendBookingSession: demoExtend } = await import("@/lib/store");
+    const r = demoExtend(bookingId, extraMinutes);
+    if (!r.ok) throw new Error("bad_status_transition");
+    return { durationMin: r.durationMin ?? 0, pricePaise: Math.round((r.price ?? 0) * 100), extensionPaise: Math.round((r.extensionRupees ?? 0) * 100) };
+  }
+  return httpPost<{ durationMin: number; pricePaise: number; extensionPaise: number }>("/api/bookings/" + encodeURIComponent(bookingId) + "/extend", { extraMinutes });
+}
+
+/** Digitally accept the current Trainer Partner Agreement (trainer-app gate). */
+export async function acceptTrainerAgreement(): Promise<void> {
+  if (dataMode() === "demo") {
+    const { acceptTrainerAgreement: demoAccept, getSnapshotState } = await import("@/lib/store");
+    const { TRAINER_AGREEMENT_VERSION } = await import("@/lib/legal");
+    const st = getSnapshotState();
+    demoAccept(st.activeTrainerId, { agreementVersion: TRAINER_AGREEMENT_VERSION, agreementAcceptedAt: Date.now() });
+    return;
+  }
+  await httpPost("/api/trainer/accept-agreement", { accepted: true });
+}
+
+/* ---------- Follow-up, no-show, quality ---------- */
+
+export async function scheduleFollowUp(bookingId: string, followUpAt: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { scheduleFollowUp: demoScheduleFollowUp } = await import("@/lib/store");
+    return demoScheduleFollowUp(bookingId, followUpAt);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/follow-up", { followUpAt });
+}
+
+export async function markFollowUpDone(bookingId: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { markFollowUpDone: demoMarkFollowUpDone } = await import("@/lib/store");
+    return demoMarkFollowUpDone(bookingId);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/follow-up/done");
+}
+
+export async function markNoShow(bookingId: string, reason: string): Promise<void> {
+  if (dataMode() === "demo") {
+    const { markNoShow: demoMarkNoShow } = await import("@/lib/store");
+    return demoMarkNoShow(bookingId, reason);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/no-show", { reason });
+}
+
+export async function markRefundFlag(bookingId: string, flag: boolean): Promise<void> {
+  if (dataMode() === "demo") {
+    const { markRefundFlag: demoMarkRefundFlag } = await import("@/lib/store");
+    return demoMarkRefundFlag(bookingId, flag);
+  }
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/refund-flag", { flag });
+}
+
+export interface FollowUpRow {
+  id: string;
+  bookingNo: string;
+  customerName: string;
+  customerPhone: string;
+  trainerId: string | null;
+  followUpAt: string | null;
+  status: string | null;
+  rating: number | null;
+}
+
+export async function getFollowUps(): Promise<FollowUpRow[]> {
+  if (dataMode() === "demo") return [];
+  // Route wraps the list: GET /api/admin/follow-ups -> { followUps: [...] }
+  const res = await httpGet<FollowUpRow[] | { followUps: FollowUpRow[] }>("/api/admin/follow-ups");
+  return Array.isArray(res) ? res : (res?.followUps ?? []);
+}
+
+export async function computeSessionQuality(bookingId: string): Promise<{ ok: boolean; score: number; flags: string[]; totalItems: number; dualDone: number; formDeduction: number; rating: number | null } | null> {
+  if (dataMode() === "demo") return null;
+  return httpGet<{ ok: boolean; score: number; flags: string[]; totalItems: number; dualDone: number; formDeduction: number; rating: number | null }>(`/api/bookings/${encodeURIComponent(bookingId)}/quality`);
+}
 
 export async function getBookingsByPhone(phone: string): Promise<Booking[]> {
 
@@ -372,9 +527,9 @@ export async function placeOrder(
 
 export async function registerEvent(
 
-  input: { eventId: string; name: string; phone: string; category: string; payOnline?: boolean },
+  input: { eventId: string; name: string; phone: string; category: string; payOnline?: boolean; razorpayOrderId?: string },
 
-): Promise<{ registration: EventRegistration; razorpayOrderId?: string }> {
+): Promise<{ registration: EventRegistration; razorpayOrderId?: string; keyId?: string; amountPaise?: number }> {
 
   if (dataMode() === "demo") {
 
@@ -392,7 +547,7 @@ export async function registerEvent(
 
   }
 
-  return httpPost<{ registration: EventRegistration; razorpayOrderId?: string }>("/api/events/register", input);
+  return httpPost<{ registration: EventRegistration; razorpayOrderId?: string; keyId?: string; amountPaise?: number }>("/api/events/register", input);
 
 }
 
@@ -502,6 +657,153 @@ export async function getTrainers(): Promise<Trainer[]> {
 
 }
 
+/** Public listed trainers for the Care Team page (no auth). */
+export async function getPublicTrainers(): Promise<Trainer[]> {
+  if (dataMode() === "demo") {
+    return TRAINERS.map((t) => ({
+      ...(t as unknown as Trainer),
+      code: t.id,
+      serviceSlugs: t.services,
+      experienceYears: t.exp,
+      reviewCount: t.reviews,
+      areas: [t.area],
+      listed: true,
+    })) as Trainer[];
+  }
+  return httpGet<Trainer[]>("/api/trainers");
+}
+
+/** Scoped trainer-app state (own bookings/profile only). */
+export async function getTrainerState(): Promise<AdminState> {
+  if (dataMode() === "demo") {
+    const { getSnapshotState } = await import("@/lib/store");
+    return getSnapshotState();
+  }
+  return cachedState("trainer", () => httpGet<AdminState>("/api/trainer/state"));
+}
+
+/** Trainer self-claims an open job (http) or takes it via demo assign. */
+export async function claimJob(bookingId: string, trainerId?: string): Promise<void> {
+  if (dataMode() === "demo") {
+    if (!trainerId) return;
+    const { assignTrainer: demoAssign } = await import("@/lib/store");
+    demoAssign(bookingId, trainerId);
+    return;
+  }
+  await httpPost("/api/trainer/claim", { bookingId });
+}
+
+/** Owner marks a trainer's completed unpaid jobs as paid out. */
+export async function markTrainerPaid(id: string): Promise<{ count: number; totalRupees: number }> {
+  if (dataMode() === "demo") return { count: 0, totalRupees: 0 };
+  return httpPost<{ count: number; totalRupees: number }>("/api/admin/trainers/" + encodeURIComponent(id) + "/payout", {});
+}
+
+/* ------------------------------ workouts ------------------------------ */
+
+export interface ExerciseRow {
+  id: string;
+  slug?: string | null;
+  name: string;
+  category: string;
+  subcategory?: string | null;
+  targetAreas: string[];
+  description?: string | null;
+  cues?: string | null;
+  commonErrors: string[];
+  difficulty: string;
+  mediaUrl?: string | null;
+  active: boolean;
+}
+
+const DEMO_EXERCISES: ExerciseRow[] = [
+  { id: "demo-1", name: "March in Place", category: "Warmup", subcategory: "General", targetAreas: ["Legs"], cues: "Stand tall, swing arms", commonErrors: ["Slouching"], difficulty: "beginner", active: true, mediaUrl: "/exercises/march-in-place.svg" },
+  { id: "demo-2", name: "Suryanamaskar Sequence", category: "Warmup", subcategory: "Suryanamaskar", targetAreas: ["Full body"], cues: "Move step by step with breath", commonErrors: ["Rushing steps"], difficulty: "intermediate", active: true },
+  { id: "demo-3", name: "Wall Push-up", category: "Pushup", subcategory: "Wall", targetAreas: ["Chest", "Shoulders"], cues: "Straight line head to heels", commonErrors: ["Elbows flaring"], difficulty: "beginner", active: true },
+  { id: "demo-4", name: "Standard Push-up", category: "Pushup", subcategory: "Standard", targetAreas: ["Chest", "Core"], cues: "Straight plank line", commonErrors: ["Sagging hips", "Half reps"], difficulty: "intermediate", active: true },
+  { id: "demo-5", name: "Bodyweight Squat", category: "Strength", subcategory: "Squat", targetAreas: ["Legs", "Glutes"], cues: "Knees track over toes", commonErrors: ["Knees caving inward"], difficulty: "beginner", active: true, mediaUrl: "/exercises/bodyweight-squat.svg" },
+  { id: "demo-6", name: "Glute Bridge", category: "Strength", subcategory: "Hip", targetAreas: ["Glutes"], cues: "Squeeze at top", commonErrors: ["Lower-back arch"], difficulty: "beginner", active: true, mediaUrl: "/exercises/glute-bridge.svg" },
+  { id: "demo-7", name: "Wall Push-up", category: "Pushup", subcategory: "Wall", targetAreas: ["Chest", "Arms"], cues: "Body straight, hands on wall", commonErrors: ["Bending at hips"], difficulty: "beginner", active: true, mediaUrl: "/exercises/wall-pushup.svg" },
+  { id: "demo-8", name: "Forearm Plank", category: "Strength", subcategory: "Core", targetAreas: ["Core"], cues: "Elbows under shoulders, squeeze glutes", commonErrors: ["Hips sagging"], difficulty: "intermediate", active: true, mediaUrl: "/exercises/forearm-plank.svg" },
+  { id: "demo-9", name: "Single-Leg Stand", category: "Balance", subcategory: "Static", targetAreas: ["Ankles", "Core"], cues: "Soft knee, eyes forward", commonErrors: ["Looking down"], difficulty: "beginner", active: true, mediaUrl: "/exercises/single-leg-stand.svg" },
+  { id: "demo-10", name: "Seated Hamstring Stretch", category: "Mobility", subcategory: "Hamstring", targetAreas: ["Hamstrings"], cues: "Hinge at hips, flat back", commonErrors: ["Rounding back"], difficulty: "beginner", active: true, mediaUrl: "/exercises/seated-hamstring-stretch.svg" },
+];
+
+export async function listExercises(opts: { category?: string } = {}): Promise<ExerciseRow[]> {
+  if (dataMode() === "demo") {
+    return opts.category ? DEMO_EXERCISES.filter((e) => e.category === opts.category) : DEMO_EXERCISES;
+  }
+  const qs = opts.category ? `?category=${encodeURIComponent(opts.category)}` : "";
+  return httpGet<ExerciseRow[]>(`/api/admin/exercises${qs}`);
+}
+
+export async function createExercise(input: {
+  name: string; category: string; subcategory?: string; targetAreas?: string[];
+  description?: string; cues?: string; commonErrors?: string[]; difficulty?: string; mediaUrl?: string;
+}): Promise<ExerciseRow> {
+  if (dataMode() === "demo") {
+    return { id: `demo-${Date.now()}`, name: input.name, category: input.category, targetAreas: input.targetAreas ?? [], commonErrors: input.commonErrors ?? [], difficulty: input.difficulty ?? "beginner", active: true };
+  }
+  return httpPost<ExerciseRow>("/api/admin/exercises", input);
+}
+
+export async function updateExerciseRow(id: string, patch: Partial<ExerciseRow>): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPatch(`/api/admin/exercises/${encodeURIComponent(id)}`, patch);
+}
+
+export async function deactivateExercise(id: string): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpDelete(`/api/admin/exercises/${encodeURIComponent(id)}`);
+}
+
+export async function getBookingWorkout(bookingId: string): Promise<import("@/lib/store").WorkoutDto | null> {
+  if (dataMode() === "demo") return null;
+  return httpGet<import("@/lib/store").WorkoutDto | null>(`/api/admin/bookings/${encodeURIComponent(bookingId)}/workout`);
+}
+
+export async function upsertBookingWorkout(
+  bookingId: string,
+  payload: {
+    title?: string; scheduledDate?: string | null;
+    items: { exerciseId?: string; name?: string; category?: string; subcategory?: string; sets?: number | null; reps?: number | null; durationSec?: number | null; restSec?: number | null; cues?: string | null; targetAreas?: string[]; mediaUrl?: string | null }[];
+  },
+): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPut(`/api/admin/bookings/${encodeURIComponent(bookingId)}/workout`, payload);
+}
+
+export async function completeWorkoutItem(itemId: string, as: "trainer" | "customer"): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPost(`/api/workouts/items/${encodeURIComponent(itemId)}/complete`, { as });
+}
+
+export async function addWorkoutError(
+  itemId: string,
+  payload: { tags: string[]; severity: "minor" | "moderate" | "major"; notes?: string },
+): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPost(`/api/workouts/items/${encodeURIComponent(itemId)}/errors`, payload);
+}
+
+export type CustomerWorkout = import("@/lib/store").WorkoutDto & {
+  bookingId: string; bookingStatus: string; date: string; service: string;
+};
+
+export async function getCustomerWorkouts(): Promise<CustomerWorkout[]> {
+  if (dataMode() === "demo") return [];
+  return httpGet<CustomerWorkout[]>("/api/customer/workouts");
+}
+
+/** Owner-only panel-access toggles for a trainer's linked Clerk login. */
+export async function setTrainerAccess(
+  id: string,
+  action: "trainer-on" | "trainer-off" | "admin-grant" | "admin-revoke" | "suspend" | "unsuspend",
+): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPost("/api/admin/trainers/" + encodeURIComponent(id) + "/access", { action });
+}
+
 
 
 /* ---------- Admin state bundle (dashboard + list pages) ---------- */
@@ -526,6 +828,22 @@ export type { AdminState };
 
 
 
+/* Shared in-flight cache: layout + pages mount separate useAdminData hooks,
+   but must share ONE fetch so pages never render demo-fallback data while a
+   second request is in flight. Invalidated on jk:data-changed (mutations). */
+let stateCache: { key: string; promise: Promise<AdminState>; at: number } | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("jk:data-changed", () => { stateCache = null; });
+}
+function cachedState(key: string, fetcher: () => Promise<AdminState>): Promise<AdminState> {
+  const now = Date.now();
+  if (stateCache && stateCache.key === key && now - stateCache.at < 8000) return stateCache.promise;
+  const promise = fetcher();
+  stateCache = { key, promise, at: now };
+  promise.catch(() => { if (stateCache?.promise === promise) stateCache = null; });
+  return promise;
+}
+
 export async function getAdminState(): Promise<AdminState> {
 
   if (dataMode() === "demo") {
@@ -536,7 +854,7 @@ export async function getAdminState(): Promise<AdminState> {
 
   }
 
-  return httpGet<AdminState>("/api/admin/state");
+  return cachedState("admin", () => httpGet<AdminState>("/api/admin/state"));
 
 }
 
@@ -688,7 +1006,7 @@ export async function listAdminProducts(): Promise<AdminProductRow[]> {
   return httpGet<AdminProductRow[]>("/api/admin/products");
 }
 
-export async function createProduct(input: { name: string; category: string; pricePaise: number; mrpPaise: number; emoji?: string; stock?: number; blurb?: string }): Promise<AdminProductRow> {
+export async function createProduct(input: { name: string; category: string; pricePaise: number; mrpPaise: number; emoji?: string; imageUrl?: string; stock?: number; blurb?: string }): Promise<AdminProductRow> {
   if (dataMode() === "demo") {
     const now = Date.now();
     return {
@@ -699,6 +1017,7 @@ export async function createProduct(input: { name: string; category: string; pri
       pricePaise: input.pricePaise,
       mrpPaise: input.mrpPaise,
       emoji: input.emoji ?? "",
+      imageUrl: input.imageUrl ?? null,
       stock: input.stock ?? 0,
       blurb: input.blurb ?? null,
       active: true,
@@ -974,15 +1293,30 @@ export async function applyAsTrainer(input: {
 
   specialties: string[]; services: string[]; exp: number; languages: string[];
 
-  areas: string[]; bio: string; gender: "m" | "f"; photo?: string;
+  areas: string[]; bio: string; gender: "m" | "f"; photo?: string; refCode?: string;
+
+  /** Mandatory Partner Agreement consent (must be true to apply). */
+  acceptedTrainerAgreement?: boolean;
 
 }): Promise<void> {
 
   if (dataMode() === "demo") {
 
-    const { applyAsTrainer: demoApplyAsTrainer } = await import("@/lib/store");
+    if (input.acceptedTrainerAgreement !== true) {
+      throw new Error("Please accept the Trainer Partner Agreement to apply");
+    }
+    const { acceptedTrainerAgreement: _accepted, ...rest } = input;
+    void _accepted;
 
-    demoApplyAsTrainer({ ...input, password: input.password ?? "" });
+    const { applyAsTrainer: demoApplyAsTrainer } = await import("@/lib/store");
+    const { TRAINER_AGREEMENT_VERSION } = await import("@/lib/legal");
+
+    demoApplyAsTrainer({
+      ...rest,
+      password: input.password ?? "",
+      agreementVersion: TRAINER_AGREEMENT_VERSION,
+      agreementAcceptedAt: Date.now(),
+    });
 
     return;
 
@@ -1017,6 +1351,10 @@ export async function updateTrainerProfile(id: string, patch: {
   name?: string; role?: string; specialties?: string[]; services?: string[];
 
   exp?: number; languages?: string[]; areas?: string[]; bio?: string; photo?: string;
+
+  phone?: string; listed?: boolean; workingHours?: string; payoutUpi?: string; offDuty?: boolean;
+
+  commissionPct?: number; credentials?: string[];
 
 }): Promise<void> {
 
@@ -1476,7 +1814,7 @@ export async function scanBookingStart(bookingId: string, token: string): Promis
 
   }
 
-  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/scan", { token });
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/scan", { token: token.trim() });
 
 }
 

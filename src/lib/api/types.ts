@@ -56,6 +56,12 @@ export interface Trainer {
   offDuty: boolean;
   color: string;
   bio: string;
+  photo?: string;
+  areas?: string[];
+  listed?: boolean;
+  // Aliases present on public/DB trainer payloads
+  services?: string[];
+  exp?: number;
 }
 
 export type TrainerAvailability = "available" | "on_job" | "off";
@@ -144,6 +150,27 @@ export interface Booking {
   departedAt?: string;
   report?: BookingReport;
   review?: BookingReview;
+  /** Timestamp (ISO) when the customer confirmed receipt of the session. */
+  customerConfirmedAt?: string;
+  /** Reason text for an emergency mid-session cancel. */
+  cancelReason?: string;
+  /** Who cancelled mid-session: "trainer" | "customer". */
+  cancelledBy?: string;
+  /** Scheduled follow-up timestamp (ISO). */
+  followUpAt?: string;
+  /** Whether the follow-up has been completed. */
+  followUpDone?: boolean;
+  /** Whether the session was a no-show. */
+  noShow?: boolean;
+  /** Flagged for refund review (e.g. paid emergency cancel). */
+  refundFlag?: boolean;
+  /** Terms version accepted at checkout. */
+  termsVersion?: string;
+  termsAcceptedAt?: string;
+  privacyConsentAt?: string;
+  termsIp?: string;
+  termsUserAgent?: string;
+  privacyVersion?: string;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
   razorpayOrderId?: string;
@@ -152,6 +179,15 @@ export interface Booking {
   visitToken?: string;
   /** DEMO-ONLY: never returned by the live API. Present in demo mode for the prototype flow. */
   otp?: string;
+  /** Customer-only end-of-session OTP, present only while in_service and
+   *  only on the booking owner's DTO. Never sent to trainer/admin state. */
+  endOtp?: string;
+  /** Who ended the session: "trainer" | "owner". */
+  endedBy?: string;
+  /** Payout blocked pending owner review (short/partial/force-ended/disputed). */
+  payoutHold?: boolean;
+  /** Customer raised a concern during/just after the session. */
+  disputeFlag?: boolean;
 }
 
 export interface Customer {

@@ -94,4 +94,5 @@ export async function http<T>(
 export const httpGet = <T>(path: string) => http<T>(path);
 export const httpPost = <T>(path: string, body?: unknown) => http<T>(path, { method: "POST", body });
 export const httpPatch = <T>(path: string, body?: unknown) => http<T>(path, { method: "PATCH", body });
+export const httpPut = <T>(path: string, body?: unknown) => http<T>(path, { method: "PUT", body });
 export const httpDelete = <T>(path: string) => http<T>(path, { method: "DELETE" });

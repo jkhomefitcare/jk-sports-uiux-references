@@ -1,75 +1,60 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
-import { resolveRole } from "@/lib/roles";
+import { clerkMiddleware } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
-export default async function proxy(request: NextRequest) {
-  let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
-  });
+/**
+ * Clerk session for the whole app (Next.js 16: proxy.ts, formerly middleware.ts).
+ *
+ * This is an early redirect for signed-out users only — it is NOT the security
+ * boundary. Role enforcement lives where the resource runs:
+ * - UI pages: <AuthGate> in the admin/trainer layouts + dashboard server page
+ * - API routes: requireApiRole / getCurrentUserRole checks (lib/api-server)
+ */
+export default clerkMiddleware(async (auth, req) => {
+  const { userId } = await auth();
+  const path = req.nextUrl.pathname;
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        get(name: string) {
-          return request.cookies.get(name)?.value;
-        },
-        set(name: string, value: string, options: CookieOptions) {
-          response.cookies.set({ name, value, ...options });
-        },
-        remove(name: string, options: CookieOptions) {
-          response.cookies.set({ name, value: "", ...options });
-        },
-      },
-    }
-  );
+  // Segment-aware prefix checks: "/api/trainers/apply" is PUBLIC (guest
+  // trainer applications) and must not be caught by the "/api/trainer"
+  // staff prefix — a plain startsWith("/api/trainer") matches "trainers".
+  const inSegment = (seg: string) => path === seg || path.startsWith(`${seg}/`);
+  const protectedUi = inSegment("/admin") || inSegment("/trainer") || inSegment("/dashboard");
+  const protectedApi = inSegment("/api/admin") || inSegment("/api/trainer");
 
-  const { data: { user } } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
-  const isApi = path.startsWith("/api/");
-
-  const requireRole = (role: string): NextResponse | null => {
-    if (!user) {
-      if (isApi) {
-        return NextResponse.json({ error: { code: "unauthorized", message: "Login required" } }, { status: 401 });
-      }
-      return NextResponse.redirect(new URL("/sign-in", request.url));
-    }
-    const actualRole = resolveRole({ email: user.email, role: user.user_metadata?.role });
-    if (actualRole !== role) {
-      if (isApi) {
-        return NextResponse.json({ error: { code: "forbidden", message: "Forbidden" } }, { status: 403 });
-      }
-      return new NextResponse("Forbidden", { status: 403 });
-    }
-    return null;
-  };
-
-  // Owner-only: /admin UI + /api/admin/*
-  if (path.startsWith("/admin") || path.startsWith("/api/admin")) {
-    const denied = requireRole("owner");
-    if (denied) return denied;
+  if (!userId && protectedApi) {
+    return NextResponse.json(
+      { error: { code: "unauthorized", message: "Login required" } },
+      { status: 401 },
+    );
   }
-
-  // Trainer-only: /trainer UI + /api/trainer/*
-  if (path.startsWith("/trainer") || path.startsWith("/api/trainer")) {
-    const denied = requireRole("trainer");
-    if (denied) return denied;
+  if (!userId && protectedUi) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/sign-in";
+    return NextResponse.redirect(url);
   }
-
-  // Customer dashboard: any signed-in user (owner/trainer/customer)
-  if (path.startsWith("/dashboard")) {
-    if (!user) {
-      return NextResponse.redirect(new URL("/sign-in", request.url));
-    }
-  }
-
-  return response;
-}
+}, (req) => {
+  // Pin session-token origins (Clerk production hardening): only the
+  // production domain, local dev, and this deployment's own Vercel
+  // preview host may present tokens — prevents subdomain cookie leaking.
+  const host = req.headers.get("host") ?? "";
+  const authorizedParties = [
+    "https://www.jkhomefitcare.in",
+    "www.jkhomefitcare.in",
+    "http://localhost:3000",
+    "localhost:3000",
+  ];
+  if (host.endsWith(".vercel.app")) authorizedParties.push(`https://${host}`, host);
+  return { authorizedParties };
+});
 
 export const config = {
-  matcher: ["/((?!.+\\.[\\w]+$|_next|ingest(?:/|$)).*)", "/", "/(api|trpc)(.*)"],
+  matcher: [
+    // Skip Next.js internals, metadata files (sitemap/robots must stay
+    // reachable by crawlers without Clerk), and all static files,
+    // unless found in search params
+    "/((?!_next|sitemap\\.xml|robots\\.txt|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Always run for API routes
+    "/(api|trpc)(.*)",
+    // Always run for Clerk-specific frontend API routes
+    "/__clerk/(.*)",
+  ],
 };

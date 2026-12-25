@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { PageHeader } from "@/components/admin";
@@ -8,10 +8,10 @@ import { useNow } from "@/lib/store";
 import { ago, cn } from "@/lib/utils";
 
 const TEMPLATES: Record<string, { name: string; msg: string }> = {
-  festive: { name: "Festive offer", msg: "Hi {name} 🎉 Festive offer from JK Sports & Wellness! Enjoy 10% off any service with code JK10. Book now: jksportswellness.in/book" },
+  festive: { name: "Festive offer", msg: "Hi {name} 🎉 Festive offer from JK Home Fitcare! Enjoy 10% off any service with code JK10. Book now: jksportswellness.in/book" },
   event: { name: "Event announcement", msg: "Hi {name}, registrations are open for the Rourkela Fitness Challenge on 20 Dec! ₹299 only. Register: jksportswellness.in/events" },
   payment: { name: "Payment reminder", msg: "Hi {name}, a gentle reminder that payment for your recent session is pending. Pay via UPI: jk@upi. Thank you!" },
-  feedback: { name: "Feedback request", msg: "Hi {name}, how was your session with JK Sports & Wellness? Rate us in 1 tap: jksportswellness.in/review" },
+  feedback: { name: "Feedback request", msg: "Hi {name}, how was your session with JK Home Fitcare? Rate us in 1 tap: jksportswellness.in/review" },
 };
 
 const AUDIENCES: [string, number][] = [["All customers", 128], ["Massage customers", 74], ["Sports training customers", 46], ["Event participants", 61], ["Inactive 30+ days", 29]];

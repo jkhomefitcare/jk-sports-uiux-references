@@ -1,4 +1,4 @@
-# 01 — Product Requirements Document (PRD)
+﻿# 01 — Product Requirements Document (PRD)
 
 ## 1. Product summary
 
@@ -25,7 +25,7 @@ A production web platform for a local sports-wellness business: customers book v
 - Needs: transparent price, verified professionals, easy reschedule, no account creation.
 
 ### 3.2 Owner (Jay)
-- Runs JK Sports & Wellness. Manages bookings, trainers, payments, events, store, marketing.
+- Runs JK Home Fitcare. Manages bookings, trainers, payments, events, store, marketing.
 - Needs: at-a-glance dashboard, fast confirm/assign, live visibility of sessions, complaint handling, marketing tools.
 
 ### 3.3 Trainer

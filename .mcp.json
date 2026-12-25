@@ -19,6 +19,11 @@
         "CLAUDE_FLOW_MEMORY_BACKEND": "hybrid"
       },
       "autoStart": false
+    },
+    "supabase-jk-sports": {
+      "type": "remote",
+      "url": "https://mcp.supabase.com/mcp?project_ref=ulkppopxilhyyydfdowz&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cfeedback%2Cnotebooks%2Cstorage",
+      "description": "Supabase jk-sports project (ulkppopxilhyyydfdowz) — the correct project for this app."
     }
   }
 }

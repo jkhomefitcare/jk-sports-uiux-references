@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -51,7 +51,7 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <PageHeader title="Good day, Jay" sub="Here's what's happening at JK Sports & Wellness right now.">
+      <PageHeader title="Good day, Jay" sub="Here's what's happening at JK Home Fitcare right now.">
         <Link href="/book" className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
           <span className="material-symbols-outlined text-[18px]">add</span>+ New booking (public form)
         </Link>

@@ -1,10 +1,14 @@
 /**
- * Supabase browser client (browser-safe, uses the publishable/anon key).
- * The `jk-media` bucket is public for reads; writes are allowed via a
- * bucket-scoped RLS policy. For production, replace with service-role
- * uploads + signed URLs.
+ * Supabase browser client for Storage only (browser-safe, uses the
+ * publishable/anon key). Authentication is Clerk's job; Clerk tokens are
+ * deliberately NOT presented to Supabase here — Clerk third-party auth is
+ * not configured on this project (supabase-jk-sports,
+ * ulkppopxilhyyydfdowz), so Storage rejects the Clerk RS256 JWT with
+ * `"alg" (Algorithm) Header Parameter value not allowed`. The jk-media
+ * bucket is public with anon INSERT/UPDATE/DELETE policies, so uploads
+ * go through the anon client directly.
  *
- * Server-side auth helpers live in ./supabase-server (never import that
+ * Server-side auth helpers live in ./auth-server (never import that
  * module from a Client Component).
  */
 
@@ -20,18 +24,29 @@ export function getSupabase() {
   return createBrowserClient(url, anon);
 }
 
-/** Upload a File to Supabase Storage and return its public URL. */
+/**
+ * Upload a File to Supabase Storage via the server-mediated /api/uploads
+ * route (validates type/size/folder server-side) and return its public URL.
+ * Large images are downscaled client-side first to save storage/egress.
+ */
 export async function uploadToStorage(file: File, folder: string): Promise<string> {
-  const sb = getSupabase();
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const safeName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_").replace(/_{2,}/g, "_").slice(0, 80);
-  const path = `${folder}/${Date.now()}-${safeName}.${ext}`;
-  const { data, error } = await sb.storage.from(BUCKET).upload(path, file, {
-    cacheControl: "3600",
-    upsert: false,
-  });
-  if (error || !data) throw new Error(error?.message ?? "Upload failed");
-  return sb.storage.from(BUCKET).getPublicUrl(data.path).data.publicUrl;
+  let uploadFile: File | Blob = file;
+  if (file.type.startsWith("image/") && file.size > 2_000_000) {
+    try {
+      const blob = await (await fetch(await fileToDataUrl(file))).blob();
+      if (blob && blob.size < file.size) uploadFile = blob;
+    } catch {
+      // Compression unavailable/failed — fall back to the original file.
+    }
+  }
+
+  const form = new FormData();
+  form.append("file", uploadFile, file.name);
+  form.append("folder", folder);
+  const res = await fetch("/api/uploads", { method: "POST", body: form });
+  const payload = (await res.json().catch(() => null)) as { url?: string; error?: { message?: string } } | null;
+  if (!res.ok || !payload?.url) throw new Error(payload?.error?.message ?? "Upload failed");
+  return payload.url;
 }
 
 /** Downscale an image File to a data URL (client-side, for previews). */

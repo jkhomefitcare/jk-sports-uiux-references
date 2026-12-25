@@ -1,6 +1,6 @@
-# JK Sports & Wellness — Platform Documentation Package
+﻿# JK Home Fitcare — Platform Documentation Package
 
-This folder contains the complete specification package for building the **production version** of the JK Sports & Wellness platform (public website + owner CRM + trainer app). It is the single source of truth for AI coding agents, developers, designers, and testers.
+This folder contains the complete specification package for building the **production version** of the JK Home Fitcare platform (public website + owner CRM + trainer app). It is the single source of truth for AI coding agents, developers, designers, and testers.
 
 ## How to use this package with AI coding agents
 
@@ -29,7 +29,7 @@ For best results, load these files in order (or instruct your agent to read them
 
 ## Agent instructions (paste into your AI coding agent)
 
-> You are building the production version of the JK Sports & Wellness platform. Read every file in `docs/` in the order listed in `docs/README.md` before writing any code. Treat these documents as authoritative: do not invent features, pricing, fields, endpoints, or copy that are not in these documents. Where a value is marked PLACEHOLDER, keep it configurable and do not hardcode. Follow `04-database-schema.md` for all data models and `05-api-contracts.md` for all server APIs. Follow `09-design-system.md` and `10-page-specs.md` for all UI. Follow `12-security.md` and `13-testing-strategy.md` before considering a feature complete.
+> You are building the production version of the JK Home Fitcare platform. Read every file in `docs/` in the order listed in `docs/README.md` before writing any code. Treat these documents as authoritative: do not invent features, pricing, fields, endpoints, or copy that are not in these documents. Where a value is marked PLACEHOLDER, keep it configurable and do not hardcode. Follow `04-database-schema.md` for all data models and `05-api-contracts.md` for all server APIs. Follow `09-design-system.md` and `10-page-specs.md` for all UI. Follow `12-security.md` and `13-testing-strategy.md` before considering a feature complete.
 
 ## Current project state (as of this package)
 

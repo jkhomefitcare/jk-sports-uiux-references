@@ -1,5 +1,5 @@
-// Arrow Fill Button — built using Hyperiux Vault: https://vault.hyperiux.com
-// Adapted defaults to match the JK Sports & Wellness Material-3 brand palette.
+﻿// Arrow Fill Button — built using Hyperiux Vault: https://vault.hyperiux.com
+// Adapted defaults to match the JK Home Fitcare Material-3 brand palette.
 
 "use client";
 
@@ -36,7 +36,7 @@ function ArrowFillButton({
   className = "",
   size = "lg",
 
-  // ── JK Sports & Wellness brand defaults ──
+  // ── JK Home Fitcare brand defaults ──
   // primary #0d5c4b · on-primary #ffffff · primary-fixed #aaf1da
   bgColor = "#0d5c4b",
   textColor = "#ffffff",

@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { LikeButton } from "@/components/LikeButton";
-import { VerifiedBadge } from "@/components/ui";
+import { Avatar, VerifiedBadge } from "@/components/ui";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import { getPublicTrainers, useApi, type Trainer } from "@/lib/api";
 import { useMemo, useState } from "react";
 
 type Specialist = {
+  id: string;
   name: string;
   role: string;
   credentials: string;
@@ -17,83 +18,35 @@ type Specialist = {
   tags: string[];
   location: string;
   alt: string;
-  img: string;
+  img?: string;
+  offDuty: boolean;
 };
 
-const SPECIALISTS: Specialist[] = [
-  {
-    name: "Dr. Anirudh Mohanty",
-    role: "Lead Sports Physio",
-    credentials: "MPT (Sports), MIAP • 11 yrs experience",
-    specialty: "Sports Physiotherapy",
-    availability: ["Home Visit", "Studio"],
-    rating: "4.9",
-    tags: ["Sports Physiotherapy", "ACL & Shoulder Rehab"],
-    location: "Civil Township, Chhend Colony & Studio",
-    alt: "Editorial portrait of Dr. Anirudh Mohanty, an experienced Indian male sports physiotherapist in his late 30s wearing a clean deep forest green clinical polo.",
-    img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDouIWn-4RoR7etScshqnJ5aQVeTwMEFtlOMbTIxV68Vzjyp51_YbCsqggmX-YAYXQb1Rv5rzrpIzExiZQI8gtgQ3Vold3bCsjhEV3wBnX9_02bmNm5HODF4mOP9DCVXV8_IghMeIXM_tZ9mVzm7i0z5jtH3Xj5R9z5EHO2YbUryT7iNp3SFQWn2fa7V6qy42fpxkZT78Hl5wp6A2Pdd0mXZWq2dC7NPVkpz3PPzJQ",
-  },
-  {
-    name: "Priyanka Patra",
-    role: "Senior Ortho Specialist",
-    credentials: "MPT (Orthopedics) • 8 yrs experience",
-    specialty: "Orthopedic Rehab",
-    availability: ["Home Visit", "Studio"],
-    rating: "4.9",
-    tags: ["Orthopedic Rehab", "Spine & Post-Op"],
-    location: "Sector 19, Koel Nagar & Studio",
-    alt: "Editorial portrait of Priyanka Patra, a poised Indian female orthopedic rehabilitation specialist in her early 30s wearing neat clinical attire in muted sage.",
-    img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCBUsgQ3JXzf0yabzZE8K2dgV3hb5uwx4QJnzc5E714rMVVLvuE_19troveOHzTYIX1pvJR6II7nIuNQ6b7pDiedbxV1l_gfc-K87B84tQgWIi0No4HmOOvj-c-W16lwRCDnoPVDAaUDAoEt44BOcSv8XW1WhWAUJ2ovxhbh2LBs2BNP9v_-vG1nmYFalJiUlI6gOUZvTiioxlA_PyUt235Tn2d-XwVzc_vpp7FbJI",
-  },
-  {
-    name: "Subham Nayak",
-    role: "Performance Coach",
-    credentials: "CSCS, B.P.Ed • 7 yrs experience",
-    specialty: "Strength & Mobility",
-    availability: ["Studio"],
-    rating: "4.9",
-    tags: ["Strength & Mobility", "Return to Sport"],
-    location: "Rourkela Studio (Udit Nagar)",
-    alt: "Editorial portrait of Subham Nayak, an athletic Indian male strength and mobility coach in his late 20s wearing minimalist forest green athletic wear.",
-    img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAHCdlhcJK1ZKuhiblPp6g0-1kUMmjvdPaLOjCPEC4iYCDuv-HGwKApM32uG79vMurE2NL406JpbLtW-e6_6IwSPHhCauI3FOSJ_jAMHwJHYWE3bt2H6Xr0CiaYWK--PHcO8CA0sLIGSLOFAfHn2DbmKZk9fAPrbzJEq40bFa994g-gQdsBzV5ua939tEYKvgq-z4V9NlFZbh_1rtuE3aE800y0Fcv189mTaY_4dtA",
-  },
-  {
-    name: "Dr. Meera",
-    role: "Yoga & Breathwork",
-    credentials: "BNYS, Certified Yoga Therapist • 9 yrs experience",
-    specialty: "Therapeutic Yoga",
-    availability: ["Home Visit", "Studio"],
-    rating: "4.9",
-    tags: ["Therapeutic Yoga", "Chronic Pain"],
-    location: "Basanti Colony, Chhend & Studio",
-    alt: "Editorial portrait of Dr. Meera, a serene Indian female therapeutic yoga and breathwork specialist in her mid 30s dressed in natural linen sage attire.",
-    img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAsIc6H_adOI4sL6ujyUBb7EbMQzbWZ20RZgRz2kzJtzfxYBDN1PQC7N0UDIPMajafQnqihBg17sLRDpP6ciU3aQYPZO-AYnvPKSVF1lL-270aIp8d20GjCfEATdKwgnaxZ5_Wk_Zl38Ejm21Hq3igyLjusSO3FY_ygyMmctptu19mVg3CJHsaFe8vJBHe5bmviEHrxk96Ul4YAmPIvvh5stFb8qZP5-yUYgEAQ6wk",
-  },
-  {
-    name: "Ritwik Dash",
-    role: "Home Care Physio",
-    credentials: "BPT, Dry Needling Certified • 6 yrs experience",
-    specialty: "Sports Physiotherapy",
-    availability: ["Home Visit"],
-    rating: "4.9",
-    tags: ["Sports Physiotherapy", "Manual Therapy"],
-    location: "Sector 2, Sector 5 & Panposh",
-    alt: "Editorial portrait of Ritwik Dash, a young Indian male physiotherapist in his early 30s wearing a neat deep green clinical shirt.",
-    img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCyhsAtjU-IksrEoW0DT1Vzhf94Wun_SQ3ttd6h6y-aZpH6uTZtCuU4acIDYHgy7QJ-AQyaxqtrpoMBFZXBMtdNucDmLTNgXt4w4_HQYopjZOpTq_wTpaRbOmXpmBEBghVpR30pAgHGa4zWsrUW48-1HlVc6Rx2ydfkoCDI8vznPUM9Hvy-PunjUiQhqJCVof-m0ueZG1V-zbNv_W4OZVaHvh_cgYaOD1BdovpqBvk",
-  },
-  {
-    name: "Sneha Mishra",
-    role: "Mobility Specialist",
-    credentials: "MPT (Neuro & Ortho) • 7 yrs experience",
-    specialty: "Orthopedic Rehab",
-    availability: ["Studio"],
-    rating: "4.9",
-    tags: ["Orthopedic Rehab", "Joint & Balance"],
-    location: "Rourkela Studio (Udit Nagar)",
-    alt: "Editorial portrait of Sneha Mishra, an Indian female orthopedic and geriatric mobility specialist in her 30s wearing clean sage clinical attire.",
-    img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDKb2gXie5popMB0EVmz5P8CKilq3QymztcRAfy_PlAjzm91-5AOaXPShtmUMr8ztPe89wPK9SKojpqZ6OfsF4uPd0SFDnNCjQc--uAIoqxMkHhr4-yEckCxfJdp-l41CqoGML87IPwVuYTQ3UWR2DcY-ngmcnhDsrGm_yQTTjlRBVFd0nCzPQPs9QTIAM30t6jMiQXLk3M-2uT-koEEnti_ojbwVAhFSkDbPIBc3Q",
-  },
-];
+function categoryOf(t: Trainer): string {
+  const s = t.services ?? t.serviceSlugs ?? [];
+  if (s.includes("physiotherapy") || s.includes("rehab-program") || s.includes("hospital-care")) return "Orthopedic Rehab";
+  if (s.includes("sports-massage")) return "Sports Physiotherapy";
+  if (s.includes("strength-conditioning") || s.includes("sports-training")) return "Strength & Mobility";
+  return "Therapeutic Yoga";
+}
+
+function toSpecialist(t: Trainer): Specialist {
+  const cat = categoryOf(t);
+  return {
+    id: t.code ?? t.id,
+    name: t.name,
+    role: t.role,
+    credentials: `${t.exp ?? t.experienceYears ?? 0} yrs experience`,
+    specialty: cat,
+    availability: t.offDuty ? [] : ["Home Visit", "Studio"],
+    rating: t.rating && t.rating > 0 ? String(t.rating) : "New",
+    tags: (t.specialties?.length ? t.specialties : [cat]).slice(0, 2),
+    location: (t.areas?.length ? t.areas : [t.area]).filter(Boolean).join(", ") || "Rourkela",
+    alt: `${t.name}, ${t.role} at JK Home Fitcare Rourkela`,
+    img: t.photo || undefined,
+    offDuty: !!t.offDuty,
+  };
+}
 
 const SPECIALTIES = ["All Specialists", "Sports Physiotherapy", "Orthopedic Rehab", "Strength & Mobility", "Therapeutic Yoga"];
 const AVAILABILITIES = ["Any", "Home Visit", "Studio"];
@@ -101,14 +54,17 @@ const AVAILABILITIES = ["Any", "Home Visit", "Studio"];
 export default function CareTeamClient() {
   const [specialty, setSpecialty] = useState("All Specialists");
   const [availability, setAvailability] = useState("Any");
+  const { data, loading, error, refresh } = useApi<Trainer[]>(() => getPublicTrainers(), []);
+
+  const people = useMemo(() => (data ?? []).map(toSpecialist), [data]);
 
   const visible = useMemo(() => {
-    return SPECIALISTS.filter((s) => {
+    return people.filter((s) => {
       const matchesSpecialty = specialty === "All Specialists" || s.specialty === specialty;
       const matchesAvailability = availability === "Any" || s.availability.includes(availability);
       return matchesSpecialty && matchesAvailability;
     });
-  }, [specialty, availability]);
+  }, [people, specialty, availability]);
 
   const reset = () => {
     setSpecialty("All Specialists");
@@ -233,28 +189,46 @@ export default function CareTeamClient() {
               Showing {visible.length} specialist{visible.length === 1 ? "" : "s"}
             </p>
           </div>
+          {loading && (
+            <p className="py-10 text-center font-body-md text-body-md text-on-surface-variant">Loading specialists…</p>
+          )}
+          {error && !loading && (
+            <div className="py-10 text-center">
+              <p className="font-body-md text-body-md text-on-surface-variant">Couldn’t load the care team — {error.message}</p>
+              <button onClick={() => void refresh()} className="mt-4 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg">Retry</button>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {visible.map((person) => (
               <article
-                key={person.name}
+                key={person.id}
                 className="flex flex-col justify-between bg-surface-container-lowest rounded-xl border border-outline-variant p-6 transition-all duration-200 hover:shadow-md"
               >
                 <div>
                   <div className="relative mb-5 h-64 rounded-lg overflow-hidden bg-surface-container-low">
-                    <Image
-                      fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      className="object-cover"
-                      src={person.img}
-                      alt={person.alt}
-                    />
+                    {person.img ? (
+                      <Image
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        className="object-cover"
+                        src={person.img}
+                        alt={person.alt}
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <Avatar name={person.name} color="#2f7563" size={110} />
+                      </div>
+                    )}
                     <div className="absolute top-3 right-3">
                       <VerifiedBadge />
                     </div>
+                    {person.offDuty && (
+                      <span className="absolute left-3 top-3 rounded-full bg-surface-container-highest/90 px-2.5 py-1 font-label-sm text-label-sm text-on-surface-variant">Off duty</span>
+                    )}
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 mb-2"><span className="w-2 h-2 rounded-full bg-secondary"></span><span className="font-label-sm text-label-sm text-secondary">{person.role}</span></div>
-                    <LikeButton targetType="trainer" targetId={person.name} compact />
+                    <LikeButton targetType="trainer" targetId={person.id} compact />
                   </div>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1">{person.name}</h3>
                   <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">{person.credentials}</p>

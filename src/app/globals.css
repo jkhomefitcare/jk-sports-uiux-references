@@ -85,6 +85,12 @@
   --color-warning: #b7791f;
   --color-info: #3978a8;
 
+  /* ---- shadcn token aliases (components in src/components/ui may use
+     foreground / muted-foreground utility names) ---- */
+  --color-foreground: #03201b;
+  --color-muted: #dbfaf1;
+  --color-muted-foreground: #3f4945;
+
   /* ---- Typography families (reference) ---- */
   --font-display: "Bricolage Grotesque", Georgia, serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -364,6 +370,7 @@ button.rounded-full {
   scrollbar-width: none;
 }
 
+
 /* ---- Diagonal edge band (stat band) ---- */
 .diagonal-edge {
   clip-path: polygon(0 0, 100% 4%, 100% 100%, 0 96%);
@@ -392,4 +399,389 @@ button.rounded-full {
   background: linear-gradient(90deg, var(--color-surface-container-low) 25%, var(--color-surface-container) 50%, var(--color-surface-container-low) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* ============================================================
+   Pro sign-in animation (src/components/ui/pro-sign-in-animation.tsx)
+   Scoped under .floo-signin so it never leaks into the site theme.
+   ============================================================ */
+@keyframes floo-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes floo-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes floo-wave {
+  0% { transform: scale(1); opacity: 0; }
+  10% { opacity: .9; }
+  100% { transform: scale(3.3); opacity: 0; }
+}
+@keyframes floo-in-a {
+  from { transform: translate(-50%, -50%) rotate(-140deg) scale(.6); opacity: 0; }
+}
+@keyframes floo-in-b {
+  from { transform: rotate(140deg) scale(.6); opacity: 0; }
+}
+@keyframes floo-blink {
+  50% { opacity: 0; }
+}
+@keyframes floo-sweep {
+  0%, 60% { left: -50%; }
+  100% { left: 130%; }
+}
+
+.floo-signin {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #07090d;
+  color: #f4f6fb;
+}
+.floo-signin .floo-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.floo-signin .glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .8;
+  background:
+    radial-gradient(620px circle at 72% 18%, rgba(2, 238, 255, .16), transparent 60%),
+    radial-gradient(720px circle at 18% 86%, rgba(75, 100, 191, .20), transparent 60%),
+    radial-gradient(920px circle at 50% 52%, rgba(47, 117, 99, .12), transparent 65%);
+  transform: translate(var(--tx, 0px), var(--ty, 0px));
+  transition: opacity .4s ease;
+}
+.floo-signin.is-hovering .glow { opacity: 1; }
+
+.floo-signin .rings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(1400px, 165vmax);
+  aspect-ratio: 1;
+  height: auto;
+  pointer-events: none;
+  transform: translate(calc(-50% + var(--tx, 0px) * .35), calc(-50% + var(--ty, 0px) * .35));
+  animation: floo-in-a 1.6s cubic-bezier(.2, .7, .2, 1) both;
+}
+.floo-signin .rings .base {
+  fill: none;
+  stroke: rgba(255, 255, 255, .08);
+  stroke-width: 1.5;
+}
+.floo-signin .rings .arc {
+  fill: none;
+  stroke: url(#floo-arc-gradient);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: floo-orbit var(--duration, 40s) linear infinite;
+}
+.floo-signin .rings .arc.reverse { animation-direction: reverse; }
+.floo-signin.is-hovering .rings .arc { animation-duration: calc(var(--duration, 40s) * .45); }
+.floo-signin .rings .wave {
+  fill: none;
+  stroke: url(#floo-arc-gradient);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: floo-wave 7s ease-out infinite;
+}
+.floo-signin .rings .wave-b { animation-delay: 3.5s; }
+
+.floo-signin .top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px clamp(20px, 4vw, 44px);
+}
+.floo-signin .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #f4f6fb;
+  text-decoration: none;
+  font-weight: 600;
+}
+.floo-signin .brand img { width: 34px; height: 34px; border-radius: 8px; }
+.floo-signin .join {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: rgba(244, 246, 251, .65);
+}
+.floo-signin .join a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #67e8f9;
+  font-weight: 600;
+  text-decoration: none;
+}
+.floo-signin .join a:hover { text-decoration: underline; }
+.floo-signin .join svg { width: 16px; height: 16px; }
+
+.floo-signin .col {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  width: min(400px, calc(100vw - 48px));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0 72px;
+  text-align: center;
+}
+.floo-signin .mark {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 32px rgba(2, 238, 255, .18);
+}
+.floo-signin .col h1 {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 38px);
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.floo-signin .sub {
+  margin: 8px 0 28px;
+  font-size: 15px;
+  color: rgba(244, 246, 251, .6);
+}
+.floo-signin .floo-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.floo-signin #clerk-captcha {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0 10px;
+}
+.floo-signin .rise { animation: floo-rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+.floo-signin .col > *:nth-child(2) { animation-delay: .05s; }
+.floo-signin .col > *:nth-child(3) { animation-delay: .1s; }
+.floo-signin .col > *:nth-child(4) { animation-delay: .15s; }
+.floo-signin .col > *:nth-child(5) { animation-delay: .2s; }
+.floo-signin .col > *:nth-child(6) { animation-delay: .25s; }
+
+.floo-signin .field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .04);
+  backdrop-filter: blur(8px);
+  text-align: left;
+  transition: border-color .2s ease, background .2s ease;
+}
+.floo-signin .field:focus-within {
+  border-color: rgba(2, 238, 255, .65);
+  background: rgba(255, 255, 255, .06);
+}
+.floo-signin .field .ic {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  color: rgba(244, 246, 251, .55);
+}
+.floo-signin .field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #f4f6fb;
+  font-size: 16px;
+}
+.floo-signin .field input::placeholder { color: rgba(244, 246, 251, .38); }
+.floo-signin .field input:-webkit-autofill {
+  -webkit-text-fill-color: #f4f6fb;
+  caret-color: #f4f6fb;
+  -webkit-box-shadow: inset 0 0 0 100px #12151c;
+  transition: background-color 100000s ease-in-out 0s;
+}
+.floo-signin .eye {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: rgba(244, 246, 251, .55);
+  cursor: pointer;
+}
+.floo-signin .eye svg { width: 19px; height: 19px; }
+.floo-signin .eye.is-off { opacity: .45; }
+
+.floo-signin .forgot {
+  align-self: flex-end;
+  padding: 2px 2px 14px;
+  border: 0;
+  background: none;
+  color: #8be9fd;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.floo-signin .forgot:hover { text-decoration: underline; }
+
+.floo-signin .primary {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #02c8ee, #4b64bf);
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(2, 180, 255, .25);
+  transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease;
+}
+.floo-signin .primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 36px rgba(2, 180, 255, .35);
+}
+.floo-signin .primary:disabled { opacity: .6; cursor: wait; transform: none; }
+.floo-signin .primary svg { width: 18px; height: 18px; }
+.floo-signin .primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -50%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent);
+  transform: skewX(-18deg);
+  pointer-events: none;
+}
+.floo-signin .primary:hover::after { animation: floo-sweep 1s ease; }
+
+.floo-signin .or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 20px 0;
+  color: rgba(244, 246, 251, .45);
+  font-size: 13px;
+}
+.floo-signin .or i { flex: 1; height: 1px; background: rgba(255, 255, 255, .12); }
+
+.floo-signin .soc {
+  width: 100%;
+  height: 50px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .04);
+  color: #f4f6fb;
+  font-size: 14.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background .2s ease, opacity .2s ease;
+}
+.floo-signin .soc:hover { background: rgba(255, 255, 255, .08); }
+.floo-signin .soc:disabled { opacity: .6; cursor: wait; }
+.floo-signin .soc svg { width: 19px; height: 19px; }
+
+.floo-signin .alt-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 14px;
+}
+.floo-signin .alt-actions button {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: #8be9fd;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.floo-signin .alt-actions button:hover { text-decoration: underline; }
+.floo-signin .alt-actions button:disabled { opacity: .6; cursor: wait; }
+
+.floo-signin .switch-line {
+  margin-top: 18px;
+  font-size: 14px;
+  color: rgba(244, 246, 251, .6);
+}
+.floo-signin .switch-line a { color: #8be9fd; font-weight: 600; text-decoration: none; }
+.floo-signin .switch-line a:hover { text-decoration: underline; }
+
+.floo-signin .foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px clamp(20px, 4vw, 44px);
+  font-size: 13px;
+  color: rgba(244, 246, 251, .45);
+}
+.floo-signin .foot nav { display: flex; gap: 18px; }
+.floo-signin .foot a { color: rgba(244, 246, 251, .65); text-decoration: none; }
+.floo-signin .foot a:hover { color: #fff; }
+
+.floo-signin .primary:focus-visible,
+.floo-signin .soc:focus-visible,
+.floo-signin .forgot:focus-visible,
+.floo-signin .alt-actions button:focus-visible,
+.floo-signin .eye:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .floo-signin .join span { display: none; }
+  .floo-signin .foot { justify-content: center; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floo-signin .rings,
+  .floo-signin .field,
+  .floo-signin .primary,
+  .floo-signin .glow {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

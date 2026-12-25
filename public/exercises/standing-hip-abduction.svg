@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 462" width="840" height="462" role="img">
+<g transform="translate(5,0)">
+<rect x="0" y="0" width="395" height="462" rx="18" fill="#F7F5F0"/>
+<text x="20" y="42" font-family="Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="3" fill="#0F766E">START</text>
+<line x1="18" y1="410" x2="377" y2="410" stroke="#D8D2C4" stroke-width="3"/>
+
+<polyline points="192,252 186,326 178,402" fill="none" stroke="#115E59" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="204,252 210,326 218,402" fill="none" stroke="#0F766E" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="198,252 198,142" fill="none" stroke="#12403B" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="198,142 198,112" fill="none" stroke="#EFC39B" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="184,154 164,224 160,292" fill="none" stroke="#0F766E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="212,154 232,224 236,292" fill="none" stroke="#0F766E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<circle cx="198" cy="100" r="18" fill="#EFC39B"/><path d="M 180 101 A 18 18 0 0 1 216 101 Z" fill="#2B2B2B"/><circle cx="206" cy="103" r="2.4" fill="#2B2B2B"/>
+</g>
+<g transform="translate(445,0)">
+<rect x="0" y="0" width="395" height="462" rx="18" fill="#F7F5F0"/>
+<text x="20" y="42" font-family="Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="3" fill="#0F766E">END</text>
+<line x1="18" y1="410" x2="377" y2="410" stroke="#D8D2C4" stroke-width="3"/>
+
+<polyline points="192,252 186,326 180,402" fill="none" stroke="#115E59" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="204,252 226,302 288,336" fill="none" stroke="#0F766E" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="198,252 198,142" fill="none" stroke="#12403B" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="198,142 198,112" fill="none" stroke="#EFC39B" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="184,154 164,224 160,292" fill="none" stroke="#0F766E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<polyline points="212,154 244,250 292,282" fill="none" stroke="#0F766E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<circle cx="198" cy="100" r="18" fill="#EFC39B"/><path d="M 180 101 A 18 18 0 0 1 216 101 Z" fill="#2B2B2B"/><circle cx="206" cy="103" r="2.4" fill="#2B2B2B"/>
+</g>
+<line x1="407" y1="250" x2="422" y2="250" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/><path d="M 420 242 L 432 250 L 420 258 Z" fill="#0F766E"/>
+</svg>

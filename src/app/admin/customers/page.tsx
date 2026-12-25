@@ -207,7 +207,7 @@ export default function CustomersPage() {
                 <p className="mt-3 rounded-xl bg-surface-container-low p-3 font-body-sm text-body-sm text-on-surface">{sel.notes || "No special notes."}</p>
               )}
               <div className="mt-4 flex gap-2">
-                <a className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" target="_blank" rel="noreferrer" href={whatsappLink(sel.phone, `Hi ${sel.name.split(" ")[0]}, greetings from JK Sports & Wellness!`)}>WhatsApp</a>
+                <a className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" target="_blank" rel="noreferrer" href={whatsappLink(sel.phone, `Hi ${sel.name.split(" ")[0]}, greetings from JK Home Fitcare!`)}>WhatsApp</a>
                 {!editingNotes && <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => { setNoteDraft(sel.notes); setEditingNotes(true); }}>Edit notes</button>}
                 <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-error transition-colors hover:bg-error-container" onClick={() => { setConfirmTarget({ id: sel.id, name: sel.name }); setConfirmOpen(true); }}>Remove customer</button>
               </div>
