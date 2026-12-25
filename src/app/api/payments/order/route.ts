@@ -24,7 +24,11 @@ export async function POST(request: Request) {
     const b = await getBookingByNoOrId(parsed.data.bookingNo);
     if (!b) return err("not_found", "Booking not found", 404);
 
-    const amountPaise = Math.max(1, b.pricePaise - (b.discountPaise ?? 0));
+    const rawAmountPaise = b.pricePaise - (b.discountPaise ?? 0);
+    if (rawAmountPaise < 100) {
+      return err("validation_error", "Minimum order amount is ₹1.00 (100 paise)", 400);
+    }
+    const amountPaise = Math.max(100, rawAmountPaise);
 
     const res = await fetch("https://api.razorpay.com/v1/orders", {
       method: "POST",

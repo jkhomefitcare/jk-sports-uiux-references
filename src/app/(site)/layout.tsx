@@ -76,7 +76,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             <div>
               <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Resources</h4>
               <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
-                <li key="pricing"><Link href="/pricing" className="transition-colors duration-200 hover:text-primary">Pricing</Link></li>
+                <li key="services"><Link href="/services" className="transition-colors duration-200 hover:text-primary">Services</Link></li>
                 <li key="llms"><a href="/llms.txt" className="transition-colors duration-200 hover:text-primary">AI/LLM Summary</a></li>
               </ul>
             </div>

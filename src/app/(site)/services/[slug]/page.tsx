@@ -196,11 +196,11 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
 
         <aside>
           <div className="card sticky top-32 p-6">
-            <p className="text-sm text-sage-600">Price per session</p>
+            <p className="text-sm text-sage-600">Price</p>
             <p className="font-display text-4xl font-semibold text-sage-900">{inr(s.price)}</p>
-            <p className="text-sm text-sage-600">{s.duration} minutes · all-inclusive</p>
+            <p className="text-sm text-sage-600">{s.duration}-minute session · all-inclusive</p>
             <div className="my-5 space-y-2 rounded-2xl bg-sage-50 p-4 text-sm text-sage-800">
-              <div className="flex justify-between"><span>Session</span><span>{inr(s.price)}</span></div>
+              <div className="flex justify-between"><span>Service price</span><span>{inr(s.price)}</span></div>
               <div className="flex justify-between"><span>Travel / service fee</span><span className="text-sage-600">Included</span></div>
               <div className="flex justify-between border-t border-sage-200 pt-2 font-semibold"><span>Total</span><span>{inr(s.price)}</span></div>
             </div>
@@ -209,6 +209,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
             <a href={`/api/wa/service-${s.id}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-3 w-full">Chat on WhatsApp</a>
             <ul className="mt-5 space-y-2 text-xs text-sage-600">
               <li>✓ Pay after the session (cash / UPI) or online</li>
+              <li>✓ Packages: we schedule all sessions after booking</li>
               <li>✓ ID-verified trainer, OTP-secured visit</li>
               <li>✓ Free reschedule up to 3 hours before</li>
             </ul>

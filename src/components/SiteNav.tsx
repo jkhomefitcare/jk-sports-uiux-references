@@ -17,7 +17,6 @@ const LINKS = [
   { href: "/about", label: "About" },
   { href: "/blog", label: "Blog" },
   { href: "/faq", label: "FAQ" },
-  { href: "/pricing", label: "Pricing" },
 ];
 
 export default function SiteNav() {

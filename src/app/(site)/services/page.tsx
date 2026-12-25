@@ -3,8 +3,9 @@
 import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
-  title: "Services — Massage, Physiotherapy & Training in Rourkela | JK Home Fitcare",
-  description: "Book verified sports massage, physiotherapy, personal training, rehab programmes, steam & sauna at home, hospital or JK Centre in Rourkela. Transparent prices, no hidden fees.",
+  title: "Services & Pricing — Massage, Physiotherapy & Training in Rourkela | JK Home Fitcare",
+  description:
+    "Transparent prices for all JK Home Fitcare services in Rourkela — yoga, massage, physiotherapy, rehab and wellness programmes. Book a verified therapist at home, JK Centre or hospital. No hidden fees.",
   alternates: { canonical: `${SITE_URL}/services` },
 };
 

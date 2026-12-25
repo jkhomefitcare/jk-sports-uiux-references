@@ -121,7 +121,7 @@ export default function BookingWizard() {
   const forwardLabel = step < 4 ? `Continue to ${STEPS[step + 1]} →` : submitting ? "Placing booking…" : payOnline ? `Pay ${inr(total)} & request` : "Confirm booking";
   const forwardClick = () => {
     if (step < 4) setStep(step + 1);
-    else if (payOnline) setRzp(true);
+    else if (payOnline) submit(true);
     else submit(false);
   };
 
@@ -199,7 +199,7 @@ export default function BookingWizard() {
             <ol className="mt-4 space-y-4 font-body-sm text-body-sm">
               {[
                 ["Owner is notified", "A WhatsApp alert + CRM entry is created instantly."],
-                ["Confirmation call / message", "We confirm price, timing and any special needs."],
+                ["Confirmation call / message", "We confirm price, timing and any special needs. For packages, we also schedule all sessions."],
                 ["Trainer assigned", "You get trainer name, photo and your arrival OTP."],
                 ["Service & feedback", "Share OTP on arrival. Rate your experience after."],
               ].map(([t, d], i) => (
@@ -510,6 +510,7 @@ export default function BookingWizard() {
                     <div className="flex justify-between"><span className="text-on-surface-variant">Service price</span><span className="tabular-nums font-semibold text-on-surface">{inr(service.price)}</span></div>
                     {discount > 0 && <div className="mt-1 flex justify-between"><span className="text-on-surface-variant">Discount ({applied})</span><span className="tabular-nums font-semibold text-primary">− {inr(discount)}</span></div>}
                     <div className="mt-2 flex justify-between border-t border-outline-variant pt-2 font-headline-sm text-headline-sm"><span>Total</span><span className="tabular-nums">{inr(total)}</span></div>
+                    <p className="mt-3 border-t border-outline-variant pt-2 text-on-surface-variant">For multi-session packages, our team will contact you to schedule all sessions after booking.</p>
                   </div>
 
                   <label className="label mt-6">Have a coupon?</label>
@@ -592,7 +593,7 @@ export default function BookingWizard() {
 
             <div className="space-y-3 border-y border-outline-variant py-4">
               <div className="flex items-center justify-between font-body-md text-body-md text-on-surface-variant">
-                <span>Session fee</span>
+                <span>Service price</span>
                 <span className="tabular-nums text-on-surface">{service ? inr(service.price) : "—"}</span>
               </div>
               {discount > 0 && (
@@ -606,6 +607,10 @@ export default function BookingWizard() {
                 <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{service ? inr(total) : "—"}</span>
               </div>
             </div>
+
+            <p className="rounded-lg bg-surface-container-low p-3 font-body-sm text-body-sm text-on-surface-variant">
+              Multi-session package? Our team schedules all sessions with you after booking.
+            </p>
 
             {payPills}
 
@@ -624,7 +629,7 @@ export default function BookingWizard() {
         amount={total}
         title={service?.name ?? ""}
         orderId={pendingOnline?.orderId}
-        keyId={pendingOnline?.keyId}
+        keyId={pendingOnline?.keyId ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? undefined}
         prefill={{ name: name.trim(), contact: phone.trim() }}
         onClose={() => {
           setRzp(false);
@@ -641,13 +646,17 @@ export default function BookingWizard() {
             try {
               await verifyPayment({ orderId: pending.orderId, paymentId, signature });
               toast("Payment received — booking confirmed");
+              setDone(pending.booking);
+              setStep(5);
+              window.scrollTo({ top: 0, behavior: "smooth" });
             } catch (e) {
-              toast(e instanceof Error ? e.message : "Payment recorded, but verification failed — we'll confirm by phone.");
+              toast(e instanceof Error ? e.message : "Payment verification failed — we'll confirm by phone.");
             }
+          } else if (pending && paymentId === "visit") {
+            setDone(pending.booking);
+            setStep(5);
+            window.scrollTo({ top: 0, behavior: "smooth" });
           }
-          setDone(pending?.booking ?? null);
-          setStep(5);
-          window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
     </div>

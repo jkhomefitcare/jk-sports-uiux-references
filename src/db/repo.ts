@@ -1743,7 +1743,7 @@ export async function nextRegNo() {
   return `REG-${max + 1}`;
 }
 
-export async function registerEvent(input: { eventId: string; name: string; phone: string; category: string }) {
+export async function registerEvent(input: { eventId: string; name: string; phone: string; category: string; payOnline?: boolean; razorpayOrderId?: string }) {
   // Public pages reference events by slug; internal flows may use the UUID.
   const ev = (await db.select().from(eventsTable).where(or(eq(eventsTable.id, input.eventId), eq(eventsTable.slug, input.eventId))).limit(1))[0];
   if (!ev) throw new Error("event_not_found");
@@ -1755,10 +1755,16 @@ export async function registerEvent(input: { eventId: string; name: string; phon
     phone: normPhone(input.phone),
     category: input.category,
     amountPaise: ev.feePaise,
-    method: "UPI",
+    method: input.payOnline ? "online" : "UPI",
+    razorpayOrderId: input.razorpayOrderId ?? null,
   }).returning();
   await pushActivity(`${input.name} registered & paid ₹${RUB(ev.feePaise)} · ${ev.name}`, "event");
   return registration;
+}
+
+export async function getEventByIdOrSlug(idOrSlug: string) {
+  const ev = (await db.select().from(eventsTable).where(or(eq(eventsTable.id, idOrSlug), eq(eventsTable.slug, idOrSlug))).limit(1))[0];
+  return ev ?? null;
 }
 
 /* ---------------------------------- orders ---------------------------------- */

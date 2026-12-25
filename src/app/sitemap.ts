@@ -28,7 +28,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry("/privacy", 0.5),
     entry("/blog", 0.8),
     entry("/faq", 0.8),
-    entry("/pricing", 0.5),
     ...BLOG_POSTS.filter((p) => !p.noindex).map((p) =>
       entry(`/blog/post/${p.slug}`, 0.7, p.updatedDate ?? p.publishedDate)
     ),

@@ -240,11 +240,11 @@ export async function createBooking(input: CreateBookingInput): Promise<{ bookin
 
     const b = demoCreateBooking(input as unknown as NewBooking);
 
-    return { booking: bookingToDto(b), razorpayOrderId: undefined };
+    return { booking: bookingToDto(b), razorpayOrderId: `demo_order_${b.id}`, keyId: "rzp_test_demo" };
 
   }
 
-  return httpPost<{ booking: Booking; razorpayOrderId?: string }>("/api/bookings", input);
+  return httpPost<{ booking: Booking; razorpayOrderId?: string; keyId?: string }>("/api/bookings", input);
 
 }
 
@@ -527,9 +527,9 @@ export async function placeOrder(
 
 export async function registerEvent(
 
-  input: { eventId: string; name: string; phone: string; category: string; payOnline?: boolean },
+  input: { eventId: string; name: string; phone: string; category: string; payOnline?: boolean; razorpayOrderId?: string },
 
-): Promise<{ registration: EventRegistration; razorpayOrderId?: string }> {
+): Promise<{ registration: EventRegistration; razorpayOrderId?: string; keyId?: string; amountPaise?: number }> {
 
   if (dataMode() === "demo") {
 
@@ -547,7 +547,7 @@ export async function registerEvent(
 
   }
 
-  return httpPost<{ registration: EventRegistration; razorpayOrderId?: string }>("/api/events/register", input);
+  return httpPost<{ registration: EventRegistration; razorpayOrderId?: string; keyId?: string; amountPaise?: number }>("/api/events/register", input);
 
 }
 

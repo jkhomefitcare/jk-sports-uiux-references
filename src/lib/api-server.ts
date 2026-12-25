@@ -33,7 +33,7 @@ export async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-/** Contract status mapping for known error codes (thrown by server-store). */
+/** Contract status mapping for known error codes. */
 const STATUS_BY_CODE: Record<string, number> = {
   validation_error: 400,
   unauthorized: 401,
@@ -45,14 +45,34 @@ const STATUS_BY_CODE: Record<string, number> = {
   conflict: 409,
   rate_limited: 429,
   internal_error: 500,
+  service_not_found: 404,
+  mode_not_supported: 400,
+};
+
+/** Domain-error messages that map to human-readable safe messages. */
+const SAFE_MESSAGE_BY_CODE: Record<string, string> = {
+  service_not_found: "Service not found",
+  mode_not_supported: "This mode isn't available for the selected service",
+  not_found: "Not found",
+  validation_error: "Invalid request",
+  unauthorized: "Unauthorized",
+  wrong_otp: "Wrong OTP",
+  bad_status_transition: "This booking can't be moved to that status",
+  trainer_unavailable: "Trainer is not available",
+  coupon_invalid: "Invalid coupon code",
+  conflict: "This booking is already in progress",
+  rate_limited: "Too many requests — try again in a minute",
+  internal_error: "Something went wrong. Please try again.",
 };
 
 export function unpackError(e: unknown) {
-  const message = e instanceof Error ? e.message : "Unexpected error";
-  const code = STATUS_BY_CODE[message] ? message : "internal_error";
-  const status = STATUS_BY_CODE[message] ?? 500;
+  const error = e instanceof Error ? e : new Error(String(e));
+  // Prefer a machine-readable .code (Postgres errors carry .code like "23505");
+  // fall back to the error message.
+  const code = (error as { code?: string }).code ? String((error as { code?: string }).code) : error.message;
+  const status = STATUS_BY_CODE[code] ?? 500;
   // Never echo internal driver/stack details to clients.
-  const safeMessage = code === "internal_error" ? "Something went wrong. Please try again." : message;
+  const safeMessage = SAFE_MESSAGE_BY_CODE[code] ?? "Something went wrong. Please try again.";
   return err(code, safeMessage, status);
 }
 

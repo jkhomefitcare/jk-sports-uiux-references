@@ -53,11 +53,16 @@ export async function POST(request: Request) {
     });
     let razorpayOrderId: string | undefined;
     if (input.payOnline) {
-      const amountPaise = Math.max(1, booking.pricePaise - (booking.discountPaise ?? 0));
+      const rawAmountPaise = booking.pricePaise - (booking.discountPaise ?? 0);
+      if (rawAmountPaise < 100) {
+        return err("validation_error", "Minimum order amount is ₹1.00 (100 paise)", 400);
+      }
+      const amountPaise = Math.max(100, rawAmountPaise);
       razorpayOrderId = (await mintRazorpayOrder(booking.bookingNo, amountPaise)) ?? undefined;
     }
     return ok({ booking, razorpayOrderId, keyId: process.env.RAZORPAY_KEY_ID }, 201);
   } catch (e) {
+    console.error("[bookings POST] error:", e);
     return unpackError(e);
   }
 }

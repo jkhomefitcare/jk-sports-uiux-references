@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import Reveal from "@/components/Reveal";
 import RealStats from "@/components/RealStats";
-import { BUSINESS, FAQS, SERVICES as CATALOG_SERVICES } from "@/lib/data";
+import { BUSINESS, FAQS, MODE_LABEL, SERVICES as CATALOG_SERVICES } from "@/lib/data";
+import { inr } from "@/lib/utils";
 import { getCurrentUserRole } from "@/lib/auth-server";
 
 import { DynamicReviewsSection, DynamicServiceRating, DynamicTestimonialCarousel, DynamicHeroOffer } from "@/components/DynamicComponents";
@@ -259,7 +260,7 @@ export default async function HomePage() {
             <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end lg:mb-12">
               <div>
                 <p className="mb-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary">Our Services</p>
-                <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">What we bring to your door</h2>
+                <h2 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Services and packages we offer</h2>
               </div>
               <p className="max-w-md font-body-md text-body-md text-on-surface-variant">Every session is delivered by an ID-verified specialist with transparent pricing and zero hidden charges.</p>
             </div>
@@ -277,17 +278,17 @@ export default async function HomePage() {
                       />
                       <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                         {s.modes.map((m) => (
-                          <span key={m} className="rounded-full bg-surface-container-lowest/95 px-2.5 py-1 font-label-sm text-label-sm text-on-surface">{m}</span>
+                          <span key={m} className="rounded-full bg-surface-container-lowest/95 px-2.5 py-1 font-label-sm text-label-sm text-on-surface">{MODE_LABEL[m]}</span>
                         ))}
                       </div>
                     </div>
                     <div className="p-6">
                       <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.name}</h3>
                       <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{s.tagline}</p>
-                      <div className="mt-4 flex items-center gap-3 font-label-sm text-label-sm tabular-nums text-on-surface-variant">
+                      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-label-sm text-label-sm tabular-nums text-on-surface-variant">
                         <span>{s.duration} min</span>
                         <span>·</span>
-                        <span className="text-on-surface-variant">{s.modes.join(" · ")}</span>
+                        <span className="text-on-surface-variant">{s.modes.map((m) => MODE_LABEL[m]).join(" · ")}</span>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1 text-primary"><span className="material-symbols-outlined text-[15px]">verified</span> Verified</span>
                       </div>
@@ -295,8 +296,8 @@ export default async function HomePage() {
                   </div>
                   <div className="flex items-center justify-between border-t border-outline-variant/50 px-6 pb-6 pt-4">
                     <div>
-                      <span className="block font-body-sm text-body-sm text-on-surface-variant">Starting at</span>
-                      <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{`₹${s.price}`}</span>
+                      <span className="block font-body-sm text-body-sm text-on-surface-variant">Price</span>
+                      <span className="font-price-tabular text-price-tabular tabular-nums text-on-surface">{inr(s.price)}</span>
                     </div>
                     <ArrowFillButton btnText="Book" href={`/services/${s.id}`} size="sm" />
                   </div>
