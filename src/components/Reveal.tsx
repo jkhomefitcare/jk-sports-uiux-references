@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
 
 interface RevealProps {
@@ -16,11 +16,10 @@ interface RevealProps {
  * (once). Uses IntersectionObserver under the hood (passive — no scroll
  * listeners) and animates only transform/opacity. Respects reduced motion.
  *
- * The element starts hidden (opacity: 0) via inline style so it's never
- * visible before animation. When it enters the viewport (or is already in
- * the viewport on mount), it animates to opacity: 1. This works reliably on
- * Chrome/mobile where IntersectionObserver may not fire immediately for
- * above-fold content.
+ * No inline `opacity: 0` style is rendered, so SSR HTML never hides content.
+ * For above-fold content, `useLayoutEffect` detects the viewport on mount
+ * (before paint) so it's visible immediately with no flash. Below-fold
+ * content starts hidden and animates in when scrolled into view.
  */
 export default function Reveal({ children, className, delay = 0, y = 16 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -28,7 +27,7 @@ export default function Reveal({ children, className, delay = 0, y = 16 }: Revea
   const reduce = useReducedMotion();
   const [alreadyVisible, setAlreadyVisible] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ref.current) {
       const rect = ref.current.getBoundingClientRect();
       const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
@@ -44,9 +43,9 @@ export default function Reveal({ children, className, delay = 0, y = 16 }: Revea
     <motion.div
       ref={ref}
       className={className}
-      style={{
-        opacity: 0,
-        transform: `translateY(${reduce ? 0 : y}px)`,
+      initial={{
+        opacity: shouldAnimate ? 1 : 0,
+        y: shouldAnimate ? 0 : reduce ? 0 : y,
       }}
       animate={{
         opacity: shouldAnimate ? 1 : 0,
