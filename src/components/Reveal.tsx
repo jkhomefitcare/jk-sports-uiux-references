@@ -43,10 +43,6 @@ export default function Reveal({ children, className, delay = 0, y = 16 }: Revea
     <motion.div
       ref={ref}
       className={className}
-      initial={{
-        opacity: shouldAnimate ? 1 : 0,
-        y: shouldAnimate ? 0 : reduce ? 0 : y,
-      }}
       animate={{
         opacity: shouldAnimate ? 1 : 0,
         y: shouldAnimate ? 0 : reduce ? 0 : y,

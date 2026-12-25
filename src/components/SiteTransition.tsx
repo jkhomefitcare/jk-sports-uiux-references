@@ -20,7 +20,7 @@ export default function SiteTransition({ children }: { children: React.ReactNode
   return (
     <motion.div
       key={path}
-      initial={{ opacity: 0, y: reduce ? 0 : 8 }}
+      initial={{ opacity: 1, y: 0 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduce ? 0.15 : 0.3, ease: [0.22, 1, 0.36, 1] }}
     >
