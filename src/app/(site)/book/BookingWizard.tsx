@@ -632,7 +632,7 @@ export default function BookingWizard() {
         amount={total}
         title={service?.name ?? ""}
         orderId={pendingOnline?.orderId}
-        keyId={pendingOnline?.keyId ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? undefined}
+        keyId={(pendingOnline?.keyId ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '')) ?? undefined}
         prefill={{ name: name.trim(), contact: phone.trim() }}
         onClose={() => {
           setRzp(false);

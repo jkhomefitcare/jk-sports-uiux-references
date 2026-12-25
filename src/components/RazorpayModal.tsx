@@ -60,7 +60,7 @@ export default function RazorpayModal({
 
     const rzp = new window.Razorpay({
       key: keyId,
-      amount: amount * 100, // Razorpay expects paise; amount prop is in rupees
+      // amount is taken from the server-created order_id; do not trust client-side amount.
       currency: "INR",
       name: "JK Home Fitcare",
       description: title,

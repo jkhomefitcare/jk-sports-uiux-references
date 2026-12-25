@@ -514,8 +514,8 @@ export async function createBooking(input: {
       painAreas: input.painAreas ?? [],
       source: "website",
       status: "new",
-      otp: plainOtp,
       otpHash: hashOtp(plainOtp),
+      otp: null, // plaintext OTP not stored server-side; hash is what verification compares against
       otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
       visitToken: randomUUID(),
       planSteps: [],
@@ -838,12 +838,25 @@ export async function storeRazorpayOrder(bookingNo: string, orderId: string) {
   await updateBooking(b.id, { paymentRazorpayOrderId: orderId });
 }
 
-/** Find a booking by its Razorpay order id and settle it as paid-online. */
-export async function settleOnlinePayment(orderId: string, paymentId: string) {
+/** Find a booking by its Razorpay order id and settle it as paid-online.
+ *  If expectedAmountPaise is provided, the Razorpay order amount must match
+ *  the booking's payable amount (pricePaise - discountPaise) to prevent
+ *  amount-tampering / cross-order settlement attacks.
+ */
+export async function settleOnlinePayment(orderId: string, paymentId: string, opts: { expectedAmountPaise?: number } = {}) {
   const [b] = await db.select().from(bookingsTable).where(eq(bookingsTable.paymentRazorpayOrderId, orderId)).limit(1);
   if (!b) throw new Error("not_found");
   // Already settled (replayed verification call) — no-op, still report success.
   if (b.paymentStatus === "paid" && b.paymentMethod === "online") return b;
+
+  // Amount verification: the Razorpay order amount must equal the booking's
+  // payable amount. This prevents an attacker from settling a booking using a
+  // Razorpay order created for a different (cheaper) booking.
+  const payable = b.pricePaise - (b.discountPaise ?? 0);
+  if (opts.expectedAmountPaise !== undefined && opts.expectedAmountPaise !== payable) {
+    throw new Error("amount_mismatch");
+  }
+
   await updateBooking(b.id, {
     paymentStatus: "paid",
     paymentMethod: "online",

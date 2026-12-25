@@ -1,6 +1,7 @@
 import { createBooking, getBookingDto, storeRazorpayOrder } from "@/db/repo";
 import { db } from "@/db/index";
 import { bookings as bookingsTable } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { track } from "@/lib/posthog-server";
 import { createBookingSchema } from "@/lib/validation";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
@@ -12,8 +13,10 @@ const LOOKUP_LIMIT = 30;
 
 /** Mint a real Razorpay order for a booking. Returns null when gateway isn't configured. */
 async function mintRazorpayOrder(bookingNo: string, amountPaise: number): Promise<string | null> {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  // Strip BOM (\uFEFF) that can be injected by some env-var tools; it would
+  // otherwise corrupt the Basic auth header sent to Razorpay.
+  const keyId = process.env.RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '');
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.replace(/^\uFEFF/, '');
   if (!keyId || !keySecret) return null;
   const res = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
@@ -59,8 +62,12 @@ export async function POST(request: Request) {
       }
       const amountPaise = Math.max(100, rawAmountPaise);
       razorpayOrderId = (await mintRazorpayOrder(booking.bookingNo, amountPaise)) ?? undefined;
+      if (!razorpayOrderId) {
+        // Gateway not configured — fall back to pay-at-visit instead of failing.
+        await db.update(bookingsTable).set({ paymentMethod: "none" }).where(eq(bookingsTable.id, booking.id));
+      }
     }
-    return ok({ booking, razorpayOrderId, keyId: process.env.RAZORPAY_KEY_ID }, 201);
+    return ok({ booking, razorpayOrderId, keyId: process.env.RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '') }, 201);
   } catch (e) {
     console.error("[bookings POST] error:", e);
     return unpackError(e);
@@ -88,7 +95,8 @@ export async function GET(request: Request) {
   const list = await Promise.all(matches.map(async (b) => {
     const dto = await getBookingDto(b.bookingNo, { includeSensitive: authed });
     if (!dto) return null;
-    if (!authed && ["new", "confirmed", "assigned", "arrived", "in_service"].includes(b.status ?? "")) {
+    // visitToken is sensitive — only the authenticated owner may see it.
+    if (authed && ["new", "confirmed", "assigned", "arrived", "in_service"].includes(b.status ?? "")) {
       return { ...dto, visitToken: b.visitToken ?? undefined };
     }
     return dto;
