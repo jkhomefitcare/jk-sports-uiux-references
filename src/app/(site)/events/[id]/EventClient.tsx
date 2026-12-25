@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import FakeQR from "@/components/FakeQR";
 import RazorpayModal from "@/components/RazorpayModal";
 import { IconCalendar, IconMapPin, IconShield, IconTicket } from "@/components/icons";
 import { Modal, toast } from "@/components/ui";
-import { registerEvent } from "@/lib/api";
+import { registerEvent, verifyPayment } from "@/lib/api";
 import type { EventRegistration } from "@/lib/api";
 import { EVENTS } from "@/lib/data";
 import { useDemo } from "@/lib/store";
@@ -26,16 +27,41 @@ export default function EventClient({ id }: { id: string }) {
   const [pay, setPay] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<EventRegistration | null>(null);
+  const [pendingOnline, setPendingOnline] = useState<{ registration: EventRegistration; orderId: string; keyId: string; amountPaise: number } | null>(null);
 
   const valid = name.trim().length > 1 && phone.replace(/\D/g, "").length >= 10;
+
+  const registerAndPay = async () => {
+    if (!valid || submitting) return;
+    setSubmitting(true);
+    try {
+      const { registration, razorpayOrderId, keyId, amountPaise } = await registerEvent({
+        eventId: e.id,
+        name: name.trim(),
+        phone,
+        category: `${cat} · ${size}`,
+        payOnline: true,
+      });
+      if (razorpayOrderId && keyId) {
+        setPendingOnline({ registration, orderId: razorpayOrderId, keyId, amountPaise: amountPaise ?? e.fee * 100 });
+        setPay(true);
+        return;
+      }
+      setDone(registration);
+      setOpen(false);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not register. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <Link href="/events" className="text-sm text-sage-600 hover:underline">← All events</Link>
       <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={e.image} alt={e.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
+          <Image src={e.image} alt={e.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
           <span className="mt-6 inline-block rounded-full bg-[#F4EBD6] px-3 py-1 text-xs font-semibold text-[#7A6222]">{e.type}</span>
           <h1 className="font-display mt-3 text-4xl font-semibold text-sage-900">{e.name}</h1>
           <p className="mt-2 flex items-center gap-1.5 text-sage-700"><IconCalendar className="h-4 w-4 text-sage-400" /> {fmtDate(e.date)} &nbsp;·&nbsp; <IconMapPin className="h-4 w-4 text-sage-400" /> {e.venue}</p>
@@ -63,7 +89,7 @@ export default function EventClient({ id }: { id: string }) {
               <div className="flex justify-between"><span className="text-sage-600">Spots left</span><b className={left < 15 ? "text-clay" : ""}>{left}</b></div>
             </div>
             <div className="mt-3 h-2 rounded-full bg-sage-100"><div className="h-2 rounded-full bg-sage-600" style={{ width: `${Math.min(100, (reg / e.max) * 100)}%` }} /></div>
-            <button className="btn btn-primary mt-6 w-full py-3.5 text-base" disabled={left === 0} onClick={() => { setDone(null); setOpen(true); }}>Register &amp; pay</button>
+            <button className="btn btn-primary mt-6 w-full py-3.5 text-base" disabled={left === 0} onClick={registerAndPay}>Register &amp; pay</button>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-sage-600"><IconShield className="h-3.5 w-3.5" /> Secure Razorpay checkout · instant confirmation</p>
           </div>
         </aside>
@@ -110,18 +136,31 @@ export default function EventClient({ id }: { id: string }) {
         open={pay}
         amount={e.fee}
         title={e.name}
-        onClose={() => setPay(false)}
-        onSuccess={async (method) => {
-          setSubmitting(true);
-          try {
-            const { registration } = await registerEvent({ eventId: e.id, name: name.trim(), phone, category: `${cat} · ${size}`, payOnline: true });
-            setDone(registration);
-          } catch (err) {
-            toast(err instanceof Error ? err.message : "Could not complete registration");
-          } finally {
-            setSubmitting(false);
-            setPay(false);
+        orderId={pendingOnline?.orderId}
+        keyId={pendingOnline?.keyId}
+        prefill={{ name: name.trim(), contact: phone.trim() }}
+        onClose={() => {
+          setPay(false);
+          if (pendingOnline) {
+            setPendingOnline(null);
+            toast("Payment cancelled — your registration is saved; pay at the venue.");
           }
+        }}
+        onSuccess={async ({ paymentId, signature }) => {
+          setPay(false);
+          const pending = pendingOnline;
+          setPendingOnline(null);
+          if (pending && paymentId && signature) {
+            try {
+              await verifyPayment({ orderId: pending.orderId, paymentId, signature });
+              toast("Payment received — registration confirmed");
+            } catch (err) {
+              toast(err instanceof Error ? err.message : "Payment recorded, but verification failed — we'll confirm by email.");
+            }
+          }
+          setDone(pending?.registration ?? null);
+          setOpen(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
     </div>

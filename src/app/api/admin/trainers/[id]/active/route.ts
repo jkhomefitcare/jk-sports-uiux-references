@@ -1,13 +1,15 @@
 import { db } from "@/db/index";
 import { trainers as trainersTable } from "@/db/schema";
-import { err, ok, requireOwner } from "@/lib/api-server";
-import { eq, sql } from "drizzle-orm";
+import { err, ok } from "@/lib/api-server";
+import { sql } from "drizzle-orm";
+import { getCurrentUserRole } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
 
 /* POST /api/admin/trainers/[id]/active — owner sets the active trainer (demo helper) */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  const role = await getCurrentUserRole();
+  if (role !== "owner") return role ? err("forbidden", "Forbidden", 403) : err("unauthorized", "Owner login required", 401);
   const { id } = await params;
   try {
     const [row] = await db

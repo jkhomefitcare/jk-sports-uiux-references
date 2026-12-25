@@ -1,10 +1,13 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import type { ReactNode } from "react";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import MobileTabBar from "@/components/MobileTabBar";
 import OfferBar from "@/components/OfferBar";
+import PromoPopup from "@/components/PromoPopup";
 import SiteNav from "@/components/SiteNav";
-import { BUSINESS } from "@/lib/data";
-
-const LOCALITIES = ["Sector 5", "Civil Township", "Chhend", "Koelnagar", "Udit Nagar"];
+import SiteTransition from "@/components/SiteTransition";
+import WhatsAppFloat from "@/components/WhatsAppFloat";
+import { BUSINESS, SERVICE_AREAS } from "@/lib/data";
 
 const QUICK_LINKS = [
   { href: "/services", label: "Services" },
@@ -14,6 +17,8 @@ const QUICK_LINKS = [
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/join", label: "Join as a trainer" },
+  { href: "/terms", label: "Terms & Conditions" },
+  { href: "/privacy", label: "Privacy Policy" },
 ];
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
@@ -21,21 +26,35 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     <>
       <OfferBar />
       <SiteNav />
-      <main id="main">{children}</main>
-      <footer className="w-full bg-surface-container-low">
+      <main id="main" className="pb-28 lg:pb-0">
+        <SiteTransition>{children}</SiteTransition>
+      </main>
+      <PromoPopup />
+      <footer className="w-full bg-surface-container-low pb-32 lg:pb-0">
         <div className="mx-auto w-full max-w-7xl px-6 py-12">
           <div className="grid grid-cols-1 gap-8 border-b border-outline-variant pb-10 md:grid-cols-4">
             <div className="space-y-3">
-              <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Sports &amp; Wellness</div>
+              <div className="font-headline-sm text-headline-sm font-bold text-on-surface">JK Home Fitcare</div>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                +91 98765 43200<br />
-                care@jksportswellness.in
+                {BUSINESS.phone}<br />
+                hello@jkhomefitcare.in<br />
+                <a href="/api/wa/footer" target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-medium text-primary hover:underline">
+                  Chat on WhatsApp
+                </a><br />
+                <a href="https://search.google.com/local/writereview?placeid=ChIJYcXb1L0fIDoRCnRl5Itc5wQ" target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-medium text-primary hover:underline">
+                  Review us on Google
+                </a>
               </p>
+              <div className="pt-2">
+                <ArrowFillButton btnText="Book a session" href="/book" />
+              </div>
             </div>
             <div>
               <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Localities</h4>
               <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
-                {LOCALITIES.map((l) => <li key={l}>{l}</li>)}
+                {SERVICE_AREAS.map((a) => (
+                  <li key={a.slug}><Link href={`/areas/${a.slug}`} className="transition-colors duration-200 hover:text-primary">{a.name}</Link></li>
+                ))}
               </ul>
             </div>
             <div>
@@ -54,12 +73,21 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                 ))}
               </div>
             </div>
+            <div>
+              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Resources</h4>
+              <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
+                <li key="services"><Link href="/services" className="transition-colors duration-200 hover:text-primary">Services</Link></li>
+                <li key="llms"><a href="/llms.txt" className="transition-colors duration-200 hover:text-primary">AI/LLM Summary</a></li>
+              </ul>
+            </div>
           </div>
           <div className="pt-6 font-body-sm text-body-sm text-on-surface-variant">
-            © 2026 JK Sports &amp; Wellness, Rourkela. All rights reserved.
+            © 2026 JK Home Fitcare, Rourkela. All rights reserved.
           </div>
         </div>
       </footer>
+      <MobileTabBar />
+      <WhatsAppFloat />
     </>
   );
 }

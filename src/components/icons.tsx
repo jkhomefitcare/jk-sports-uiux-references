@@ -316,3 +316,10 @@ export function IconLeaf(props: P) {
     </svg>
   );
 }
+export function IconHeart(props: P) {
+  return (
+    <svg {...base({ ...props, fill: "currentColor", stroke: "none" })}>
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3.5 3.3-3.5 5.68 0 0-2-2-3.5-3.42C8.57 8.3 6.69 11.5 6.69 11.5c0 0-1.13-1.1-1-2.19.37-3.07 3-3.84 3-3.84a2.88 2.88 0 0 1 4 0c0 0 2.5 0.77 3 3.52C17 12.88 19 14 19 14Z" />
+    </svg>
+  );
+}

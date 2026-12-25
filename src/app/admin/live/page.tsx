@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookingDrawer } from "@/components/admin";
 import { Avatar, StatusBadge } from "@/components/ui";
 import { useAdminData } from "@/lib/api";
 import { TRAINERS } from "@/lib/data";
-import { getTrainer, serviceOf, trainerStatus, useNow } from "@/lib/store";
+import { getTrainer, serviceOf, trainerStatus } from "@/lib/store";
 import { cn, fmtSlot, ymd } from "@/lib/utils";
 
 const OPEN = 7 * 60; // 07:00
@@ -25,9 +25,15 @@ function fmtEnd(t: string, duration: number) {
 
 export default function LivePage() {
   const s = useAdminData();
-  const now = useNow(30000);
   const [open, setOpen] = useState<string | null>(null);
-  const today = ymd(new Date(now || Date.now()));
+  const [today, setToday] = useState("");
+
+  useEffect(() => {
+    const update = () => setToday(ymd(new Date()));
+    update();
+    const id = setInterval(update, 30000);
+    return () => clearInterval(id);
+  }, []);
 
   const todays = s.bookings.filter((b) => b.date === today && b.status !== "cancelled").sort((a, b) => a.time.localeCompare(b.time));
 

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin";
 import { Drawer, Stars, StatusBadge, ConfirmDialog, toast } from "@/components/ui";
-import { useAdminData, removeCustomer, updateCustomer } from "@/lib/api";
+import { createCustomer, useAdminData, removeCustomer, updateCustomer } from "@/lib/api";
 import { bookingTotal, getTrainer, serviceOf, useNow } from "@/lib/store";
 import { fmtDate, fmtSlot, inr, whatsappLink } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,9 @@ export default function CustomersPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<{ id: string; name: string } | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [newBusy, setNewBusy] = useState(false);
+  const [newForm, setNewForm] = useState({ name: "", phone: "", area: "", address: "" });
 
   const rows = useMemo(
     () =>
@@ -78,7 +81,10 @@ export default function CustomersPage() {
   return (
     <>
       <PageHeader title="Customers" sub="Patient directory, active care plans &amp; clinical records across Rourkela.">
-        <button className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary" disabled title="Coming soon">
+        <button
+          className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary"
+          onClick={() => setNewOpen(true)}
+        >
           <span className="material-symbols-outlined text-[18px]">add</span>+ New Patient
         </button>
       </PageHeader>
@@ -201,7 +207,7 @@ export default function CustomersPage() {
                 <p className="mt-3 rounded-xl bg-surface-container-low p-3 font-body-sm text-body-sm text-on-surface">{sel.notes || "No special notes."}</p>
               )}
               <div className="mt-4 flex gap-2">
-                <a className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" target="_blank" rel="noreferrer" href={whatsappLink(sel.phone, `Hi ${sel.name.split(" ")[0]}, greetings from JK Sports & Wellness!`)}>WhatsApp</a>
+                <a className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" target="_blank" rel="noreferrer" href={whatsappLink(sel.phone, `Hi ${sel.name.split(" ")[0]}, greetings from JK Home Fitcare!`)}>WhatsApp</a>
                 {!editingNotes && <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => { setNoteDraft(sel.notes); setEditingNotes(true); }}>Edit notes</button>}
                 <button className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-error transition-colors hover:bg-error-container" onClick={() => { setConfirmTarget({ id: sel.id, name: sel.name }); setConfirmOpen(true); }}>Remove customer</button>
               </div>
@@ -219,6 +225,46 @@ export default function CustomersPage() {
         )}
       </Drawer>
       <ConfirmDialog open={confirmOpen} onClose={() => setConfirmOpen(false)} onConfirm={handleRemove} busy={confirmBusy} />
+
+      {newOpen && (
+        <div className="fixed inset-0 z-[70]">
+          <div className="absolute inset-0 bg-on-surface/45 backdrop-blur-[2px]" onClick={() => setNewOpen(false)} />
+          <div className="absolute left-1/2 top-1/2 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-outline-variant bg-surface p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-headline-sm text-headline-sm text-on-surface">Add new patient</h2>
+              <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setNewOpen(false)} aria-label="Close"><span className="material-symbols-outlined">close</span></button>
+            </div>
+            <div className="space-y-4">
+              <div><label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="np-name">Full name *</label><input id="np-name" className="input" value={newForm.name} onChange={(e) => setNewForm({ ...newForm, name: e.target.value })} /></div>
+              <div><label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="np-phone">Mobile *</label><input id="np-phone" className="input" type="tel" inputMode="numeric" value={newForm.phone} onChange={(e) => setNewForm({ ...newForm, phone: e.target.value.replace(/[^\d ]/g, "") })} placeholder="98765 43210" /></div>
+              <div><label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="np-area">Locality</label><input id="np-area" className="input" value={newForm.area} onChange={(e) => setNewForm({ ...newForm, area: e.target.value })} /></div>
+              <div><label className="mb-1.5 block font-label-lg text-label-lg text-on-surface" htmlFor="np-address">Address</label><input id="np-address" className="input" value={newForm.address} onChange={(e) => setNewForm({ ...newForm, address: e.target.value })} /></div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  className="flex-1 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary disabled:opacity-45"
+                  disabled={newBusy || !newForm.name.trim() || newForm.phone.replace(/\D/g, "").length < 10}
+                  onClick={async () => {
+                    setNewBusy(true);
+                    try {
+                      await createCustomer(newForm);
+                      toast("Patient added");
+                      setNewOpen(false);
+                      setNewForm({ name: "", phone: "", area: "", address: "" });
+                    } catch (e) {
+                      toast(e instanceof Error ? e.message : "Could not add patient");
+                    } finally {
+                      setNewBusy(false);
+                    }
+                  }}
+                >
+                  {newBusy ? "Adding…" : "Add patient"}
+                </button>
+                <button className="flex-1 rounded-lg border border-outline-variant px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => setNewOpen(false)}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

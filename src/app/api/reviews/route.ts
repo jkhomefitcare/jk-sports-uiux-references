@@ -1,8 +1,18 @@
-import { getBookingByNoOrId, submitReview } from "@/db/repo";
+import { getBookingByNoOrId, listPublicReviews, submitReview } from "@/db/repo";
 import { err, ok, readJson, unpackError } from "@/lib/api-server";
 import { submitReviewSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+
+/* GET /api/reviews — public verified-review aggregates for the marketing site (no PII) */
+export async function GET() {
+  try {
+    const data = await listPublicReviews();
+    return ok(data);
+  } catch (e) {
+    return unpackError(e);
+  }
+}
 
 /* POST /api/reviews — customer reviews a completed/departed booking */
 export async function POST(request: Request) {

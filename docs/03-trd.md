@@ -69,6 +69,11 @@ SMS_SENDER_ID=...                        # registered DLT sender (PLACEHOLDER)
 RESEND_API_KEY=...                       # (PLACEHOLDER)
 OWNER_PHONE=...                          # for owner alerts (PLACEHOLDER)
 NEXT_PUBLIC_SITE_URL=https://jksportswellness.in  # (PLACEHOLDER)
+NEXT_PUBLIC_POSTHOG_KEY=...                # PostHog project key (PLACEHOLDER)
+NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com  # or EU/self-hosted (PLACEHOLDER)
+SENTRY_DSN=...                             # Sentry server/edge DSN (PLACEHOLDER)
+NEXT_PUBLIC_SENTRY_DSN=...                 # Sentry client DSN (PLACEHOLDER)
+SENTRY_AUTH_TOKEN=...                      # Sentry source-map upload token, build-time only (PLACEHOLDER)
 ```
 
 ## 4. Non-functional requirements

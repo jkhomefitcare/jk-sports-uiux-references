@@ -1,8 +1,8 @@
-# 00 — Project Overview
+﻿# 00 — Project Overview
 
 ## One-paragraph summary
 
-JK Sports & Wellness is a sports-therapy and wellness services business based in **Rourkela, Odisha, India**. It sends verified, ID-checked professionals — massage therapists, physiotherapists, sports trainers, and strength coaches — to customers' **homes, hospitals, or its own centre (JK Centre, Rourkela)**. Customers book online (or via WhatsApp/phone), the owner confirms and assigns a trainer, the trainer visits and logs the visit with OTP verification, and the customer reviews the session afterwards.
+JK Home Fitcare is a sports-therapy and wellness services business based in **Rourkela, Odisha, India**. It sends verified, ID-checked professionals — massage therapists, physiotherapists, sports trainers, and strength coaches — to customers' **homes, hospitals, or its own centre (JK Centre, Rourkela)**. Customers book online (or via WhatsApp/phone), the owner confirms and assigns a trainer, the trainer visits and logs the visit with OTP verification, and the customer reviews the session afterwards.
 
 The business also runs:
 - Paid sports events/workshops (fitness challenge, 5K run, injury-prevention workshops) with online registration and QR tickets.
@@ -21,7 +21,7 @@ A production web platform with three connected surfaces sharing one database:
 
 ## Business facts (authoritative)
 
-- Business name: **JK Sports & Wellness** (PLACEHOLDER if renamed)
+- Business name: **JK Home Fitcare** (PLACEHOLDER if renamed)
 - City: Rourkela, Odisha, India
 - Contact (PLACEHOLDER): phone `+91 98765 43200`, email `hello@jksportswellness.in`, address `Plot 42, Sector 5, Rourkela, Odisha 769002`
 - Owner name (demo): "Jay" — the CRM greets the owner by name

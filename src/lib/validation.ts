@@ -68,6 +68,10 @@ export const createBookingSchema = z.object({
   painAreas: z.array(z.string()).max(12).default([]),
   coupon: z.string().trim().toUpperCase().optional().nullable(),
   payOnline: z.boolean().default(false),
+  whatsappOptIn: z.boolean().default(false),
+  // Mandatory legal consent at checkout (Terms + Privacy, incl. booking all
+  // follow-ups/extensions through JK Home Fitcare). Must be explicitly true.
+  acceptedTerms: z.literal(true, { message: "Please accept the Terms & Conditions and Privacy Policy to book" }),
 });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
@@ -187,6 +191,28 @@ export const createCampaignSchema = z.object({
   count: z.coerce.number().int().nonnegative(),
   channel: campaignChannelSchema,
 });
+
+/* ------------------------------------------------------------------ */
+/* 6b. Free WhatsApp toolkit (admin-managed settings + templates)     */
+/* ------------------------------------------------------------------ */
+
+export const whatsappSettingsSchema = z.object({
+  phone: z
+    .string()
+    .transform((v) => v.replace(/\D/g, ""))
+    .pipe(z.string().regex(/^\d{10,15}$/, "Enter a valid WhatsApp number with country code")),
+  enabled: z.boolean().default(true),
+  defaultMessage: z.string().trim().max(500).default(""),
+  serviceMessages: z.record(z.string(), z.string().trim().max(500)).default({}),
+});
+
+export const whatsappTemplateSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(80),
+  shortcut: z.string().trim().max(24).optional().nullable(),
+  body: z.string().trim().min(1, "Message text is required").max(1500),
+});
+
+export const whatsappTemplatePatchSchema = whatsappTemplateSchema.partial();
 
 /* ------------------------------------------------------------------ */
 /* 7. Auth                                                            */

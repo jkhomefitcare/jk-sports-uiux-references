@@ -1,8 +1,8 @@
-# JK Sports & Wellness — DESIGN.md
+﻿# JK Home Fitcare — DESIGN.md
 
 ## Purpose
 
-Use this file as the single visual and interaction reference for the JK Sports & Wellness production platform. It adapts selected patterns from wellness, scheduling, marketplace, operations, payments, and commerce design systems into one consistent product language.
+Use this file as the single visual and interaction reference for the JK Home Fitcare production platform. It adapts selected patterns from wellness, scheduling, marketplace, operations, payments, and commerce design systems into one consistent product language.
 
 This is a project-specific system for:
 
@@ -10,11 +10,11 @@ This is a project-specific system for:
 2. The owner CRM: confirm bookings, assign trainers, monitor sessions, manage payments, customers, complaints, events, orders, and campaigns.
 3. The trainer app: view assigned work, verify arrival with OTP, run a timed session, submit a report, collect payment, and see earnings.
 
-Do not copy any referenced brand literally. Borrow interaction patterns, then apply the JK Sports & Wellness tokens below.
+Do not copy any referenced brand literally. Borrow interaction patterns, then apply the JK Home Fitcare tokens below.
 
 ## Product character
 
-JK Sports & Wellness should feel **calm, capable, local, and trustworthy**. It is not a luxury spa, a hospital portal, or a generic fitness marketplace. The interface should make a customer feel safe inviting a verified professional into a home or hospital, while helping the owner and trainer move quickly through operational tasks.
+JK Home Fitcare should feel **calm, capable, local, and trustworthy**. It is not a luxury spa, a hospital portal, or a generic fitness marketplace. The interface should make a customer feel safe inviting a verified professional into a home or hospital, while helping the owner and trainer move quickly through operational tasks.
 
 The core message is:
 

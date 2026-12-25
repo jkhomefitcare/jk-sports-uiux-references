@@ -1,4 +1,4 @@
-# 08 — Notifications (WhatsApp / SMS / Email)
+﻿# 08 — Notifications (WhatsApp / SMS / Email)
 
 ## 1. Channels & priority
 
@@ -35,7 +35,7 @@ Rules:
 All templates require Meta approval. Suggested names + content (variables in `{{}}`):
 
 1. `customer_confirmed`
-   > Hi {{first_name}} 👋 Your booking {{booking_no}} for {{service_name}} on {{date}} at {{time}} is confirmed. Our team will assign a verified trainer shortly. — JK Sports & Wellness
+   > Hi {{first_name}} 👋 Your booking {{booking_no}} for {{service_name}} on {{date}} at {{time}} is confirmed. Our team will assign a verified trainer shortly. — JK Home Fitcare
 
 2. `customer_trainer_assigned`
    > Hi {{first_name}}, your trainer is {{trainer_name}} ({{trainer_role}}, ⭐ {{rating}}). Your arrival OTP is {{otp}}. Share it when they arrive. Track: {{track_url}}
@@ -57,8 +57,8 @@ All templates require Meta approval. Suggested names + content (variables in `{{
 
 ## 4. SMS templates (DLT)
 
-- OTP: `Your JK Sports & Wellness OTP is {{otp}}. Valid for 10 minutes. Do not share.`
-- Confirmation fallback: `Booking {{booking_no}} confirmed for {{service_name}} on {{date}} {{time}}. — JK Sports & Wellness`
+- OTP: `Your JK Home Fitcare OTP is {{otp}}. Valid for 10 minutes. Do not share.`
+- Confirmation fallback: `Booking {{booking_no}} confirmed for {{service_name}} on {{date}} {{time}}. — JK Home Fitcare`
 
 ## 5. OTP delivery logic
 

@@ -1,6 +1,19 @@
+﻿import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import ArrowFillButton from "@/components/ui/arrow-fill-button";
 
-export const metadata = { title: "About — JK Sports & Wellness" };
+import { SITE_URL } from "@/lib/site";
+import { SERVICES, TRAINERS } from "@/lib/data";
+
+export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  title: "About — JK Home Fitcare",
+  description:
+    "Clinical-grade sports physiotherapy and home-visit care in Rourkela. Meet the JK Home Fitcare team, our Sector 5 studio, hours and values.",
+  alternates: { canonical: `${SITE_URL}/about` },
+};
 
 const HERO_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCdxe5Gi_tAk9COSuIVlpYpzJWP5nR7otrFpni3WETQhePGPAc4T1nkdoykltnEwr12P__HkFQ1YavelRWHSnAJ3aCV_bQQLYUxEvbLKqtFrdc3cBO7NyL4yKlPPvpojwoD7TovZmNG9hGjK9yHbi_n28P6WuEeq6Qqb5qAv2nDVnbMgr0zmRd0Fz5yaUxrv2uERpnEwp2IFw0XttkitnatCOpmLqNCuaeqT9TIQcM";
@@ -10,10 +23,10 @@ const MAP_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuA4k6YjXYyXTrFdlOX4U9D3MrqTvEZRfc5BfNgOjf__fx-sbbspalFSbfPJ9UrAQi-3BkZtssoVyT2OuSDNjdstAmMAA9ec2irxPrWHOpP8x-j0TcPK5cPeQKThGluF_JmiYYPAk9IXV0KlJciCZytbYiGP_dAigb_zb5iMLYhPDzspQNNh_OcvfMe8vkT7ykat6NfC3Rv3PI5VgmjBD-ROM2oidYQgdEh6MuVcl9s";
 
 const METRICS = [
-  { value: "2,400+", label: "Sessions Completed", sub: "In-studio & home-visit rehab", star: false },
-  { value: "4.9", label: "Average Rating", sub: "Verified patient feedback", star: true },
-  { value: "12+", label: "Rourkela Sectors Covered", sub: "Doorstep care across the city", star: false },
-  { value: "100%", label: "Certified Specialists", sub: "Licensed sports & ortho physios", star: false },
+  { value: `${SERVICES.length}`, label: "Services", sub: "Physio, massage, training & more", star: false },
+  { value: `${TRAINERS.length}`, label: "Verified Professionals", sub: "ID-verified therapists & trainers", star: false },
+  { value: "3", label: "Service Modes", sub: "Home · Hospital · JK Centre", star: false },
+  { value: "1", label: "Rourkela Centre", sub: "Gopabandhu Palli", star: false },
 ];
 
 const VALUES = [
@@ -49,7 +62,7 @@ export default function AboutPage() {
               Clinical-grade sports physiotherapy, rooted in Rourkela.
             </h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
-              JK Sports &amp; Wellness was founded with a quiet conviction: recovery shouldn’t require traveling to a
+              JK Home Fitcare was founded with a quiet conviction: recovery shouldn’t require traveling to a
               metro city or navigating rushed, impersonal clinics. We bring evidence-based sports rehabilitation and
               unhurried home-visit physiotherapy directly to athletes, families, and active adults across Rourkela.
             </p>
@@ -71,10 +84,11 @@ export default function AboutPage() {
           </div>
           <div className="lg:col-span-5">
             <div className="relative rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 className="w-full h-[380px] md:h-[460px] object-cover rounded-lg"
                 src={HERO_IMG}
+                width={720}
+                height={460}
                 alt="Editorial photograph of a serene, sunlit sports physiotherapy studio in Rourkela featuring natural wood treatment tables, soft mint-sage walls, and a physiotherapist calmly guiding a patient through a shoulder mobility exercise."
               />
             </div>
@@ -112,10 +126,11 @@ export default function AboutPage() {
           {/* Left Column: Founder / Clinic Imagery */}
           <div className="lg:col-span-5 space-y-6">
             <div className="rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 className="w-full h-[360px] md:h-[440px] object-cover rounded-lg"
                 src={PHILOSOPHY_IMG}
+                width={640}
+                height={440}
                 alt="Warm, candid editorial portrait of an Indian sports physiotherapist in a tailored deep forest green clinical polo reviewing a recovery plan with a patient in a bright, minimalist Rourkela wellness clinic."
               />
             </div>
@@ -123,7 +138,7 @@ export default function AboutPage() {
               <p className="font-headline-md text-headline-md italic text-on-surface leading-snug">
                 “Sustainable recovery is built on unhurried assessment, honest communication, and consistency.”
               </p>
-              <p className="font-label-lg text-label-lg text-primary mt-3">— Clinical Team, JK Sports &amp; Wellness</p>
+              <p className="font-label-lg text-label-lg text-primary mt-3">— Clinical Team, JK Home Fitcare</p>
             </div>
           </div>
           {/* Right Column: Mission & Core Values */}
@@ -181,7 +196,7 @@ export default function AboutPage() {
                   <div>
                     <p className="font-label-lg text-label-lg text-on-surface">Address</p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant">
-                      Sector 5, Rourkela<br />Odisha 769002, India
+                      Gopabandhu Palli, near Electry Office, Rourkela<br />Odisha 769001, India
                     </p>
                   </div>
                 </div>
@@ -190,32 +205,33 @@ export default function AboutPage() {
                   <div>
                     <p className="font-label-lg text-label-lg text-on-surface">Studio Hours</p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
-                      Mon – Sat: 07:00 – 20:00<br />Sunday: By Appointment
+                      Mon – Sun: 09:00 – 21:00
                     </p>
                   </div>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-4">
-                <Link
-                  href="/book"
-                  className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
-                >
-                  Book a Session
-                </Link>
-                <Link
+                <ArrowFillButton btnText="Book a Session" href="/book" size="md" />
+                <ArrowFillButton
+                  btnText="Contact Us"
                   href="/contact"
-                  className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-200 active:scale-95"
-                >
-                  Contact Us
-                </Link>
+                  size="md"
+                  bgColor="#ffffff"
+                  textColor="#0d5c4b"
+                  fillBgColor="#0d5c4b"
+                  fillTextColor="#ffffff"
+                  hoverFillBgColor="#0d5c4b"
+                  hoverFillTextColor="#ffffff"
+                />
               </div>
             </div>
-            <div className="lg:col-span-5 bg-surface-container-low min-h-[280px] lg:min-h-full">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="w-full h-full object-cover"
+            <div className="relative lg:col-span-5 bg-surface-container-low min-h-[280px] lg:min-h-full">
+              <Image
+                fill
+                sizes="(max-width: 1024px) 100vw, 45vw"
+                className="object-cover"
                 src={MAP_IMG}
-                alt="Clean, minimalist architectural map illustration of Sector 5 in Rourkela, Odisha, styled in soft mint-sage and deep forest green tones with a subtle location pin marking JK Sports & Wellness studio."
+                alt="Clean, minimalist architectural map illustration of Sector 5 in Rourkela, Odisha, styled in soft mint-sage and deep forest green tones with a subtle location pin marking JK Home Fitcare studio."
               />
             </div>
           </div>

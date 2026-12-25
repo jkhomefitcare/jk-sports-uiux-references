@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookingDrawer, PageHeader } from "@/components/admin";
-import { StatusBadge } from "@/components/ui";
-import { useAdminData } from "@/lib/api";
-import { BStatus } from "@/lib/data";
+import { StatusBadge, toast } from "@/components/ui";
+import { assignTrainer, dataMode, useAdminData } from "@/lib/api";
+import { rankTrainerCandidates, type RankableTrainer } from "@/lib/trainer-candidates";
+import { BStatus, TRAINERS } from "@/lib/data";
 import { bookingTotal, getTrainer, serviceOf } from "@/lib/store";
 import { cn, fmtDate, fmtSlot, inr } from "@/lib/utils";
 
@@ -29,6 +30,30 @@ export default function BookingsPage() {
   const setView = (v: "list" | "calendar") => router.replace(`/admin/bookings?view=${v}${f !== "all" ? `&filter=${f}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
   const [q, setQ] = useState(sp.get("q") ?? "");
   const [open, setOpen] = useState<string | null>(null);
+  const [assigningId, setAssigningId] = useState<string | null>(null);
+
+  const candTrainers: RankableTrainer[] = dataMode() === "http"
+    ? s.trainers.filter((t) => t.status === "approved").map((t) => ({
+        id: t.id, name: t.name, gender: t.gender, services: t.services, exp: t.exp,
+        rating: t.rating ?? 0, reviews: t.reviews ?? 0, areas: t.areas ?? [], offDuty: t.offDuty,
+      }))
+    : TRAINERS.map((t) => ({ id: t.id, name: t.name, gender: t.gender, services: t.services, exp: t.exp, rating: t.rating, reviews: t.reviews, areas: [t.area], offDuty: t.offDuty }));
+
+  const doAssign = async (bookingId: string, trainerId: string) => {
+    if (!trainerId) return;
+    const name = candTrainers.find((t) => t.id === trainerId)?.name ?? "Trainer";
+    setAssigningId(bookingId);
+    try {
+      await assignTrainer(bookingId, trainerId);
+      toast(`${name} assigned · notify from the booking`);
+      await s.refresh?.();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Assignment failed — try again");
+      await s.refresh?.().catch(() => {});
+    } finally {
+      setAssigningId(null);
+    }
+  };
 
   const list = useMemo(() => {
     const m = FILTERS.find((x) => x.key === f)!;
@@ -71,13 +96,35 @@ export default function BookingsPage() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {list.map((b) => {
-                  const t = getTrainer(b.trainerId);
+                  const t = s.trainers.find((x) => x.id === b.trainerId) ?? getTrainer(b.trainerId);
+                  const cands = rankTrainerCandidates(b, candTrainers, s.bookings, s.offTrainers);
                   return (
                     <tr key={b.id} tabIndex={0} role="button" aria-label={`Open booking ${b.id}`} className="cursor-pointer transition-colors hover:bg-surface-container-low/60 focus-visible:outline-2 focus-visible:outline-offset--2" onClick={() => setOpen(b.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(b.id); } }}>
                       <td className="px-4 py-3"><p className="font-label-lg text-label-lg text-on-surface">{serviceOf(b.service).emoji} {serviceOf(b.service).name}</p><p className="font-label-sm text-label-sm text-on-surface-variant tabular-nums">{b.id}</p></td>
                       <td className="px-4 py-3"><p className="font-label-lg text-label-lg text-on-surface">{b.name}</p><p className="font-body-sm text-body-sm text-on-surface-variant">{b.area}</p></td>
                       <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface">{fmtDate(b.date)}<br /><span className="font-label-sm text-label-sm text-on-surface-variant tabular-nums">{fmtSlot(b.time)}{b.sameDay ? " · ⚡" : ""}</span></td>
-                      <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface">{t ? t.name : <span className="text-secondary">Unassigned</span>}</td>
+                      <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface" onClick={(e) => e.stopPropagation()}>
+                        {b.status === "confirmed" ? (
+                          <select
+                            aria-label={`Assign trainer for booking ${b.id}`}
+                            className="w-full min-w-[170px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2 py-1.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container disabled:opacity-50"
+                            value=""
+                            disabled={assigningId === b.id}
+                            onChange={(e) => void doAssign(b.id, e.target.value)}
+                          >
+                            <option value="">{assigningId === b.id ? "Assigning…" : candTrainers.length === 0 ? "No approved trainers yet" : "Assign trainer…"}</option>
+                            {cands.map(({ t: ct, st, load, areaMatch, serviceMatch }) => (
+                              <option key={ct.id} value={ct.id} disabled={st === "off"}>
+                                {ct.name}{st === "off" ? " (off duty)" : ""}{areaMatch ? " · same area" : ""}{serviceMatch ? "" : " · not their service"} · {load} that day
+                              </option>
+                            ))}
+                          </select>
+                        ) : t ? (
+                          t.name
+                        ) : (
+                          <span className="text-secondary">Unassigned</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3 font-label-lg text-label-lg text-on-surface tabular-nums">{inr(bookingTotal(b))}<br /><span className={cn("font-label-sm text-label-sm", b.payment.status === "paid" ? "text-on-surface-variant" : "text-tertiary")}>{b.payment.status === "paid" ? "Paid" : "Pending"}</span></td>
                       <td className="px-4 py-3"><StatusBadge status={b.status} /></td>
                     </tr>
@@ -90,9 +137,10 @@ export default function BookingsPage() {
           {/* Mobile: stacked cards */}
           <div className="space-y-3 md:hidden">
             {list.map((b) => {
-              const t = getTrainer(b.trainerId);
+              const t = s.trainers.find((x) => x.id === b.trainerId) ?? getTrainer(b.trainerId);
+              const cands = rankTrainerCandidates(b, candTrainers, s.bookings, s.offTrainers);
               return (
-                <button key={b.id} onClick={() => setOpen(b.id)} className="block w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-left">
+                <div key={b.id} role="button" tabIndex={0} aria-label={`Open booking ${b.id}`} onClick={() => setOpen(b.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(b.id); } }} className="block w-full cursor-pointer rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-left">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-label-lg text-label-lg text-on-surface">{serviceOf(b.service).emoji} {serviceOf(b.service).name}</p>
                     <StatusBadge status={b.status} />
@@ -103,7 +151,24 @@ export default function BookingsPage() {
                     <span className="font-semibold text-on-surface tabular-nums">{inr(bookingTotal(b))} <span className={cn("font-label-sm text-label-sm font-normal", b.payment.status === "paid" ? "text-on-surface-variant" : "text-tertiary")}>{b.payment.status === "paid" ? "· Paid" : "· Pending"}</span></span>
                   </div>
                   <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{t ? `Trainer: ${t.name}` : "Unassigned"}</p>
-                </button>
+                  {b.status === "confirmed" && (
+                    <select
+                      aria-label={`Assign trainer for booking ${b.id}`}
+                      className="mt-2 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-2 py-2 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container disabled:opacity-50"
+                      value=""
+                      disabled={assigningId === b.id}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => void doAssign(b.id, e.target.value)}
+                    >
+                      <option value="">{assigningId === b.id ? "Assigning…" : candTrainers.length === 0 ? "No approved trainers yet" : "Assign trainer…"}</option>
+                      {cands.map(({ t: ct, st, load, areaMatch, serviceMatch }) => (
+                        <option key={ct.id} value={ct.id} disabled={st === "off"}>
+                          {ct.name}{st === "off" ? " (off duty)" : ""}{areaMatch ? " · same area" : ""}{serviceMatch ? "" : " · not their service"} · {load} that day
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
               );
             })}
             {list.length === 0 && <p className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center font-body-sm text-body-sm text-on-surface-variant">No bookings match.</p>}
@@ -119,7 +184,7 @@ export default function BookingsPage() {
                   <button key={b.id} onClick={() => setOpen(b.id)} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-left transition-colors hover:bg-surface-container-low">
                     <div className="flex items-center justify-between"><span className="font-label-sm text-label-sm text-on-surface-variant tabular-nums">{fmtSlot(b.time)}</span><StatusBadge status={b.status} /></div>
                     <p className="mt-1 font-label-lg text-label-lg text-on-surface">{serviceOf(b.service).name}</p>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant">{b.name} · {getTrainer(b.trainerId)?.name ?? "Unassigned"}</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">{b.name} · {s.trainers.find((x) => x.id === b.trainerId)?.name ?? getTrainer(b.trainerId)?.name ?? "Unassigned"}</p>
                   </button>
                 ))}
                 {list.filter((b) => b.date === d).length === 0 && <p className="font-body-sm text-body-sm text-on-surface-variant">—</p>}

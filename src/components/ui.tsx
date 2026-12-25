@@ -77,7 +77,7 @@ export function Logo({ light = false }: { light?: boolean }) {
     <Link href="/" className="flex items-center gap-2.5">
       <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl text-sm font-bold", light ? "bg-white text-primary" : "bg-primary text-white")}>JK</span>
       <span className="leading-tight">
-        <span className={cn("font-display block text-[1.05rem] font-semibold", light ? "text-white" : "text-ink")}>JK Sports &amp; Wellness</span>
+        <span className={cn("font-display block text-[1.05rem] font-semibold", light ? "text-white" : "text-ink")}>JK Home Fitcare</span>
         <span className={cn("block text-[0.65rem] uppercase tracking-[0.18em]", light ? "text-surface-soft" : "text-ink-muted")}>Rourkela · Odisha</span>
       </span>
     </Link>

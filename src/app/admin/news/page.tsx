@@ -31,8 +31,15 @@ export default function AdminNews() {
   const load = async () => setPosts((await listAdminPosts()) as PostView[]);
 
   useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let alive = true;
+    listAdminPosts()
+      .then((p) => {
+        if (alive) setPosts(p as PostView[]);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const openNew = () => {
@@ -160,7 +167,11 @@ export default function AdminNews() {
                 <div>
                   <p className={label}>Cover image</p>
                   <div className="flex items-center gap-3">
-                    {photoPreview && <img src={photoPreview} alt="" className="h-12 w-16 rounded-lg border border-outline-variant object-cover" />}
+                    {photoPreview && (
+                      // Local preview may be a blob: URL — next/image does not support it.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={photoPreview} alt="" className="h-12 w-16 rounded-lg border border-outline-variant object-cover" />
+                    )}
                     <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
                       const f = e.target.files?.[0];
                       if (!f) return;

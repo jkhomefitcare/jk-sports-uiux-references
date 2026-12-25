@@ -1,10 +1,18 @@
 /**
- * Supabase Storage client (browser-safe, uses the publishable/anon key).
- * The `jk-media` bucket is public for reads; writes are allowed via a
- * bucket-scoped RLS policy. For production, replace with service-role
- * uploads + signed URLs.
+ * Supabase browser client for Storage only (browser-safe, uses the
+ * publishable/anon key). Authentication is Clerk's job; Clerk tokens are
+ * deliberately NOT presented to Supabase here — Clerk third-party auth is
+ * not configured on this project (supabase-jk-sports,
+ * ulkppopxilhyyydfdowz), so Storage rejects the Clerk RS256 JWT with
+ * `"alg" (Algorithm) Header Parameter value not allowed`. The jk-media
+ * bucket is public with anon INSERT/UPDATE/DELETE policies, so uploads
+ * go through the anon client directly.
+ *
+ * Server-side auth helpers live in ./auth-server (never import that
+ * module from a Client Component).
  */
-import { createClient } from "@supabase/supabase-js";
+
+import { createBrowserClient } from "@supabase/ssr";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -13,58 +21,52 @@ export const BUCKET = "jk-media";
 
 export function getSupabase() {
   if (!url || !anon) throw new Error("Supabase env vars missing");
-  return createClient(url, anon);
+  return createBrowserClient(url, anon);
 }
-
-const safeName = (name: string) =>
-  name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_").replace(/_{2,}/g, "_").slice(0, 80);
 
 /**
- * Upload a File to Supabase Storage and return its public URL.
- * folder: "gallery" | "trainers" | "avatars"
+ * Upload a File to Supabase Storage via the server-mediated /api/uploads
+ * route (validates type/size/folder server-side) and return its public URL.
+ * Large images are downscaled client-side first to save storage/egress.
  */
 export async function uploadToStorage(file: File, folder: string): Promise<string> {
-  const sb = getSupabase();
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const allowed = ext === "jpg" || ext === "jpeg" || ext === "png" || ext === "webp" ? ext : "jpg";
-  const path = `${folder}/${Date.now()}-${safeName(file.name)}.${allowed}`;
-  const { error } = await sb.storage.from(BUCKET).upload(path, file, {
-    contentType: file.type || "image/jpeg",
-    upsert: false,
-    cacheControl: "31536000",
-  });
-  if (error) throw new Error(error.message);
-  const { data } = sb.storage.from(BUCKET).getPublicUrl(path);
-  return data.publicUrl;
+  let uploadFile: File | Blob = file;
+  if (file.type.startsWith("image/") && file.size > 2_000_000) {
+    try {
+      const blob = await (await fetch(await fileToDataUrl(file))).blob();
+      if (blob && blob.size < file.size) uploadFile = blob;
+    } catch {
+      // Compression unavailable/failed — fall back to the original file.
+    }
+  }
+
+  const form = new FormData();
+  form.append("file", uploadFile, file.name);
+  form.append("folder", folder);
+  const res = await fetch("/api/uploads", { method: "POST", body: form });
+  const payload = (await res.json().catch(() => null)) as { url?: string; error?: { message?: string } } | null;
+  if (!res.ok || !payload?.url) throw new Error(payload?.error?.message ?? "Upload failed");
+  return payload.url;
 }
 
-/** Convert an image File to a small data URL (preview only). */
+/** Downscale an image File to a data URL (client-side, for previews). */
 export async function fileToDataUrl(file: File, maxDim = 1600, quality = 0.82): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const temp = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("canvas");
-        ctx.drawImage(img, 0, 0, w, h);
-        URL.revokeObjectURL(temp);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      } catch (e) {
-        URL.revokeObjectURL(temp);
-        reject(e);
-      }
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(temp);
-      reject(new Error("image-load"));
-    };
-    img.src = temp;
+  const img = new Image();
+  const objectUrl = URL.createObjectURL(file);
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error("Image load failed"));
+    img.src = objectUrl;
   });
+  const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  ctx.drawImage(img, 0, 0, w, h);
+  URL.revokeObjectURL(objectUrl);
+  return canvas.toDataURL("image/jpeg", quality);
 }

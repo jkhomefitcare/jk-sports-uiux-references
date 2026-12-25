@@ -1,5 +1,5 @@
 import { createOffer, listOffers } from "@/db/repo";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError ,  requireRoleGate } from "@/lib/api-server";
 import { z } from "zod";
 
 const offerSchema = z.object({
@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
 
 /* GET /api/admin/offers — all offers (owner) */
 export async function GET() {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   try {
     return ok(await listOffers());
   } catch (e) {
@@ -31,7 +32,8 @@ export async function GET() {
 
 /* POST /api/admin/offers — create an offer */
 export async function POST(request: Request) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   const parsed = offerSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid offer");
   try {

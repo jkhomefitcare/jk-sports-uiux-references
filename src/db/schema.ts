@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, uuid, text, integer, timestamp, date, time, boolean, jsonb, numeric, index, check } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, uuid, text, integer, timestamp, date, time, boolean, jsonb, numeric, index, check, unique } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 /* ---------------------------------- enums ---------------------------------- */
@@ -56,7 +56,20 @@ export const trainers = pgTable("trainers", {
   offDuty: boolean("off_duty").default(false),
   color: text("color"),
   bio: text("bio"),
-  authUserId: uuid("auth_user_id").references(() => authUsers.id, { onDelete: "set null" }),
+  photo: text("photo"),
+  listed: boolean("listed").notNull().default(true),
+  workingHours: text("working_hours").notNull().default("Mon-Sat 07:00-20:00"),
+  areas: text("areas").array().notNull().default([]),
+  payoutUpi: text("payout_upi"),
+  commissionPct: numeric("commission_pct").notNull().default("60"),
+  credentials: text("credentials").array().notNull().default([]),
+  // Clerk user ID (text, e.g. "user_…") — identity lives in Clerk, not Supabase Auth.
+  clerkUserId: text("clerk_user_id"),
+  // Trainer Partner & Non-Circumvention Agreement digital acceptance audit trail.
+  agreementVersion: text("agreement_version"),
+  agreementAcceptedAt: timestamp("agreement_accepted_at", { withTimezone: true }),
+  agreementAcceptedIp: text("agreement_accepted_ip"),
+  agreementUserAgent: text("agreement_user_agent"),
 }, (t) => [
   check("trainers_gender_check", sql`${t.gender} in ('m','f')`),
 ]);
@@ -69,6 +82,8 @@ export const customers = pgTable("customers", {
   area: text("area"),
   address: text("address"),
   notes: text("notes").default(""),
+  whatsappOptIn: boolean("whatsapp_opt_in").default(false).notNull(),
+  whatsappOptInAt: timestamp("whatsapp_opt_in_at", { withTimezone: true }),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -96,6 +111,7 @@ export const bookings = pgTable("bookings", {
   status: bookingStatus("status").default("new"),
   trainerId: uuid("trainer_id").references(() => trainers.id, { onDelete: "set null" }),
   otpHash: text("otp_hash"),
+  otp: text("otp"),
   otpExpiresAt: timestamp("otp_expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   arrivedAt: timestamp("arrived_at", { withTimezone: true }),
@@ -104,13 +120,37 @@ export const bookings = pgTable("bookings", {
   departedAt: timestamp("departed_at", { withTimezone: true }),
   reportChecklist: text("report_checklist").array(),
   reportNotes: text("report_notes"),
+  reportPhotos: text("report_photos").array().notNull().default(sql`'{}'::text[]`),
   paymentStatus: paymentStatus("payment_status").default("pending"),
   paymentMethod: paymentMethod("payment_method").default("none"),
   paymentRazorpayOrderId: text("payment_razorpay_order_id"),
   paymentRazorpayPaymentId: text("payment_razorpay_payment_id"),
   paymentSettledAt: timestamp("payment_settled_at", { withTimezone: true }),
   visitToken: text("visit_token"),
+  // Separate end-of-session OTP (minted at start, distinct from arrival OTP).
+  // Plaintext mirrors the existing `otp` pattern: it is only exposed to the
+  // booking's own customer while in_service; verification uses the hash.
+  endOtpHash: text("end_otp_hash"),
+  endOtp: text("end_otp"),
+  endOtpExpiresAt: timestamp("end_otp_expires_at", { withTimezone: true }),
+  endedBy: text("ended_by"), // trainer | owner
+  payoutHold: boolean("payout_hold").default(false).notNull(),
+  disputeFlag: boolean("dispute_flag").default(false).notNull(),
   planSteps: jsonb("plan_steps").default(sql`'[]'::jsonb`),
+  customerConfirmedAt: timestamp("customer_confirmed_at", { withTimezone: true }),
+  cancelReason: text("cancel_reason"),
+  cancelledBy: text("cancelled_by"),
+  followUpAt: timestamp("follow_up_at", { withTimezone: true }),
+  followUpDone: boolean("follow_up_done").default(false).notNull(),
+  noShow: boolean("no_show").default(false).notNull(),
+  refundFlag: boolean("refund_flag").default(false).notNull(),
+  // Customer Terms & Privacy consent audit trail (accepted at checkout).
+  termsVersion: text("terms_version"),
+  termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+  privacyConsentAt: timestamp("privacy_consent_at", { withTimezone: true }),
+  termsIp: text("terms_ip"),
+  termsUserAgent: text("terms_user_agent"),
+  privacyVersion: text("privacy_version"),
 }, (t) => [
   check("bookings_discount_lte_price", sql`${t.discountPaise} <= ${t.pricePaise}`),
   index("bookings_customer_phone_idx").on(t.customerPhone),
@@ -205,6 +245,7 @@ export const products = pgTable("products", {
   pricePaise: integer("price_paise").notNull(),
   mrpPaise: integer("mrp_paise").notNull(),
   emoji: text("emoji"),
+  imageUrl: text("image_url"),
   stock: integer("stock").default(0),
   tint: text("tint"),
   blurb: text("blurb"),
@@ -259,6 +300,18 @@ export const galleryItems = pgTable("gallery_items", {
   addedAt: timestamp("added_at", { withTimezone: true }).defaultNow(),
 });
 
+export const likes = pgTable("likes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  visitorId: text("visitor_id").notNull(),
+  targetType: text("target_type").notNull(),
+  targetId: text("target_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  check("likes_target_type_check", sql`${t.targetType} in ('service','trainer')`),
+  unique("likes_visitor_target_unique").on(t.visitorId, t.targetType, t.targetId),
+  index("likes_target_idx").on(t.targetType, t.targetId),
+]);
+
 export const trainerApplications = pgTable("trainer_applications", {
   id: uuid("id").primaryKey().defaultRandom(),
   code: text("code").unique(),
@@ -275,9 +328,26 @@ export const trainerApplications = pgTable("trainer_applications", {
   bio: text("bio").notNull(),
   gender: text("gender"),
   photo: text("photo"),
+  clerkUserId: text("clerk_user_id"),
+  refCode: text("ref_code"),
+  // Trainer Partner & Non-Circumvention Agreement acceptance at application time.
+  agreementVersion: text("agreement_version"),
+  agreementAcceptedAt: timestamp("agreement_accepted_at", { withTimezone: true }),
+  agreementAcceptedIp: text("agreement_accepted_ip"),
+  agreementUserAgent: text("agreement_user_agent"),
   status: trainerApplicationStatus("status").default("applied"),
   notice: text("notice"),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow(),
+});
+
+export const adminAuditLog = pgTable("admin_audit_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorClerkId: text("actor_clerk_id"),
+  actorEmail: text("actor_email"),
+  action: text("action").notNull(),
+  target: text("target"),
+  detail: text("detail"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const offers = pgTable("offers", {  id: uuid("id").primaryKey().defaultRandom(),
@@ -322,7 +392,102 @@ export const sessionEvents = pgTable("session_events", {
   index("session_events_booking_at_idx").on(t.bookingId, t.at),
 ]);
 
-/* Supabase auth.users reference (used by trainers.auth_user_id) */
-export const authUsers = pgTable("auth.users", {
-  id: uuid("id").primaryKey(),
+/* ------------------------------ workouts ------------------------------ */
+
+export const exercises = pgTable("exercises", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").unique(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  subcategory: text("subcategory"),
+  targetAreas: text("target_areas").array().notNull().default(sql`'{}'::text[]`),
+  description: text("description"),
+  cues: text("cues"),
+  commonErrors: text("common_errors").array().notNull().default(sql`'{}'::text[]`),
+  difficulty: text("difficulty").notNull().default("beginner"),
+  mediaUrl: text("media_url"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
+
+export const workoutAssignments = pgTable("workout_assignments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  trainerId: uuid("trainer_id").references(() => trainers.id, { onDelete: "set null" }),
+  title: text("title").notNull().default("Session workout"),
+  status: text("status").notNull().default("draft"),
+  scheduledDate: date("scheduled_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  unique("workout_assignments_booking_uidx").on(t.bookingId),
+]);
+
+export const workoutItems = pgTable("workout_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  assignmentId: uuid("assignment_id").notNull().references(() => workoutAssignments.id, { onDelete: "cascade" }),
+  exerciseId: uuid("exercise_id").references(() => exercises.id, { onDelete: "set null" }),
+  position: integer("position").notNull().default(0),
+  name: text("name").notNull(),
+  category: text("category").notNull().default("General"),
+  subcategory: text("subcategory"),
+  sets: integer("sets"),
+  reps: integer("reps"),
+  durationSec: integer("duration_sec"),
+  restSec: integer("rest_sec"),
+  cues: text("cues"),
+  targetAreas: text("target_areas").array().notNull().default(sql`'{}'::text[]`),
+  // Snapshot of the library exercise's illustration at assignment time, so
+  // trainer/customer see exactly what was assigned even if the library
+  // entry is later edited. Fallback at read time: the live exercise row.
+  mediaUrl: text("media_url"),
+  trainerDoneAt: timestamp("trainer_done_at", { withTimezone: true }),
+  trainerDoneBy: text("trainer_done_by"),
+  customerDoneAt: timestamp("customer_done_at", { withTimezone: true }),
+  customerDoneBy: text("customer_done_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index("workout_items_assignment_idx").on(t.assignmentId, t.position),
+]);
+
+export const workoutErrors = pgTable("workout_errors", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  itemId: uuid("item_id").notNull().references(() => workoutItems.id, { onDelete: "cascade" }),
+  bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+  trainerId: uuid("trainer_id").references(() => trainers.id, { onDelete: "set null" }),
+  tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+  severity: text("severity").notNull().default("minor"),
+  deduction: integer("deduction").notNull().default(0),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+/* App-level preferences (e.g. promo broadcast toggle). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+});
+
+/* Free WhatsApp toolkit: reusable message texts managed from /admin/whatsapp. */
+export const whatsappTemplates = pgTable("whatsapp_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  shortcut: text("shortcut"),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+/* Click log for tracked wa.me redirect links (/api/wa/[source]). */
+export const whatsappClicks = pgTable("whatsapp_clicks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  source: text("source").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index("whatsapp_clicks_source_idx").on(t.source),
+  index("whatsapp_clicks_created_idx").on(t.createdAt),
+]);
+

@@ -1,12 +1,13 @@
 import { updateComplaint } from "@/db/repo";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError ,  requireRoleGate } from "@/lib/api-server";
 import { updateComplaintSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 /* PATCH /api/complaints/:id — owner updates status/assignee/resolution */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   const { id } = await params;
   const parsed = updateComplaintSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", "Invalid complaint update");

@@ -3,14 +3,15 @@
  * Error shape follows docs/05-api-contracts.md §10:
  *   { error: { code, message } }
  *
- * Auth: stateless signed session cookies (HMAC-SHA256). The server signs a
- * short-lived token with a server secret; no DB session rows are needed, so
- * sessions survive restarts and work across instances sharing the secret.
+ * Auth: Clerk (email/password + Google OAuth). Roles come from Clerk
+ * publicMetadata.role ("owner" | "trainer" | "customer"), with the
+ * admin-email list as owner fallback (see lib/roles). Server-side routes
+ * read the session via lib/auth-server getCurrentUser().
  */
 
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { getCurrentUser } from "@/lib/auth-server";
 
 /* ------------------------------------------------------------------ */
 /* Responses                                                          */
@@ -32,7 +33,7 @@ export async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-/** Contract status mapping for known error codes (thrown by server-store). */
+/** Contract status mapping for known error codes. */
 const STATUS_BY_CODE: Record<string, number> = {
   validation_error: 400,
   unauthorized: 401,
@@ -44,13 +45,67 @@ const STATUS_BY_CODE: Record<string, number> = {
   conflict: 409,
   rate_limited: 429,
   internal_error: 500,
+  service_not_found: 404,
+  mode_not_supported: 400,
+};
+
+/** Domain-error messages that map to human-readable safe messages. */
+const SAFE_MESSAGE_BY_CODE: Record<string, string> = {
+  service_not_found: "Service not found",
+  mode_not_supported: "This mode isn't available for the selected service",
+  not_found: "Not found",
+  validation_error: "Invalid request",
+  unauthorized: "Unauthorized",
+  wrong_otp: "Wrong OTP",
+  bad_status_transition: "This booking can't be moved to that status",
+  trainer_unavailable: "Trainer is not available",
+  coupon_invalid: "Invalid coupon code",
+  conflict: "This booking is already in progress",
+  rate_limited: "Too many requests — try again in a minute",
+  internal_error: "Something went wrong. Please try again.",
 };
 
 export function unpackError(e: unknown) {
-  const message = e instanceof Error ? e.message : "Unexpected error";
-  const code = STATUS_BY_CODE[message] ? message : "internal_error";
-  const status = STATUS_BY_CODE[message] ?? 500;
-  return err(code, message, status);
+  const error = e instanceof Error ? e : new Error(String(e));
+  // Prefer a machine-readable .code (Postgres errors carry .code like "23505");
+  // fall back to the error message.
+  const code = (error as { code?: string }).code ? String((error as { code?: string }).code) : error.message;
+  const status = STATUS_BY_CODE[code] ?? 500;
+  // Never echo internal driver/stack details to clients.
+  const safeMessage = SAFE_MESSAGE_BY_CODE[code] ?? "Something went wrong. Please try again.";
+  return err(code, safeMessage, status);
+}
+
+/* ------------------------------------------------------------------ */
+/* Simple in-memory rate limiting (per-process)                       */
+/* ------------------------------------------------------------------ */
+
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX = 30;
+const buckets = new Map<string, number[]>();
+
+export function rateLimit(key: string, max = RATE_MAX, windowMs = RATE_WINDOW_MS): boolean {
+  const now = Date.now();
+  const recent = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) {
+    buckets.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  buckets.set(key, recent);
+  return true;
+}
+
+export function clientIp(request: Request): string {
+  return request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown";
+}
+
+/** Audit metadata for legal acceptances: client IP (first hop) + user-agent. */
+export function requestAuditMeta(request: Request): { ip: string; userAgent: string } {
+  const forwarded = request.headers.get("x-forwarded-for") ?? "";
+  const ip = forwarded.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.headers.get("cf-connecting-ip") || "unknown";
+  const userAgent = (request.headers.get("user-agent") ?? "unknown").slice(0, 512);
+  return { ip, userAgent };
 }
 
 /* ------------------------------------------------------------------ */
@@ -76,112 +131,95 @@ export function verifyPassword(password: string, stored: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* Sessions: signed cookie token                                      */
+/* Auth: Clerk session helpers                                        */
 /* ------------------------------------------------------------------ */
 
-export interface SessionUser {
-  role: "owner" | "trainer";
-  name: string;
-  trainerId?: string;
-  photo?: string;
-}
+export type ApiSession = {
+  userId: string;
+  email: string | null;
+  role: "owner" | "trainer" | "customer";
+};
 
-const COOKIE_NAME = "jk_session";
-const SESSION_TTL = 7 * 24 * 3600 * 1000; // 7 days
-const SESSION_SECRET = process.env.SESSION_SECRET ?? "jk-dev-secret-change-me";
-
-const b64u = (buf: Buffer) => buf.toString("base64url");
-const unb64u = (s: string) => Buffer.from(s, "base64url");
-
-interface SessionPayload extends SessionUser {
-  exp: number;
-}
-
-export function signSession(user: SessionUser): string {
-  const payload: SessionPayload = { ...user, exp: Date.now() + SESSION_TTL };
-  const body = b64u(Buffer.from(JSON.stringify(payload)));
-  const sig = b64u(createHmac("sha256", SESSION_SECRET).update(body).digest());
-  return `${body}.${sig}`;
-}
-
-export function readSession(token: string | undefined): SessionUser | null {
-  if (!token) return null;
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return null;
-  const expected = b64u(createHmac("sha256", SESSION_SECRET).update(body).digest());
-  if (expected.length !== sig.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) {
-    return null;
-  }
-  try {
-    const payload = JSON.parse(unb64u(body).toString("utf8")) as SessionPayload;
-    if (!payload || typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
-    if (payload.role !== "owner" && payload.role !== "trainer") return null;
-    return { role: payload.role, name: payload.name, trainerId: payload.trainerId, photo: payload.photo };
-  } catch {
-    return null;
-  }
-}
-
-export async function currentUser(): Promise<SessionUser | null> {
-  const jar = await cookies();
-  return readSession(jar.get(COOKIE_NAME)?.value);
-}
-
-export async function requireOwner(): Promise<SessionUser | null> {
-  const user = await currentUser();
-  return user?.role === "owner" ? user : null;
-}
-
-/** Attach the session cookie to a response. */
-export function withSession(response: NextResponse, user: SessionUser) {
-  response.cookies.set(COOKIE_NAME, signSession(user), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_TTL / 1000,
-  });
-  return response;
-}
-
-/** Clear the session cookie on a response. */
-export function withoutSession(response: NextResponse) {
-  response.cookies.delete(COOKIE_NAME);
-  return response;
-}
-
-/* ------------------------------------------------------------------ */
-/* Demo auth (kept for owner + trainer-pattern fallback)              */
-/* ------------------------------------------------------------------ */
-
-const OWNER_EMAIL = process.env.OWNER_EMAIL ?? "owner@jksportswellness.in";
-const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? "owner1234";
-
-export function loginUser(email: string, password: string): SessionUser | null {
-  if (email.toLowerCase() === OWNER_EMAIL.toLowerCase() && password === OWNER_PASSWORD) {
-    return { role: "owner", name: "Jay" };
-  }
-  // Trainer login (demo): any trainer email matches the trainer code pattern.
-  const m = email.toLowerCase().match(/^trainer(.+)@/);
-  if (m?.[1]) {
-    return { role: "trainer", name: "Trainer", trainerId: `t${m[1]}` };
-  }
-  return null;
+/** Get the current Clerk session for API routes. Returns null when signed out. */
+export async function apiSession(): Promise<ApiSession | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return { userId: user.id, email: user.email, role: user.role };
 }
 
 /**
- * Supabase-backed trainer login: matches an approved application by
- * email + (hashed) password.
+ * True when a trainer session has not accepted the current Partner
+ * Agreement version (server-side mirror of the /trainer UI gate, closing
+ * direct-API bypass). Fail-open on lookup errors (demo/offline/no DB);
+ * returns false for owners/customers and when no trainer row exists.
  */
-export async function loginUserFromDb(email: string, password: string): Promise<SessionUser | null> {
+export async function trainerAgreementBlocked(session: ApiSession | null): Promise<boolean> {
+  if (!session || session.role !== "trainer") return false;
   try {
-    const { findApprovedTrainerByEmail } = await import("@/db/repo");
-    const app = await findApprovedTrainerByEmail(email, password);
-    if (app) {
-      return { role: "trainer", name: app.name, trainerId: app.code ?? undefined, photo: app.photo ?? undefined };
-    }
+    const [{ getTrainerAgreementVersion }, { TRAINER_AGREEMENT_VERSION }] = await Promise.all([
+      import("@/db/repo"),
+      import("@/lib/legal"),
+    ]);
+    const version = await getTrainerAgreementVersion(session.userId, session.email);
+    return version !== undefined && version !== TRAINER_AGREEMENT_VERSION;
   } catch {
-    /* DB unavailable → fall through to demo rules */
+    return false;
   }
-  return null;
+}
+
+/** Require a specific role. Returns the session or null. */
+export async function requireApiRole(role: "owner" | "trainer"): Promise<ApiSession | null> {
+  const s = await apiSession();
+  if (!s || s.role !== role) return null;
+  if (role === "trainer" && (await trainerAgreementBlocked(s))) return null;
+  return s;
+}
+
+/** Require any staff session (owner or trainer). Returns the session or null. */
+export async function requireApiStaff(): Promise<ApiSession | null> {
+  const s = await apiSession();
+  if (!s || s.role === "customer") return null;
+  if (s.role === "trainer" && (await trainerAgreementBlocked(s))) return null;
+  return s;
+}
+
+/**
+ * Role gate with correct HTTP semantics: signed-out → 401 "unauthorized",
+ * signed-in but wrong role → 403 "forbidden". (The old proxy enforced the
+ * 403 half for /api/admin/*; route handlers now own both halves.)
+ *
+ * Usage:
+ *   const gate = await requireRoleGate("owner"); // or "trainer" | "staff"
+ *   if (gate.response) return gate.response;
+ */
+export async function requireRoleGate(
+  required: "owner" | "trainer" | "staff",
+  opts?: { skipAgreementGate?: boolean },
+): Promise<{ session: ApiSession | null; response: NextResponse | null }> {
+  let session: ApiSession | null;
+  try {
+    session = await apiSession();
+  } catch (e) {
+    // Clerk backend failure (e.g. wrong/missing CLERK_SECRET_KEY in the
+    // deployment env) — surface a clean 500 instead of an unhandled throw,
+    // which Next renders as an HTML error page the client can't parse.
+    console.error("[requireRoleGate] Clerk session lookup failed", e);
+    return {
+      session: null,
+      response: err("internal_error", "Authentication service unavailable. Please try again later.", 500),
+    };
+  }
+  if (!session) {
+    const message =
+      required === "staff" ? "Login required" : `${required === "owner" ? "Owner" : "Trainer"} login required`;
+    return { session: null, response: err("unauthorized", message, 401) };
+  }
+  const allowed = required === "staff" ? session.role !== "customer" : session.role === required;
+  if (!allowed) {
+    return { session, response: err("forbidden", "Forbidden", 403) };
+  }
+  if (required === "trainer" && !opts?.skipAgreementGate && (await trainerAgreementBlocked(session))) {
+    return { session, response: err("agreement_required", "Please accept the current Trainer Partner Agreement to continue", 403) };
+  }
+  return { session, response: null };
 }

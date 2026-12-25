@@ -1,21 +1,27 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookingDrawer, Metric, PageHeader } from "@/components/admin";
 import { StatusBadge } from "@/components/ui";
 import { useAdminData } from "@/lib/api";
 import { TRAINERS } from "@/lib/data";
-import { bookingTotal, getTrainer, serviceOf, trainerStatus, useNow } from "@/lib/store";
+import { bookingTotal, getTrainer, serviceOf, trainerStatus } from "@/lib/store";
 import { ago, cn, fmtSlot, inr, ymd } from "@/lib/utils";
 
 const KIND_ICON: Record<string, string> = { booking: "event_note", assign: "person", arrive: "location_on", start: "play_circle", complete: "check_circle", review: "star", complaint: "report_problem", payment: "account_balance_wallet", event: "celebration", message: "campaign", order: "receipt_long" };
 
 export default function AdminDashboard() {
   const s = useAdminData();
-  const now = useNow(30000);
+  const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState<string | null>(null);
-  const today = ymd(new Date(now || Date.now()));
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const today = ymd(new Date(now));
 
   const todays = s.bookings.filter((b) => b.date === today && b.status !== "cancelled").sort((a, b) => a.time.localeCompare(b.time));
   const newB = s.bookings.filter((b) => b.status === "new");
@@ -28,11 +34,15 @@ export default function AdminDashboard() {
   const paidToday = s.bookings.filter((b) => b.payment.status === "paid" && b.date === today).reduce((a, b) => a + bookingTotal(b), 0);
   const evToday = s.registrations.filter((r) => now && now - r.createdAt < 86400000).reduce((a, r) => a + r.amount, 0);
   const ordToday = s.orders.filter((o) => now && now - o.createdAt < 86400000).reduce((a, o) => a + o.total, 0);
-  const todayRev = paidToday + evToday + ordToday + 3600;
-  const hist = [4200, 5100, 3800, 6200, 5700, 7100];
+  const todayRev = paidToday + evToday + ordToday;
+  // revenue histogram: actual daily paid totals for the last 6 completed days
+  const hist = Array.from({ length: 6 }, (_, i) => {
+    const day = ymd(new Date(now - (6 - i) * 86400000));
+    return s.bookings.filter((b) => b.payment.status === "paid" && b.date === day).reduce((a, b) => a + bookingTotal(b), 0);
+  });
   const bars = [...hist, todayRev];
   const max = Math.max(...bars) * 1.15;
-  const labels = Array.from({ length: 7 }, (_, i) => new Date((now || Date.now()) - (6 - i) * 86400000).toLocaleDateString("en-IN", { weekday: "short" }));
+  const labels = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 86400000).toLocaleDateString("en-IN", { weekday: "short" }));
 
   const needs = [...newB, ...s.bookings.filter((b) => b.status === "confirmed")];
 
@@ -41,7 +51,7 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <PageHeader title="Good day, Jay" sub="Here's what's happening at JK Sports & Wellness right now.">
+      <PageHeader title="Good day, Jay" sub="Here's what's happening at JK Home Fitcare right now.">
         <Link href="/book" className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
           <span className="material-symbols-outlined text-[18px]">add</span>+ New booking (public form)
         </Link>
@@ -53,7 +63,7 @@ export default function AdminDashboard() {
         <Metric icon={<span className="material-symbols-outlined text-[18px]">timelapse</span>} label="Active services" value={live.length} hint="On site right now" tone={live.length ? "live" : "default"} />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">badge</span>} label="Trainers available" value={`${available}/${TRAINERS.length}`} hint="Ready to assign" />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">groups</span>} label="Total customers" value={s.customers.length} hint="In your CRM" />
-        <Metric icon={<span className="material-symbols-outlined text-[18px]">task_alt</span>} label="Completed services" value={completed + 126} hint="All time" />
+        <Metric icon={<span className="material-symbols-outlined text-[18px]">task_alt</span>} label="Completed services" value={completed} hint="All time" />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">account_balance_wallet</span>} label="Pending payments" value={inr(pendingAmt)} hint="Unpaid after service" tone={pendingAmt ? "alert" : "default"} />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">error</span>} label="Open complaints" value={openComp} hint="Need resolution" tone={openComp ? "alert" : "default"} />
       </div>

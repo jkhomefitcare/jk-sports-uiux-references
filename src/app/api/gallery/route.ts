@@ -1,5 +1,5 @@
 import { createGalleryItem, listGallery } from "@/db/repo";
-import { err, ok, readJson, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, readJson, requireApiRole, unpackError ,  requireRoleGate } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,8 @@ export async function GET() {
 
 /* POST /api/gallery — owner publishes a photo */
 export async function POST(request: Request) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   const body = await readJson(request);
   const src = (body as { src?: unknown })?.src;
   const caption = (body as { caption?: unknown })?.caption;

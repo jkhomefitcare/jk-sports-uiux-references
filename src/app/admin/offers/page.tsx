@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/admin";
 import { toast } from "@/components/ui";
 import {
   bulkCreateCoupons, createCoupon, createOffer, deleteCoupon, deleteOffer,
-  listAdminOffers, listCoupons, toggleCoupon, updateOffer, useAdminData,
+  getPublicPromos, listAdminOffers, listCoupons, setPromoBroadcast, toggleCoupon, updateOffer, useAdminData,
 } from "@/lib/api";
 import { uploadToStorage } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -65,6 +65,22 @@ export default function AdminOffers() {
 
   const [bulk, setBulk] = useState({ prefix: "JKMEGA", count: 10, discountPct: 20 });
   const [newCoupon, setNewCoupon] = useState({ code: "", discountPct: 10, maxUses: "" });
+  const [broadcast, setBroadcast] = useState<boolean | null>(null);
+  const [broadcastBusy, setBroadcastBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getPublicPromos()
+      .then((r) => {
+        if (alive) setBroadcast(r.enabled);
+      })
+      .catch(() => {
+        if (alive) setBroadcast(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const load = async () => {
     if (tab === "offers") setOffers((await listAdminOffers()) as OfferView[]);
@@ -72,8 +88,15 @@ export default function AdminOffers() {
   };
 
   useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let alive = true;
+    listAdminOffers()
+      .then((o) => {
+        if (alive) setOffers(o as OfferView[]);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
   const switchTab = async (t: "offers" | "coupons") => {
     setTab(t);
@@ -142,6 +165,33 @@ export default function AdminOffers() {
         {tab === "offers" && (
           <button className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary" onClick={openNew}>
             <span className="material-symbols-outlined text-[18px]">add</span> New offer
+          </button>
+        )}
+        {broadcast !== null && (
+          <button
+            type="button"
+            disabled={broadcastBusy}
+            aria-pressed={broadcast}
+            onClick={async () => {
+              setBroadcastBusy(true);
+              try {
+                const next = !broadcast;
+                await setPromoBroadcast(next);
+                setBroadcast(next);
+                toast(next ? "Live-deal popups turned ON for visitors" : "Live-deal popups turned OFF");
+              } catch {
+                toast("Could not update broadcast setting");
+              } finally {
+                setBroadcastBusy(false);
+              }
+            }}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full border px-4 py-2 font-label-lg text-label-lg transition-colors disabled:opacity-50",
+              broadcast ? "border-primary-container bg-primary-fixed text-on-primary-fixed" : "border-outline-variant bg-surface-container-lowest text-on-surface-variant",
+            )}
+          >
+            <span className="material-symbols-outlined text-[18px]">{broadcast ? "notifications_active" : "notifications_off"}</span>
+            {broadcast ? "Live-deal popups: ON" : "Live-deal popups: OFF"}
           </button>
         )}
       </PageHeader>

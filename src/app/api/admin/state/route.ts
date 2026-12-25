@@ -1,11 +1,12 @@
 import { buildAdminState } from "@/db/repo";
-import { err, ok, currentUser } from "@/lib/api-server";
+import { err, ok, requireApiRole ,  requireRoleGate } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
-/* GET /api/admin/state — full operational state (owner or trainer surfaces) */
+/* GET /api/admin/state — full operational state (owner only) */
 export async function GET() {
-  if (!(await currentUser())) return err("unauthorized", "Login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   try {
     return ok(await buildAdminState());
   } catch {

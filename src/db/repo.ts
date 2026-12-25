@@ -1,8 +1,10 @@
-import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
-import { randomUUID } from "crypto";
+import { and, count, asc, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { createHash, randomInt, randomUUID } from "crypto";
 import { db } from "./index";
 import {
+  adminAuditLog as adminAuditLogTable,
   activity as activityTable,
+  appSettings as appSettingsTable,
   bookingTimeline as bookingTimelineTable,
   bookings as bookingsTable,
   campaigns as campaignsTable,
@@ -11,21 +13,89 @@ import {
   customers as customersTable,
   eventRegistrations as eventRegistrationsTable,
   events as eventsTable,
+  exercises as exercisesTable,
+  workoutAssignments as workoutAssignmentsTable,
+  workoutErrors as workoutErrorsTable,
+  workoutItems as workoutItemsTable,
   galleryItems as galleryItemsTable,
+  likes as likesTable,
   offers as offersTable,
   orders as ordersTable,
   posts as postsTable,
   products as productsTable,
   reviews as reviewsTable,
+  serviceMode,
   services as servicesTable,
   sessionEvents as sessionEventsTable,
   trainerApplications as trainerApplicationsTable,
   trainers as trainersTable,
+  whatsappClicks as whatsappClicksTable,
+  whatsappTemplates as whatsappTemplatesTable,
 } from "./schema";
-import { COUPONS } from "@/lib/data";
+import { BUSINESS, COUPONS } from "@/lib/data";
+import {
+  DEFAULT_WHATSAPP_SETTINGS,
+  WHATSAPP_SETTINGS_KEY,
+  normalizeWhatsAppNumber,
+  type WhatsAppSettings,
+  type WhatsAppSubscriber,
+} from "@/lib/whatsapp";
 import { hashPassword, verifyPassword } from "@/lib/api-server";
 
 /* ---------------------------------- helpers ---------------------------------- */
+
+/** Append-only admin audit trail (access changes, payouts, decisions). */
+export async function logAdminAction(input: {
+  actorClerkId?: string | null;
+  actorEmail?: string | null;
+  action: string;
+  target?: string | null;
+  detail?: string | null;
+}) {
+  try {
+    await db.insert(adminAuditLogTable).values({
+      actorClerkId: input.actorClerkId ?? null,
+      actorEmail: input.actorEmail ?? null,
+      action: input.action,
+      target: input.target ?? null,
+      detail: input.detail ?? null,
+    });
+  } catch {
+    // Audit logging must never break the underlying admin action.
+  }
+}
+
+/** Completed-jobs count + average rating per trainer (uuid-keyed). */
+function trainerStats(
+  bookings: { id: string; trainerId: string | null; status: string | null }[],
+  reviews: { bookingId: string; rating: number }[],
+) {
+  const done = new Map<string, number>();
+  const bookingTrainer = new Map<string, string>();
+  for (const b of bookings) {
+    if (!b.trainerId) continue;
+    bookingTrainer.set(b.id, b.trainerId);
+    if (b.status === "departed" || b.status === "completed") {
+      done.set(b.trainerId, (done.get(b.trainerId) ?? 0) + 1);
+    }
+  }
+  const ratingSum = new Map<string, number>();
+  const ratingCount = new Map<string, number>();
+  for (const r of reviews) {
+    const tid = bookingTrainer.get(r.bookingId);
+    if (!tid) continue;
+    ratingSum.set(tid, (ratingSum.get(tid) ?? 0) + r.rating);
+    ratingCount.set(tid, (ratingCount.get(tid) ?? 0) + 1);
+  }
+  return (trainerUuid: string) => {
+    const c = ratingCount.get(trainerUuid) ?? 0;
+    return {
+      jobsDone: done.get(trainerUuid) ?? 0,
+      reviews: c,
+      rating: c ? Math.round(((ratingSum.get(trainerUuid) ?? 0) / c) * 10) / 10 : undefined as number | undefined,
+    };
+  };
+}
 
 const now = () => Date.now();
 const ts = (d: Date | null | undefined) => (d ? new Date(d).getTime() : undefined);
@@ -33,6 +103,136 @@ const fromTs = (n: number | null | undefined) => (n ? new Date(n) : null);
 const RUB = (paise: number) => paise / 100;
 const PAISE = (rupees: number) => Math.round(rupees * 100);
 const normPhone = (p: string) => "+91 " + p.replace(/\D/g, "").slice(-10);
+
+/* ---------------------------------- Public reviews (trust surface) ---------------------------------- */
+
+export interface PublicReviewItem {
+  serviceSlug: string;
+  serviceName: string;
+  rating: number;
+  text: string;
+  at?: string;
+}
+
+export interface PublicReviewsBundle {
+  overall: { count: number; avg: number };
+  byService: Record<string, { count: number; avg: number }>;
+  items: PublicReviewItem[];
+  sessionsDelivered: number;
+  trainerCount: number;
+}
+
+/** Public review aggregates for the marketing site (no PII — names/phones stripped). */
+export async function listPublicReviews(): Promise<PublicReviewsBundle> {
+  const rows = await db
+    .select({
+      rating: reviewsTable.rating,
+      text: reviewsTable.text,
+      createdAt: reviewsTable.createdAt,
+      serviceId: bookingsTable.serviceId,
+    })
+    .from(reviewsTable)
+    .innerJoin(bookingsTable, eq(reviewsTable.bookingId, bookingsTable.id));
+
+  const svcIds = [...new Set(rows.map((r) => r.serviceId))];
+  const svcs = svcIds.length
+    ? await db.select({ id: servicesTable.id, slug: servicesTable.slug, name: servicesTable.name }).from(servicesTable).where(inArray(servicesTable.id, svcIds))
+    : [];
+  const svcMap = new Map(svcs.map((s) => [s.id, s]));
+
+  const items: PublicReviewItem[] = rows
+    .map((r) => ({
+      serviceSlug: svcMap.get(r.serviceId)?.slug ?? r.serviceId,
+      serviceName: svcMap.get(r.serviceId)?.name ?? "Service",
+      rating: r.rating,
+      text: r.text ?? "",
+      at: r.createdAt ? r.createdAt.toISOString() : undefined,
+    }))
+    .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+
+  const count = items.length;
+  const avg = count ? Number((items.reduce((s, i) => s + i.rating, 0) / count).toFixed(1)) : 0;
+
+  const byService: Record<string, { count: number; avg: number }> = {};
+  for (const i of items) {
+    const cur = byService[i.serviceSlug] ?? { count: 0, avg: 0 };
+    cur.count += 1;
+    cur.avg = Number(((cur.avg * (cur.count - 1) + i.rating) / cur.count).toFixed(1));
+    byService[i.serviceSlug] = cur;
+  }
+
+  const deliveredRows = await db.select({ status: bookingsTable.status }).from(bookingsTable);
+  const sessionsDelivered = deliveredRows.filter((b) => b.status === "completed" || b.status === "departed").length;
+
+  const trainerRows = await db.select({ id: trainersTable.id }).from(trainersTable);
+
+  return { overall: { count, avg }, byService, items, sessionsDelivered, trainerCount: trainerRows.length };
+}
+
+/* ---------------------------------- OTP ---------------------------------- */
+
+const OTP_TTL_MS = 30 * 60 * 1000;
+
+export function hashOtp(otp: string): string {
+  return createHash("sha256").update(otp).digest("hex");
+}
+
+/** Legacy plaintext values are accepted; new bookings store hash + plain (plain is what the customer sees). */
+export function otpMatches(b: { otpHash: string | null; otp?: string | null }, otp: string): boolean {
+  if (b.otp && b.otp === otp) return true;
+  return b.otpHash === otp || b.otpHash === hashOtp(otp);
+}
+
+/* ------------------------- session-end hardening ------------------------- */
+
+/** A session completed before this fraction of its planned duration is
+ *  accepted (the customer may legitimately cut a session short) but its
+ *  payout is held for owner review / customer confirmation. */
+export const SHORT_SESSION_RATIO = 0.8;
+/** End OTP stays valid this long past the planned end (extensions push it). */
+export const END_OTP_GRACE_MS = 30 * 60 * 1000;
+/** Unconfirmed departed sessions become payout-eligible after this window
+ *  (unless held/disputed) so a silent customer cannot block pay forever. */
+export const PAYOUT_CONFIRM_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function mintOtpCode(exclude?: string | null): string {
+  let code = String(randomInt(1000, 10000));
+  while (code === exclude) code = String(randomInt(1000, 10000));
+  return code;
+}
+
+/** Mint the separate end-of-session OTP for a starting session. It must
+ *  differ from the arrival OTP the trainer already heard at the door. */
+export function issueEndOtpPatch(b: { otp?: string | null; durationMin: number }, now = new Date()) {
+  const plain = mintOtpCode(b.otp);
+  return {
+    endOtp: plain,
+    endOtpHash: hashOtp(plain),
+    endOtpExpiresAt: new Date(now.getTime() + (b.durationMin || 60) * 60 * 1000 + END_OTP_GRACE_MS),
+  };
+}
+
+export function endOtpMatches(
+  b: { endOtpHash: string | null; endOtp?: string | null; endOtpExpiresAt?: Date | null },
+  otp: string,
+): boolean {
+  if (!b.endOtpHash && !b.endOtp) return false;
+  if (b.endOtpExpiresAt && new Date(b.endOtpExpiresAt).getTime() < Date.now()) return false;
+  if (b.endOtp && b.endOtp === otp) return true;
+  return b.endOtpHash === hashOtp(otp);
+}
+
+/** Elapsed minutes vs planned for a started/completed booking. */
+export function sessionElapsedRatio(
+  b: { startedAt?: Date | null; completedAt?: Date | null; durationMin: number },
+  at: Date = new Date(),
+): { elapsedMin: number; plannedMin: number; ratio: number } {
+  const plannedMin = b.durationMin || 60;
+  const start = b.startedAt ? new Date(b.startedAt).getTime() : 0;
+  const end = b.completedAt ? new Date(b.completedAt).getTime() : at.getTime();
+  const elapsedMin = start ? Math.max(0, (end - start) / 60000) : 0;
+  return { elapsedMin, plannedMin, ratio: plannedMin ? elapsedMin / plannedMin : 0 };
+}
 
 /* ---------------------------------- services ---------------------------------- */
 
@@ -48,8 +248,126 @@ export async function listEvents() {
   return db.select().from(eventsTable).where(eq(eventsTable.active, true));
 }
 
+export async function createEvent(input: {
+  name: string;
+  type: string;
+  feePaise: number;
+  date: string;
+  deadline: string;
+  venue: string;
+  maxParticipants: number;
+  imageUrl?: string;
+  description?: string;
+  categories?: string[];
+  highlights?: string[];
+}) {
+  const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "event";
+  const existing = await db.select({ slug: eventsTable.slug }).from(eventsTable);
+  const slugs = new Set(existing.map((e) => e.slug));
+  let slug = base;
+  let i = 2;
+  while (slugs.has(slug)) slug = `${base}-${i++}`;
+  const [row] = await db.insert(eventsTable).values({
+    slug,
+    name: input.name,
+    type: input.type as typeof eventsTable.$inferInsert["type"],
+    feePaise: input.feePaise,
+    date: input.date,
+    deadline: input.deadline,
+    venue: input.venue,
+    maxParticipants: input.maxParticipants,
+    imageUrl: input.imageUrl ?? null,
+    description: input.description ?? null,
+    categories: input.categories ?? [],
+    highlights: input.highlights ?? [],
+    active: true,
+  }).returning();
+  return row;
+}
+
 export async function listProducts() {
   return db.select().from(productsTable).where(eq(productsTable.active, true));
+}
+
+export interface PublicProduct {
+  id: string;
+  name: string;
+  category: string;
+  pricePaise: number;
+  mrpPaise: number;
+  emoji: string;
+  imageUrl?: string;
+  stock: number;
+  tint?: string;
+  blurb?: string;
+}
+
+export async function listPublicProducts(): Promise<PublicProduct[]> {
+  const rows = await db.select().from(productsTable).where(eq(productsTable.active, true));
+  return rows.map((p) => ({
+    id: p.slug ?? p.id,
+    name: p.name,
+    category: p.category,
+    pricePaise: p.pricePaise,
+    mrpPaise: p.mrpPaise,
+    emoji: p.emoji ?? "",
+    imageUrl: p.imageUrl ?? undefined,
+    stock: p.stock ?? 0,
+    tint: p.tint ?? undefined,
+    blurb: p.blurb ?? undefined,
+  }));
+}
+
+export async function updateProduct(id: string, patch: {
+  name?: string;
+  category?: string;
+  pricePaise?: number;
+  mrpPaise?: number;
+  emoji?: string;
+  imageUrl?: string | null;
+  stock?: number;
+  blurb?: string | null;
+  active?: boolean;
+}) {
+  const [row] = await db.update(productsTable).set(patch).where(eq(productsTable.id, id)).returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
+export async function createProduct(input: {
+  name: string;
+  category: string;
+  pricePaise: number;
+  mrpPaise: number;
+  emoji?: string;
+  imageUrl?: string;
+  stock?: number;
+  blurb?: string;
+}) {
+  const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "product";
+  const existing = await db.select({ slug: productsTable.slug }).from(productsTable);
+  const slugs = new Set(existing.map((p) => p.slug));
+  let slug = base;
+  let i = 2;
+  while (slugs.has(slug)) slug = `${base}-${i++}`;
+  const [row] = await db.insert(productsTable).values({
+    slug,
+    name: input.name,
+    category: input.category,
+    pricePaise: input.pricePaise,
+    mrpPaise: input.mrpPaise,
+    emoji: input.emoji ?? "",
+    imageUrl: input.imageUrl ?? null,
+    stock: input.stock ?? 0,
+    blurb: input.blurb ?? null,
+  }).returning();
+  return row;
+}
+
+export async function updateProductStock(id: string, stock: number) {
+  const [row] = await db.update(productsTable).set({ stock }).where(eq(productsTable.id, id)).returning();
+  if (!row) throw new Error("not_found");
+  return row;
 }
 
 export async function listCoupons() {
@@ -58,15 +376,43 @@ export async function listCoupons() {
 
 /* ---------------------------------- customers ---------------------------------- */
 
-export async function getOrCreateCustomer(input: { name: string; phone: string; area: string; address: string }) {
+export async function getOrCreateCustomer(input: { name: string; phone: string; area: string; address: string; whatsappOptIn?: boolean }) {
   const e164 = "+91" + input.phone.replace(/\D/g, "").slice(-10);
   const existing = await db.select().from(customersTable).where(eq(customersTable.phoneE164, e164)).limit(1);
-  if (existing[0]) return existing[0];
+  if (existing[0]) {
+    // Record WhatsApp consent the first time a customer opts in; never
+    // clear it just because a later booking left the box unticked.
+    if (input.whatsappOptIn && !existing[0].whatsappOptIn) {
+      const [updated] = await db.update(customersTable)
+        .set({ whatsappOptIn: true, whatsappOptInAt: new Date() })
+        .where(eq(customersTable.id, existing[0].id))
+        .returning();
+      if (updated) return updated;
+    }
+    return existing[0];
+  }
   const [created] = await db.insert(customersTable).values({
     name: input.name,
     phoneE164: e164,
     area: input.area,
     address: input.address,
+    whatsappOptIn: input.whatsappOptIn ?? false,
+    whatsappOptInAt: input.whatsappOptIn ? new Date() : null,
+  }).returning();
+  return created;
+}
+
+export async function createCustomer(input: { name: string; phone: string; area?: string; address?: string }) {
+  const e164 = "+91" + input.phone.replace(/\D/g, "").slice(-10);
+  const existing = await db.select().from(customersTable).where(eq(customersTable.phoneE164, e164)).limit(1);
+  if (existing[0]) throw new Error("customer_exists");
+  const code = await nextCustomerCode();
+  const [created] = await db.insert(customersTable).values({
+    code,
+    name: input.name,
+    phoneE164: e164,
+    area: input.area ?? null,
+    address: input.address ?? null,
   }).returning();
   return created;
 }
@@ -93,53 +439,99 @@ export async function nextBookingNo() {
   return `JK-${max + 1}`;
 }
 
+/** Retry once on unique-violation (23505) — e.g. concurrent generated codes. */
+async function runWithNewCode<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (attempt < 4 && (e as { code?: string })?.code === "23505") continue;
+      throw e;
+    }
+  }
+  throw new Error("internal_error");
+}
+
 export async function createBooking(input: {
-  serviceSlug: string; mode: "home" | "centre" | "hospital"; date: string; time: string; sameDay?: boolean;
-  therapistPref?: "any" | "male" | "female"; name: string; phone: string; address: string; area: string;
-  notes?: string; painAreas?: string[]; coupon?: string; payOnline?: boolean;
+  serviceSlug: string;
+  mode: string;
+  date: string;
+  time: string;
+  name: string;
+  phone: string;
+  address?: string;
+  area?: string;
+  therapistPref?: string;
+  sameDay?: boolean;
+  notes?: string;
+  painAreas?: string[];
+  coupon?: string;
+  payOnline?: boolean;
+  whatsappOptIn?: boolean;
+  /** Customer accepted Terms & Privacy at checkout (validated by the API schema). */
+  acceptedTerms?: boolean;
+  termsVersion?: string;
+  termsIp?: string;
+  termsUserAgent?: string;
+  privacyVersion?: string;
 }) {
   const svc = (await db.select().from(servicesTable).where(eq(servicesTable.slug, input.serviceSlug)).limit(1))[0];
   if (!svc) throw new Error("service_not_found");
-  if (!svc.modes.includes(input.mode)) throw new Error("mode_not_supported");
+  if (!(svc.modes as string[]).includes(input.mode)) throw new Error("mode_not_supported");
 
-  const customer = await getOrCreateCustomer(input);
-  const bookingNo = await nextBookingNo();
-  const disc = input.coupon && COUPONS[input.coupon.toUpperCase()]
-    ? Math.round(svc.pricePaise * COUPONS[input.coupon.toUpperCase()])
-    : 0;
+  return runWithNewCode(async () => {
+    const customer = await getOrCreateCustomer({
+      name: input.name,
+      phone: input.phone,
+      area: input.area ?? "",
+      address: input.address ?? "",
+      whatsappOptIn: input.whatsappOptIn,
+    });
+    const bookingNo = await nextBookingNo();
+    const plainOtp = String(1000 + Math.floor(Math.random() * 8999));
+    const disc = input.coupon && COUPONS[input.coupon.toUpperCase()]
+      ? Math.round(svc.pricePaise * COUPONS[input.coupon.toUpperCase()])
+      : 0;
 
-  const [booking] = await db.insert(bookingsTable).values({
-    bookingNo,
-    serviceId: svc.id,
-    customerId: customer.id,
-    customerName: input.name,
-    customerPhone: normPhone(input.phone),
-    address: input.address,
-    area: input.area,
-    mode: input.mode,
-    date: input.date,
-    time: input.time,
-    durationMin: svc.durationMin,
-    pricePaise: svc.pricePaise,
-    discountPaise: disc,
-    couponCode: disc ? input.coupon!.toUpperCase() : null,
-    therapistPref: input.therapistPref ?? "any",
-    sameDay: input.sameDay ?? false,
-    notes: input.notes ?? "",
-    painAreas: input.painAreas ?? [],
-    source: "website",
-    status: "new",
-    otpHash: String(1000 + Math.floor(Math.random() * 8999)),
-    visitToken: randomUUID(),
-    planSteps: [],
-    paymentStatus: input.payOnline ? "paid" : "pending",
-    paymentMethod: input.payOnline ? "online" : "none",
-  }).returning();
-
-  await db.insert(bookingTimelineTable).values({ bookingId: booking.id, label: "Booking request received", actorRole: "customer" });
-  await db.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
-
-  return booking;
+    const [row] = await db.insert(bookingsTable).values({
+      bookingNo,
+      serviceId: svc.id,
+      customerId: customer.id,
+      customerName: input.name,
+      customerPhone: normPhone(input.phone),
+      address: input.address ?? "",
+      area: input.area ?? "",
+      mode: input.mode as "home" | "centre" | "hospital",
+      date: input.date,
+      time: input.time,
+      durationMin: svc.durationMin,
+      pricePaise: svc.pricePaise,
+      discountPaise: disc,
+      couponCode: disc ? input.coupon!.toUpperCase() : null,
+      therapistPref: (input.therapistPref ?? "any") as "any" | "male" | "female",
+      sameDay: input.sameDay ?? false,
+      notes: input.notes ?? "",
+      painAreas: input.painAreas ?? [],
+      source: "website",
+      status: "new",
+      otpHash: hashOtp(plainOtp),
+      otp: null, // plaintext OTP not stored server-side; hash is what verification compares against
+      otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+      visitToken: randomUUID(),
+      planSteps: [],
+      paymentStatus: "pending",
+      paymentMethod: input.payOnline ? "online" : "none",
+      termsVersion: input.acceptedTerms ? (input.termsVersion ?? "v1.0-2026-12") : null,
+      termsAcceptedAt: input.acceptedTerms ? new Date() : null,
+      privacyConsentAt: input.acceptedTerms ? new Date() : null,
+      termsIp: input.acceptedTerms ? (input.termsIp ?? null) : null,
+      termsUserAgent: input.acceptedTerms ? (input.termsUserAgent ?? null) : null,
+      privacyVersion: input.acceptedTerms ? (input.privacyVersion ?? null) : null,
+    }).returning();
+    await db.insert(bookingTimelineTable).values({ bookingId: row.id, label: "Booking request received", actorRole: "customer" });
+    await db.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
+    return row;
+  });
 }
 
 export async function getBookingByNoOrId(id: string) {
@@ -149,8 +541,15 @@ export async function getBookingByNoOrId(id: string) {
   return rows[0];
 }
 
+export async function getBookingsByCustomerId(customerId: string) {
+  return db.select().from(bookingsTable)
+    .where(eq(bookingsTable.customerId, customerId))
+    .orderBy(desc(bookingsTable.createdAt));
+}
+
 /** Public/consumer booking DTO: nested timeline, payment, report, review + slug refs. */
-export async function getBookingDto(bookingNo: string) {
+export async function getBookingDto(bookingNo: string, opts: { includeSensitive?: boolean } = {}) {
+  const includeSensitive = opts.includeSensitive ?? true;
   const b = await getBookingByNoOrId(bookingNo);
   if (!b) return null;
 
@@ -169,8 +568,8 @@ export async function getBookingDto(bookingNo: string) {
     customerId: b.customerId ?? undefined,
     customerName: b.customerName,
     customerPhone: b.customerPhone,
-    address: b.address,
-    area: b.area,
+    address: includeSensitive ? b.address : undefined,
+    area: includeSensitive ? b.area : b.area,
     mode: b.mode,
     date: b.date,
     time: b.time.slice(0, 5),
@@ -180,8 +579,8 @@ export async function getBookingDto(bookingNo: string) {
     couponCode: b.couponCode ?? undefined,
     therapistPref: b.therapistPref,
     sameDay: b.sameDay,
-    notes: b.notes ?? "",
-    painAreas: b.painAreas ?? [],
+    notes: includeSensitive ? (b.notes ?? "") : "",
+    painAreas: includeSensitive ? (b.painAreas ?? []) : [],
     source: b.source,
     status: b.status,
     trainerId: trainerRows[0]?.code ?? b.trainerId ?? undefined,
@@ -190,14 +589,31 @@ export async function getBookingDto(bookingNo: string) {
     startedAt: b.startedAt ? b.startedAt.toISOString() : undefined,
     completedAt: b.completedAt ? b.completedAt.toISOString() : undefined,
     departedAt: b.departedAt ? b.departedAt.toISOString() : undefined,
-    report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
+    report: includeSensitive ? (b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "", photos: b.reportPhotos ?? [] } : undefined) : undefined,
     review: rv
       ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: rv.createdAt ? rv.createdAt.toISOString() : undefined }
       : undefined,
     paymentStatus: b.paymentStatus,
     paymentMethod: b.paymentMethod,
     plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
-    visitToken: b.visitToken ?? undefined,
+    visitToken: includeSensitive ? (b.visitToken ?? undefined) : undefined,
+    otp: includeSensitive ? (b.otp ?? undefined) : undefined,
+    // End OTP is customer-only and only while the session is live. It must
+    // never reach trainer/admin state payloads (the trainer must ask the
+    // customer for it in person).
+    endOtp:
+      includeSensitive && b.status === "in_service" ? (b.endOtp ?? undefined) : undefined,
+    endedBy: b.endedBy ?? undefined,
+    payoutHold: b.payoutHold ?? false,
+    disputeFlag: b.disputeFlag ?? false,
+    customerConfirmedAt: b.customerConfirmedAt ? b.customerConfirmedAt.toISOString() : undefined,
+    refundFlag: b.refundFlag ?? false,
+    termsVersion: includeSensitive ? (b.termsVersion ?? undefined) : undefined,
+    termsAcceptedAt: includeSensitive ? (b.termsAcceptedAt ? b.termsAcceptedAt.toISOString() : undefined) : undefined,
+    privacyConsentAt: includeSensitive ? (b.privacyConsentAt ? b.privacyConsentAt.toISOString() : undefined) : undefined,
+    termsIp: includeSensitive ? (b.termsIp ?? undefined) : undefined,
+    termsUserAgent: includeSensitive ? (b.termsUserAgent ?? undefined) : undefined,
+    privacyVersion: includeSensitive ? (b.privacyVersion ?? undefined) : undefined,
     timeline: timelines.map((t) => ({ at: t.at ? t.at.toISOString() : undefined, label: t.label })),
   };
 }
@@ -246,7 +662,8 @@ export async function assignTrainer(id: string, trainerId: string) {
 
 export async function markArrived(id: string, otp: string): Promise<boolean> {
   const b = await getBookingByNoOrId(id);
-  if (!b || b.otpHash !== otp) return false;
+  if (!b || b.status !== "assigned" || !otpMatches(b, otp)) return false;
+  if (b.otpExpiresAt && new Date(b.otpExpiresAt).getTime() < Date.now()) return false;
   await updateBooking(b.id, { status: "arrived", arrivedAt: new Date() });
   await addTimeline(b.id, "Trainer arrived (OTP verified)", "trainer");
   return true;
@@ -255,37 +672,200 @@ export async function markArrived(id: string, otp: string): Promise<boolean> {
 export async function startService(id: string) {
   const b = await getBookingByNoOrId(id);
   if (!b) return false;
-  await updateBooking(b.id, { status: "in_service", startedAt: new Date() });
+  // Idempotent re-entry from the live screen: never reset the timer or
+  // re-mint (rotate) the end OTP mid-session.
+  if (b.status === "in_service") return true;
+  if (b.status !== "arrived") return false;
+  const now = new Date();
+  await updateBooking(b.id, { status: "in_service", startedAt: now, ...issueEndOtpPatch(b, now) });
   await addTimeline(b.id, "Service started · timer running", "trainer");
+  await addSessionEvent(b.id, "session_started", "Session timer started (OTP)", { at: now.toISOString() });
   await pushActivity(`${b.customerName} · service started`, "start");
   return true;
 }
 
-export async function completeService(id: string, input: { checklist: string[]; notes?: string; otp: string; collected?: "cash" | "upi" }): Promise<boolean> {
+export interface CompleteServiceInput {
+  checklist: string[];
+  notes?: string;
+  /** The separate END otp (not the arrival otp). */
+  otp: string;
+  collected?: "cash" | "upi";
+  photos?: string[];
+  geo?: { lat: number; lng: number } | null;
+}
+
+/**
+ * End a live session. Cheat-proofing, all enforced server-side:
+ *  - status must be in_service (a booking cannot be completed before it starts)
+ *  - the END otp (minted at start, different from arrival OTP, expiring,
+ *    single-use) must match. Legacy live sessions started before end-OTP
+ *    minting fall back to the arrival OTP but are payout-held for review.
+ *  - every checklist item must belong to the booked service
+ *  - short sessions (<80% of planned) or partial checklists are completed
+ *    but payout-held; payout also waits for customer confirmation
+ * Optional `trainerUuid` additionally binds the caller to the assigned trainer.
+ */
+export async function completeService(
+  id: string,
+  input: CompleteServiceInput,
+  opts: { trainerUuid?: string | null; endedBy?: "trainer" | "owner" } = {},
+): Promise<boolean> {
   const b = await getBookingByNoOrId(id);
-  if (!b || b.otpHash !== input.otp) return false;
+  if (!b || b.status !== "in_service") return false;
+  if (opts.trainerUuid && b.trainerId !== opts.trainerUuid) return false;
+
+  const hasEndOtp = Boolean(b.endOtpHash || b.endOtp);
+  const legacyFallback = !hasEndOtp;
+  if (hasEndOtp ? !endOtpMatches(b, input.otp) : !otpMatches(b, input.otp)) return false;
+
+  const [svc] = await db.select().from(servicesTable).where(eq(servicesTable.id, b.serviceId)).limit(1);
+  const serviceChecklist: string[] = svc?.checklist ?? [];
+  const submitted = [...new Set(input.checklist)];
+  if (!submitted.length) return false;
+  if (serviceChecklist.length && submitted.some((c) => !serviceChecklist.includes(c))) return false;
+
+  const now = new Date();
+  const { elapsedMin, plannedMin, ratio } = sessionElapsedRatio(b, now);
+  const shortSession = ratio < SHORT_SESSION_RATIO;
+  const partialChecklist = serviceChecklist.length > 0 && submitted.length < serviceChecklist.length;
+  const payoutHold = Boolean(b.payoutHold || b.disputeFlag || legacyFallback || shortSession || partialChecklist);
+
   const patch: Record<string, unknown> = {
     status: "completed",
-    completedAt: new Date(),
-    reportChecklist: input.checklist,
+    completedAt: now,
+    endedBy: opts.endedBy ?? (opts.trainerUuid ? "trainer" : "trainer"),
+    reportChecklist: submitted,
     reportNotes: input.notes ?? "",
+    reportPhotos: input.photos ?? [],
+    // Single-use: the end OTP cannot be replayed.
+    endOtp: null,
+    endOtpHash: null,
+    endOtpExpiresAt: null,
+    payoutHold,
   };
   if (input.collected && b.paymentStatus !== "paid") {
     patch.paymentStatus = "paid";
     patch.paymentMethod = input.collected;
   }
   await updateBooking(b.id, patch);
-  await addTimeline(b.id, "Service completed · report submitted (OTP verified)", "trainer");
+  await addSessionEvent(b.id, "session_completed", "Session completed · end OTP verified", {
+    at: now.toISOString(),
+    elapsedMin: Math.round(elapsedMin),
+    plannedMin,
+    shortSession,
+    partialChecklist,
+    legacyOtpFallback: legacyFallback,
+    payoutHold,
+    geo: input.geo ?? null,
+  });
+  await addTimeline(
+    b.id,
+    `Service completed · report submitted (end OTP verified)${shortSession ? ` · early end ${Math.round(elapsedMin)}/${plannedMin} min · payout held` : ""}${legacyFallback ? " · legacy OTP · payout held" : ""}`,
+    "trainer",
+  );
   await pushActivity(`${b.customerName} · service completed`, "complete");
   return true;
 }
 
-export async function markDeparted(id: string) {
+/** Departure is only valid immediately after an OTP-verified completion. */
+export async function markDeparted(id: string, opts: { trainerUuid?: string | null } = {}) {
   const b = await getBookingByNoOrId(id);
-  if (!b) return false;
+  if (!b || b.status !== "completed") return false;
+  if (opts.trainerUuid && b.trainerId !== opts.trainerUuid) return false;
   await updateBooking(b.id, { status: "departed", departedAt: new Date() });
   await addTimeline(b.id, "Trainer departed · feedback link sent", "trainer");
   return true;
+}
+
+/** Customer signals during a live session that the trainer left early / a
+ *  problem occurred. Does NOT end the session or decide pay — it flags the
+ *  booking so payout is held until the owner reviews. */
+export async function reportSessionDispute(bookingId: string, reason: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b || !["arrived", "in_service", "completed", "departed"].includes(b.status ?? "")) return false;
+  await updateBooking(b.id, { disputeFlag: true, payoutHold: true });
+  await addSessionEvent(b.id, "customer_dispute", `Customer dispute · ${reason}`, { reason, at: new Date().toISOString() });
+  await addTimeline(b.id, `Customer raised a concern · payout held · ${reason}`, "customer");
+  await pushActivity(`${b.customerName} · session concern raised · payout held`, "complaint");
+  return true;
+}
+
+/** Owner-only emergency end of a live/stuck session. Always payout-held:
+ *  the owner must explicitly release the hold after review. */
+export async function forceEndSession(bookingId: string, reason: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  if (!["arrived", "in_service", "completed"].includes(b.status ?? "")) return false;
+  const now = new Date();
+  const patch: Record<string, unknown> = {
+    payoutHold: true,
+    endedBy: "owner",
+    endOtp: null,
+    endOtpHash: null,
+    endOtpExpiresAt: null,
+  };
+  if (!b.completedAt) {
+    patch.status = "departed";
+    patch.completedAt = now;
+    patch.departedAt = now;
+    patch.reportChecklist = b.reportChecklist ?? [];
+    patch.reportNotes = b.reportNotes ?? "";
+  } else if (b.status === "completed") {
+    patch.status = "departed";
+    patch.departedAt = now;
+  }
+  await updateBooking(b.id, patch);
+  await addSessionEvent(b.id, "force_ended", `Owner force-ended session · ${reason}`, { reason, at: now.toISOString() });
+  await addTimeline(b.id, `Session force-ended by owner · payout held for review · ${reason}`, "owner");
+  await pushActivity(`${b.customerName} · session force-ended by owner · payout held`, "complaint");
+  return true;
+}
+
+/** Owner sets/clears the payout hold after reviewing a flagged session. */
+export async function setSessionPayoutHold(bookingId: string, hold: boolean, reason?: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  await updateBooking(b.id, { payoutHold: hold });
+  await addTimeline(b.id, hold ? `Payout held by owner${reason ? ` · ${reason}` : ""}` : `Payout hold released by owner${reason ? ` · ${reason}` : ""}`, "owner");
+  if (hold) await pushActivity(`${b.customerName} · payout held by owner`, "complaint");
+  return true;
+}
+
+/** Persist a Razorpay order id on a booking (created server-side). */
+export async function storeRazorpayOrder(bookingNo: string, orderId: string) {
+  const b = await getBookingByNoOrId(bookingNo);
+  if (!b) throw new Error("not_found");
+  await updateBooking(b.id, { paymentRazorpayOrderId: orderId });
+}
+
+/** Find a booking by its Razorpay order id and settle it as paid-online.
+ *  If expectedAmountPaise is provided, the Razorpay order amount must match
+ *  the booking's payable amount (pricePaise - discountPaise) to prevent
+ *  amount-tampering / cross-order settlement attacks.
+ */
+export async function settleOnlinePayment(orderId: string, paymentId: string, opts: { expectedAmountPaise?: number } = {}) {
+  const [b] = await db.select().from(bookingsTable).where(eq(bookingsTable.paymentRazorpayOrderId, orderId)).limit(1);
+  if (!b) throw new Error("not_found");
+  // Already settled (replayed verification call) — no-op, still report success.
+  if (b.paymentStatus === "paid" && b.paymentMethod === "online") return b;
+
+  // Amount verification: the Razorpay order amount must equal the booking's
+  // payable amount. This prevents an attacker from settling a booking using a
+  // Razorpay order created for a different (cheaper) booking.
+  const payable = b.pricePaise - (b.discountPaise ?? 0);
+  if (opts.expectedAmountPaise !== undefined && opts.expectedAmountPaise !== payable) {
+    throw new Error("amount_mismatch");
+  }
+
+  await updateBooking(b.id, {
+    paymentStatus: "paid",
+    paymentMethod: "online",
+    paymentRazorpayPaymentId: paymentId,
+    paymentSettledAt: new Date(),
+  });
+  await addTimeline(b.id, `Online payment received · ${paymentId.slice(-6)}`, "customer");
+  await pushActivity(`${b.customerName} paid online · ${paymentId.slice(-6)}`, "payment");
+  return b;
 }
 
 export async function markPaid(id: string, method: "cash" | "upi") {
@@ -313,16 +893,40 @@ export async function getSessionEvents(bookingId: string) {
 }
 
 /** Validate QR token and start the session (arrival + timer). */
-export async function startSessionFromScan(id: string, token: string): Promise<{ ok: boolean; reason?: string; booking?: typeof bookingsTable.$inferSelect }> {
-  const b = await getBookingByNoOrId(id);
-  if (!b) return { ok: false, reason: "not_found" };
-  if (!b.visitToken) return { ok: false, reason: "no_visit_token" };
-  if (b.visitToken !== token) return { ok: false, reason: "wrong_token" };
+export async function startSessionFromScan(
+  id: string,
+  tokenRaw: string,
+  opts: { trainerUuid?: string | null } = {},
+): Promise<{ ok: boolean; reason?: string; booking?: typeof bookingsTable.$inferSelect }> {
+  const token = tokenRaw.trim();
+  let b = await getBookingByNoOrId(id);
+  if (!b || b.visitToken !== token) {
+    // Resolve by token: the QR is the credential, the booking named in the
+    // URL is just context. Trainers often scan from a different job screen
+    // than the customer's booking (e.g. customer has two bookings) — the
+    // token still identifies exactly one session, and this route is
+    // staff-gated, so starting that booking is safe and expected.
+    const byToken = await db.select().from(bookingsTable).where(eq(bookingsTable.visitToken, token)).limit(1);
+    if (byToken[0]) {
+      b = byToken[0];
+    } else if (!b) {
+      return { ok: false, reason: "not_found" };
+    } else if (!b.visitToken) {
+      return { ok: false, reason: "no_visit_token" };
+    } else {
+      return { ok: false, reason: "wrong_token" };
+    }
+  }
   if (["in_service", "completed", "departed", "cancelled"].includes(b.status ?? "")) {
     return { ok: false, reason: "bad_status_transition" };
   }
+  // A trainer may only start the booking assigned to them (owner exempt —
+  // the route passes no trainerUuid for owners).
+  if (opts.trainerUuid && b.trainerId !== opts.trainerUuid) {
+    return { ok: false, reason: "forbidden" };
+  }
   const now = new Date();
-  await updateBooking(b.id, { status: "in_service", arrivedAt: now, startedAt: now });
+  await updateBooking(b.id, { status: "in_service", arrivedAt: now, startedAt: now, ...issueEndOtpPatch(b, now) });
   await addTimeline(b.id, "Trainer arrived (QR verified) · session started", "trainer");
   await addSessionEvent(b.id, "scan", "QR token verified", { trainerId: b.trainerId ?? null });
   await addSessionEvent(b.id, "session_started", "Session timer started at scan", { at: now.toISOString() });
@@ -349,6 +953,387 @@ export async function updateBookingPlan(id: string, steps: { title: string; deta
   return true;
 }
 
+/* ---------------------------------- workouts ---------------------------------- */
+
+export const WORKOUT_SEVERITY_DEDUCTION: Record<string, number> = { minor: 2, moderate: 5, major: 10 };
+
+export interface WorkoutItemInput {
+  exerciseId?: string;
+  name?: string;
+  category?: string;
+  subcategory?: string;
+  sets?: number | null;
+  reps?: number | null;
+  durationSec?: number | null;
+  restSec?: number | null;
+  cues?: string | null;
+  targetAreas?: string[];
+  mediaUrl?: string | null;
+}
+
+function workoutItemStatus(r: { trainerDoneAt: Date | null; customerDoneAt: Date | null }) {
+  if (r.trainerDoneAt && r.customerDoneAt) return "dual_verified" as const;
+  if (r.trainerDoneAt) return "trainer_done" as const;
+  if (r.customerDoneAt) return "customer_done" as const;
+  return "pending" as const;
+}
+
+function computeWorkoutScore(
+  items: { trainerDoneAt: Date | null; customerDoneAt: Date | null }[],
+  errors: { deduction: number }[],
+) {
+  const totalDeduction = errors.reduce((a, e) => a + (e.deduction ?? 0), 0);
+  const dualDone = items.filter((i) => i.trainerDoneAt && i.customerDoneAt).length;
+  return {
+    formScore: Math.max(0, 100 - totalDeduction),
+    adherencePct: items.length ? Math.round((dualDone / items.length) * 100) : 0,
+    totalDeduction,
+    dualDone,
+    total: items.length,
+  };
+}
+
+type WorkoutAssignmentRow = typeof workoutAssignmentsTable.$inferSelect;
+type WorkoutItemRowDb = typeof workoutItemsTable.$inferSelect;
+type WorkoutErrorRowDb = typeof workoutErrorsTable.$inferSelect;
+
+function mapWorkoutDto(
+  assignment: WorkoutAssignmentRow,
+  items: WorkoutItemRowDb[],
+  errors: WorkoutErrorRowDb[],
+  mediaByExerciseId?: Map<string, string | null>,
+) {
+  return {
+    id: assignment.id,
+    title: assignment.title,
+    status: assignment.status,
+    scheduledDate: assignment.scheduledDate ?? null,
+    items: items.map((i) => ({
+      id: i.id,
+      exerciseId: i.exerciseId ?? null,
+      name: i.name,
+      category: i.category,
+      subcategory: i.subcategory ?? null,
+      position: i.position,
+      sets: i.sets ?? null,
+      reps: i.reps ?? null,
+      durationSec: i.durationSec ?? null,
+      restSec: i.restSec ?? null,
+      cues: i.cues ?? null,
+      targetAreas: i.targetAreas ?? [],
+      // Assigned snapshot first (what was assigned), then the live library
+      // illustration for items created before snapshots existed.
+      mediaUrl: i.mediaUrl ?? (i.exerciseId ? mediaByExerciseId?.get(i.exerciseId) ?? null : null),
+      trainerDoneAt: ts(i.trainerDoneAt) ?? null,
+      customerDoneAt: ts(i.customerDoneAt) ?? null,
+      status: workoutItemStatus(i),
+    })),
+    errors: errors.map((e) => ({
+      id: e.id,
+      itemId: e.itemId,
+      tags: e.tags ?? [],
+      severity: e.severity,
+      deduction: e.deduction,
+      notes: e.notes ?? null,
+      createdAt: ts(e.createdAt),
+    })),
+    score: computeWorkoutScore(items, errors),
+  };
+}
+
+/** Group workout DTOs by booking uuid (persisted assignments only). */
+async function fetchWorkoutMaps(bookingUuids: string[]) {
+  const out = new Map<string, ReturnType<typeof mapWorkoutDto>>();
+  if (!bookingUuids.length) return out;
+  const assignments = await db.select().from(workoutAssignmentsTable)
+    .where(inArray(workoutAssignmentsTable.bookingId, bookingUuids));
+  if (!assignments.length) return out;
+  const items = await db.select().from(workoutItemsTable)
+    .where(inArray(workoutItemsTable.assignmentId, assignments.map((a) => a.id)))
+    .orderBy(asc(workoutItemsTable.position));
+  const itemIds = items.map((i) => i.id);
+  const errors = itemIds.length
+    ? await db.select().from(workoutErrorsTable).where(inArray(workoutErrorsTable.itemId, itemIds))
+    : [];
+  const exerciseIds = [...new Set(items.map((i) => i.exerciseId).filter(Boolean))] as string[];
+  const exMediaRows = exerciseIds.length
+    ? await db.select({ id: exercisesTable.id, mediaUrl: exercisesTable.mediaUrl }).from(exercisesTable).where(inArray(exercisesTable.id, exerciseIds))
+    : [];
+  const mediaByExerciseId = new Map(exMediaRows.map((e) => [e.id, e.mediaUrl ?? null]));
+  const itemsBy = new Map<string, WorkoutItemRowDb[]>();
+  for (const i of items) {
+    const list = itemsBy.get(i.assignmentId) ?? [];
+    list.push(i);
+    itemsBy.set(i.assignmentId, list);
+  }
+  const errorsByItem = new Map<string, WorkoutErrorRowDb[]>();
+  for (const e of errors) {
+    const list = errorsByItem.get(e.itemId) ?? [];
+    list.push(e);
+    errorsByItem.set(e.itemId, list);
+  }
+  for (const a of assignments) {
+    if (!a.bookingId) continue;
+    const aItems = itemsBy.get(a.id) ?? [];
+    out.set(a.bookingId, mapWorkoutDto(a, aItems, aItems.flatMap((i) => errorsByItem.get(i.id) ?? []), mediaByExerciseId));
+  }
+  return out;
+}
+
+/** In-memory DTO for legacy planSteps bookings (admin display; not persisted). */
+function synthesizeLegacyWorkout(booking: typeof bookingsTable.$inferSelect) {
+  const steps = (booking.planSteps as { title: string; detail?: string }[] | null) ?? [];
+  if (!steps.length) return null;
+  const items: WorkoutItemRowDb[] = steps.map((s, i) => ({
+    id: `legacy-${booking.id}-${i}`,
+    assignmentId: "",
+    exerciseId: null,
+    position: i,
+    name: s.title,
+    category: "General",
+    subcategory: null,
+    sets: null, reps: null, durationSec: null, restSec: null,
+    cues: s.detail ?? null,
+    targetAreas: [],
+    mediaUrl: null,
+    trainerDoneAt: null, trainerDoneBy: null,
+    customerDoneAt: null, customerDoneBy: null,
+    createdAt: booking.createdAt ?? new Date(),
+  }));
+  return mapWorkoutDto(
+    {
+      id: `legacy-${booking.id}`, bookingId: booking.id, customerId: booking.customerId,
+      trainerId: booking.trainerId, title: "Session workout", status: "assigned",
+      scheduledDate: booking.date, notes: null,
+      createdAt: booking.createdAt ?? new Date(), updatedAt: booking.createdAt ?? new Date(),
+    } as WorkoutAssignmentRow,
+    items,
+    [],
+  );
+}
+
+/** Persist a workout from legacy planSteps the first time it is needed. */
+async function ensureWorkoutFromPlan(booking: typeof bookingsTable.$inferSelect) {
+  const steps = (booking.planSteps as { title: string; detail?: string }[] | null) ?? [];
+  if (!steps.length) return null;
+  const [existing] = await db.select().from(workoutAssignmentsTable)
+    .where(eq(workoutAssignmentsTable.bookingId, booking.id)).limit(1);
+  if (existing) return existing;
+  const [assignment] = await db.insert(workoutAssignmentsTable).values({
+    bookingId: booking.id,
+    customerId: booking.customerId ?? null,
+    trainerId: booking.trainerId ?? null,
+    title: "Session workout",
+    status: booking.trainerId ? "assigned" : "draft",
+    scheduledDate: booking.date,
+  }).returning();
+  if (steps.length) {
+    await db.insert(workoutItemsTable).values(steps.map((s, i) => ({
+      assignmentId: assignment.id,
+      position: i,
+      name: s.title,
+      category: "General",
+      cues: s.detail ?? null,
+      targetAreas: [],
+    })));
+  }
+  return assignment;
+}
+
+export async function getWorkoutForBooking(bookingNo: string) {
+  const b = await getBookingByNoOrId(bookingNo);
+  if (!b) return null;
+  await ensureWorkoutFromPlan(b);
+  const map = await fetchWorkoutMaps([b.id]);
+  const dto = map.get(b.id);
+  return dto ? { ...dto, bookingId: b.bookingNo } : null;
+}
+
+export async function upsertBookingWorkout(
+  bookingNo: string,
+  input: { title?: string; scheduledDate?: string | null; items: WorkoutItemInput[] },
+) {
+  const b = await getBookingByNoOrId(bookingNo);
+  if (!b) throw new Error("not_found");
+  const [existing] = await db.select().from(workoutAssignmentsTable)
+    .where(eq(workoutAssignmentsTable.bookingId, b.id)).limit(1);
+  if (existing) {
+    const existingItems = await db.select({ id: workoutItemsTable.id, trainerDoneAt: workoutItemsTable.trainerDoneAt, customerDoneAt: workoutItemsTable.customerDoneAt })
+      .from(workoutItemsTable).where(eq(workoutItemsTable.assignmentId, existing.id));
+    const started = existingItems.some((i) => i.trainerDoneAt || i.customerDoneAt);
+    if (started) throw new Error("workout_locked");
+    if (existingItems.length) {
+      await db.delete(workoutItemsTable).where(eq(workoutItemsTable.assignmentId, existing.id));
+    }
+  }
+  // Resolve snapshots from the library where exerciseId is given.
+  const exIds = [...new Set(input.items.map((i) => i.exerciseId).filter(Boolean))] as string[];
+  const exRows = exIds.length
+    ? await db.select().from(exercisesTable).where(inArray(exercisesTable.id, exIds))
+    : [];
+  const exById = new Map(exRows.map((e) => [e.id, e]));
+
+  const resolved = input.items.map((i, idx) => {
+    const ex = i.exerciseId ? exById.get(i.exerciseId) : undefined;
+    const name = (i.name?.trim() || ex?.name || "").trim();
+    if (!name) throw new Error("validation: every workout item needs an exercise");
+    return {
+      exerciseId: ex?.id ?? null,
+      position: idx,
+      name,
+      category: i.category?.trim() || ex?.category || "General",
+      subcategory: i.subcategory?.trim() || ex?.subcategory || null,
+      sets: i.sets ?? null,
+      reps: i.reps ?? null,
+      durationSec: i.durationSec ?? null,
+      restSec: i.restSec ?? null,
+      cues: i.cues?.trim() || ex?.cues || null,
+      targetAreas: i.targetAreas?.length ? i.targetAreas : (ex?.targetAreas ?? []),
+      mediaUrl: ex?.mediaUrl ?? i.mediaUrl?.trim() ?? null,
+    };
+  });
+
+  let assignment = existing ?? null;
+  if (!assignment) {
+    [assignment] = await db.insert(workoutAssignmentsTable).values({
+      bookingId: b.id,
+      customerId: b.customerId ?? null,
+      trainerId: b.trainerId ?? null,
+      title: input.title?.trim() || "Session workout",
+      status: b.trainerId ? "assigned" : "draft",
+      scheduledDate: input.scheduledDate ?? b.date,
+    }).returning();
+  } else {
+    [assignment] = await db.update(workoutAssignmentsTable)
+      .set({
+        title: input.title?.trim() || assignment.title,
+        trainerId: b.trainerId ?? assignment.trainerId,
+        customerId: b.customerId ?? assignment.customerId,
+        scheduledDate: input.scheduledDate ?? assignment.scheduledDate ?? b.date,
+        status: b.trainerId ? "assigned" : assignment.status,
+        updatedAt: new Date(),
+      })
+      .where(eq(workoutAssignmentsTable.id, assignment.id))
+      .returning();
+  }
+  if (resolved.length) {
+    await db.insert(workoutItemsTable).values(resolved.map((r) => ({ ...r, assignmentId: assignment!.id })));
+  }
+  await addTimeline(b.id, `Workout routine saved · ${resolved.length} exercises`, "owner");
+  return getWorkoutForBooking(b.bookingNo);
+}
+
+export async function completeWorkoutItem(itemId: string, side: "trainer" | "customer", actorLabel: string) {
+  const [item] = await db.select().from(workoutItemsTable).where(eq(workoutItemsTable.id, itemId)).limit(1);
+  if (!item) throw new Error("not_found");
+  const patch = side === "trainer"
+    ? { trainerDoneAt: item.trainerDoneAt ?? new Date(), trainerDoneBy: actorLabel }
+    : { customerDoneAt: item.customerDoneAt ?? new Date(), customerDoneBy: actorLabel };
+  const [row] = await db.update(workoutItemsTable).set(patch).where(eq(workoutItemsTable.id, itemId)).returning();
+  return row;
+}
+
+export async function addWorkoutError(
+  itemId: string,
+  trainerUuid: string | null,
+  input: { tags: string[]; severity: string; notes?: string },
+) {
+  const [item] = await db.select().from(workoutItemsTable).where(eq(workoutItemsTable.id, itemId)).limit(1);
+  if (!item) throw new Error("not_found");
+  const [assignment] = await db.select().from(workoutAssignmentsTable)
+    .where(eq(workoutAssignmentsTable.id, item.assignmentId)).limit(1);
+  const severity = (input.severity || "minor").toLowerCase();
+  const deduction = WORKOUT_SEVERITY_DEDUCTION[severity] ?? 2;
+  const [row] = await db.insert(workoutErrorsTable).values({
+    itemId,
+    bookingId: assignment?.bookingId ?? null,
+    trainerId: trainerUuid,
+    tags: input.tags.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim()).slice(0, 12),
+    severity,
+    deduction,
+    notes: input.notes?.trim() || null,
+  }).returning();
+  return row;
+}
+
+/** All workouts for a customer phone (portal history + reports). */
+export async function getWorkoutsByPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (digits.length !== 10) return [];
+  const rows = await db.select().from(bookingsTable)
+    .where(sql`right(${bookingsTable.customerPhone}, 10) = ${digits}`)
+    .orderBy(desc(bookingsTable.createdAt))
+    .limit(100);
+  if (!rows.length) return [];
+  await Promise.all(rows.map((b) => ensureWorkoutFromPlan(b)));
+  const map = await fetchWorkoutMaps(rows.map((b) => b.id));
+  const svcRows = await db.select({ id: servicesTable.id, slug: servicesTable.slug }).from(servicesTable);
+  const svcByUuid = new Map(svcRows.map((s) => [s.id, s.slug]));
+  return rows.flatMap((b) => {
+    const dto = map.get(b.id);
+    return dto ? [{ ...dto, bookingId: b.bookingNo, bookingStatus: b.status, date: b.date, service: svcByUuid.get(b.serviceId) ?? b.serviceId }] : [];
+  });
+}
+
+/* ------------------------------ exercise library ------------------------------ */
+
+export async function listExercises(opts: { category?: string; activeOnly?: boolean } = {}) {
+  const rows = opts.activeOnly
+    ? await db.select().from(exercisesTable).where(eq(exercisesTable.active, true)).orderBy(asc(exercisesTable.category), asc(exercisesTable.name))
+    : await db.select().from(exercisesTable).orderBy(asc(exercisesTable.category), asc(exercisesTable.name));
+  return opts.category ? rows.filter((r) => r.category === opts.category) : rows;
+}
+
+export async function createExercise(input: {
+  name: string; category: string; subcategory?: string; targetAreas?: string[];
+  description?: string; cues?: string; commonErrors?: string[]; difficulty?: string; mediaUrl?: string;
+}) {
+  const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "exercise";
+  const existing = await db.select({ slug: exercisesTable.slug }).from(exercisesTable);
+  const slugs = new Set(existing.map((e) => e.slug));
+  let slug = base;
+  let i = 2;
+  while (slugs.has(slug)) slug = `${base}-${i++}`;
+  const [row] = await db.insert(exercisesTable).values({
+    slug,
+    name: input.name.trim(),
+    category: input.category.trim(),
+    subcategory: input.subcategory?.trim() || null,
+    targetAreas: input.targetAreas ?? [],
+    description: input.description?.trim() || null,
+    cues: input.cues?.trim() || null,
+    commonErrors: input.commonErrors ?? [],
+    difficulty: (input.difficulty || "beginner").toLowerCase(),
+    mediaUrl: input.mediaUrl?.trim() || null,
+  }).returning();
+  return row;
+}
+
+export async function updateExercise(id: string, patch: Partial<{
+  name: string; category: string; subcategory: string | null; targetAreas: string[];
+  description: string | null; cues: string | null; commonErrors: string[]; difficulty: string; mediaUrl: string | null; active: boolean;
+}>) {
+  const [row] = await db.update(exercisesTable)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(exercisesTable.id, id))
+    .returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
+/** Resolve item → assignment → booking for authz-aware workout mutations. */
+export async function getWorkoutItemContext(itemId: string) {
+  const [item] = await db.select().from(workoutItemsTable).where(eq(workoutItemsTable.id, itemId)).limit(1);
+  if (!item) return null;
+  const [assignment] = await db.select().from(workoutAssignmentsTable)
+    .where(eq(workoutAssignmentsTable.id, item.assignmentId)).limit(1);
+  if (!assignment) return null;
+  const booking = assignment.bookingId
+    ? (await db.select().from(bookingsTable).where(eq(bookingsTable.id, assignment.bookingId)).limit(1))[0] ?? null
+    : null;
+  return { item, assignment, booking };
+}
+
 /* ---------------------------------- live sessions board ---------------------------------- */
 
 export interface LiveSessionRow {
@@ -361,9 +1346,18 @@ export interface LiveSessionRow {
   arrivedAt: Date | null;
   plan: { title: string; detail?: string }[];
   stepsDone: number;
+  workoutItems: { id: string; name: string; trainerDoneAt: Date | null; customerDoneAt: Date | null }[];
+  trainerDone: number;
+  customerDone: number;
+  workoutTotal: number;
+  qualityScore: number | null;
+  qualityFlags: string[];
+  plannedMin: number;
+  disputeFlag: boolean;
+  payoutHold: boolean;
 }
 
-/** All bookings currently in service, with counted completed plan steps. */
+/** All bookings currently in service, with counted completed plan steps + workout item dual-verification. */
 export async function getLiveSessions(): Promise<LiveSessionRow[]> {
   const rows = await db
     .select()
@@ -373,7 +1367,7 @@ export async function getLiveSessions(): Promise<LiveSessionRow[]> {
   if (!rows.length) return [];
 
   const ids = rows.map((b) => b.id);
-  const [evs, allServices, allTrainers] = await Promise.all([
+  const [evs, allServices, allTrainers, allReviews] = await Promise.all([
     db
       .select({ bookingId: sessionEventsTable.bookingId })
       .from(sessionEventsTable)
@@ -385,23 +1379,311 @@ export async function getLiveSessions(): Promise<LiveSessionRow[]> {
       ),
     db.select().from(servicesTable),
     db.select().from(trainersTable),
+    db.select({ bookingId: reviewsTable.bookingId, rating: reviewsTable.rating }).from(reviewsTable).where(inArray(reviewsTable.bookingId, ids)),
   ]);
   const serviceByUuid = new Map(allServices.map((s) => [s.id, s.slug]));
   const trainerByUuid = new Map(allTrainers.map((t) => [t.id, t.code]));
+  const reviewByBooking = new Map<string, number | null>();
+  for (const r of allReviews) reviewByBooking.set(r.bookingId, r.rating ?? null);
   const counts = new Map<string, number>();
   for (const e of evs) counts.set(e.bookingId, (counts.get(e.bookingId) ?? 0) + 1);
 
-  return rows.map((b) => ({
-    id: b.id,
+  // Workout item completion per booking (dual verification).
+  const assignments = await db.select().from(workoutAssignmentsTable).where(inArray(workoutAssignmentsTable.bookingId, ids));
+  const assignmentByBooking = new Map<string, typeof workoutAssignmentsTable.$inferSelect[]>();
+  for (const a of assignments) {
+    const list = assignmentByBooking.get(a.bookingId!) ?? [];
+    list.push(a);
+    assignmentByBooking.set(a.bookingId!, list);
+  }
+  const assignmentIds = assignments.map((a) => a.id);
+  const workoutItemsMap = new Map<string, typeof workoutItemsTable.$inferSelect[]>();
+  if (assignmentIds.length) {
+    const items = await db.select().from(workoutItemsTable).where(inArray(workoutItemsTable.assignmentId, assignmentIds));
+    for (const i of items) {
+      const list = workoutItemsMap.get(i.assignmentId!) ?? [];
+      list.push(i);
+      workoutItemsMap.set(i.assignmentId!, list);
+    }
+  }
+
+  const itemsByBooking = new Map<string, typeof workoutItemsTable.$inferSelect[]>();
+  for (const [bid, asList] of assignmentByBooking) {
+    const flat: typeof workoutItemsTable.$inferSelect[] = [];
+    for (const a of asList) {
+      flat.push(...(workoutItemsMap.get(a.id) ?? []));
+    }
+    itemsByBooking.set(bid, flat);
+  }
+
+  return rows.map((b) => {
+    const items = itemsByBooking.get(b.id) ?? [];
+    const trainerDone = items.filter((i) => i.trainerDoneAt).length;
+    const customerDone = items.filter((i) => i.customerDoneAt).length;
+    const dualDone = items.filter((i) => i.trainerDoneAt && i.customerDoneAt).length;
+    const base = items.length ? Math.round((dualDone / items.length) * 100) : 100;
+    const rating = reviewByBooking.get(b.id) ?? null;
+    const flags: string[] = [];
+    if (dualDone === 0 && items.length > 0) flags.push("No dual-verified items");
+    if (!b.customerConfirmedAt && ["completed", "departed"].includes(b.status ?? "")) flags.push("Not customer-confirmed");
+    if (b.disputeFlag) flags.push("Customer dispute — payout held");
+    else if (b.payoutHold) flags.push("Payout held");
+    const score = Math.max(0, Math.min(100, base));
+    return {
+      id: b.id,
+      bookingNo: b.bookingNo,
+      customerName: b.customerName,
+      serviceId: serviceByUuid.get(b.serviceId) ?? b.serviceId,
+      trainerId: b.trainerId ? trainerByUuid.get(b.trainerId) ?? b.trainerId : null,
+      startedAt: b.startedAt,
+      arrivedAt: b.arrivedAt,
+      plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+      stepsDone: counts.get(b.id) ?? 0,
+      workoutItems: items.map((i) => ({
+        id: i.id,
+        name: i.name,
+        trainerDoneAt: i.trainerDoneAt,
+        customerDoneAt: i.customerDoneAt,
+      })),
+      trainerDone,
+      customerDone,
+      workoutTotal: items.length,
+      qualityScore: score,
+      qualityFlags: flags,
+      plannedMin: b.durationMin,
+      disputeFlag: b.disputeFlag ?? false,
+      payoutHold: b.payoutHold ?? false,
+    };
+  });
+}
+
+/** Customer confirms they received everything for a completed/departed booking. */
+export async function confirmCustomerReceipt(bookingId: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  if (!["completed", "departed"].includes(b.status ?? "")) return false;
+  await updateBooking(b.id, { customerConfirmedAt: new Date() });
+  await addTimeline(b.id, "Customer confirmed receipt of session", "customer");
+  await pushActivity(`${b.customerName} confirmed session receipt`, "review");
+  return true;
+}
+
+/** Emergency cancel — trainer or customer cancels an in-service/arrived booking mid-session. */
+export async function cancelEmergency(bookingId: string, reason: string, cancelledBy: "trainer" | "customer"): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  if (!["arrived", "in_service"].includes(b.status ?? "")) return false;
+  const patch: Record<string, unknown> = { status: "cancelled", cancelReason: reason, cancelledBy };
+  if (b.paymentStatus === "paid") patch.refundFlag = true;
+  await updateBooking(b.id, patch);
+  await addTimeline(b.id, `Emergency cancel · ${cancelledBy} · ${reason}${b.paymentStatus === "paid" ? " · refund flagged" : ""}`, cancelledBy);
+  await pushActivity(`${b.customerName} · emergency cancel (${cancelledBy})${b.paymentStatus === "paid" ? " · refund flagged" : ""}`, "complaint");
+  return true;
+}
+
+/** In-app session extension: trainer logs customer-requested overtime at pro-rata pricing. */
+export async function extendBookingSession(
+  bookingId: string,
+  extraMinutes: number,
+): Promise<{ ok: boolean; reason?: string; durationMin?: number; pricePaise?: number; extensionPaise?: number }> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return { ok: false, reason: "not_found" };
+  if (!["arrived", "in_service"].includes(b.status ?? "")) return { ok: false, reason: "bad_status_transition" };
+  if (![15, 30].includes(extraMinutes)) return { ok: false, reason: "validation_error" };
+  const baseDuration = b.durationMin || 60;
+  // Pro-rata on the *undiscounted* session rate so extensions never undercharge.
+  const extensionPaise = Math.round((b.pricePaise / baseDuration) * extraMinutes);
+  const newPricePaise = b.pricePaise + extensionPaise;
+  const newDurationMin = baseDuration + extraMinutes;
+  const patch: Record<string, unknown> = { pricePaise: newPricePaise, durationMin: newDurationMin };
+  // Keep the end OTP valid for the extended session (plus the same grace).
+  if (b.endOtpExpiresAt) {
+    patch.endOtpExpiresAt = new Date(new Date(b.endOtpExpiresAt).getTime() + extraMinutes * 60 * 1000);
+  }
+  await updateBooking(b.id, patch);
+  await addSessionEvent(b.id, "session_extended", `Session extended +${extraMinutes} min · ₹${Math.round(extensionPaise / 100)}`, {
+    extraMinutes,
+    extensionPaise,
+    newDurationMin,
+    newPricePaise,
+  });
+  await addTimeline(b.id, `Session extended · +${extraMinutes} min · ₹${Math.round(extensionPaise / 100)} (in-app, pro-rata)`, "trainer");
+  await pushActivity(`${b.customerName} · session extended +${extraMinutes} min · ₹${Math.round(extensionPaise / 100)}`, "payment");
+  return { ok: true, durationMin: newDurationMin, pricePaise: newPricePaise, extensionPaise };
+}
+
+/** Record a trainer's digital acceptance of the current Partner Agreement (gate). */
+export async function acceptTrainerAgreementForClerk(
+  clerkUserId: string,
+  email: string | null,
+  meta: { version: string; ip: string; userAgent: string },
+): Promise<boolean> {
+  const row = await resolveTrainerRowForClerk(clerkUserId, email);
+  if (!row) return false;
+  await db.update(trainersTable)
+    .set({
+      agreementVersion: meta.version,
+      agreementAcceptedAt: new Date(),
+      agreementAcceptedIp: meta.ip,
+      agreementUserAgent: meta.userAgent,
+    })
+    .where(eq(trainersTable.id, row.id));
+  // Keep the linked application row in sync for the audit trail.
+  if (row.code) {
+    await db.update(trainerApplicationsTable)
+      .set({
+        agreementVersion: meta.version,
+        agreementAcceptedAt: new Date(),
+        agreementAcceptedIp: meta.ip,
+        agreementUserAgent: meta.userAgent,
+      })
+      .where(sql`${trainerApplicationsTable.code} = ${row.code}`);
+  }
+  await logAdminAction({
+    actorClerkId: clerkUserId,
+    actorEmail: email ?? null,
+    action: "trainer.agreement.accepted",
+    target: row.code ?? row.id,
+    detail: `${meta.version} · IP ${meta.ip}`,
+  });
+  return true;
+}
+
+/**
+ * Current agreement version for a signed-in trainer (undefined = no trainer
+ * row linked; null = row exists but never accepted). Used by the server-side
+ * agreement gate in lib/api-server trainerAgreementBlocked().
+ */
+export async function getTrainerAgreementVersion(clerkUserId: string, email: string | null) {
+  const row = await resolveTrainerRowForClerk(clerkUserId, email);
+  return row ? (row.agreementVersion ?? null) : undefined;
+}
+
+/** Schedule a follow-up for a completed/departed booking. */
+export async function scheduleFollowUp(bookingId: string, followUpAt: Date): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  if (!["completed", "departed"].includes(b.status ?? "")) return false;
+  await updateBooking(b.id, { followUpAt });
+  await addTimeline(b.id, `Follow-up scheduled · ${followUpAt.toISOString()}`, "owner");
+  await pushActivity(`${b.customerName} · follow-up scheduled`, "message");
+  return true;
+}
+
+/** Mark a booking's follow-up as done. */
+export async function markFollowUpDone(bookingId: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  await updateBooking(b.id, { followUpDone: true });
+  await addTimeline(b.id, "Follow-up completed", "owner");
+  return true;
+}
+
+/** Mark a booking as a no-show. Flags for refund review if already paid. */
+export async function markNoShow(bookingId: string, reason: string): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  const patch: Record<string, unknown> = { noShow: true, status: "cancelled", cancelReason: reason, cancelledBy: "owner" };
+  if (b.paymentStatus === "paid") patch.refundFlag = true;
+  await updateBooking(b.id, patch);
+  await addTimeline(b.id, `No-show · ${reason}`, "owner");
+  await pushActivity(`${b.customerName} · no-show${b.paymentStatus === "paid" ? " · refund flagged" : ""}`, "complaint");
+  return true;
+}
+
+/** Flag a booking for refund review. */
+export async function markRefundFlag(bookingId: string, flag: boolean): Promise<boolean> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return false;
+  await updateBooking(b.id, { refundFlag: flag });
+  await addTimeline(b.id, flag ? "Refund flagged · owner review needed" : "Refund flag cleared", "owner");
+  return true;
+}
+
+/** All pending follow-ups (not yet done) for the admin queue. */
+export interface FollowUpRow {
+  id: string;
+  bookingNo: string;
+  customerName: string;
+  customerPhone: string;
+  trainerId: string | null;
+  followUpAt: Date | null;
+  status: string | null;
+  rating: number | null;
+}
+export async function getFollowUps(): Promise<FollowUpRow[]> {
+  const rows = await db
+    .select()
+    .from(bookingsTable)
+    .where(
+      and(
+        eq(bookingsTable.followUpDone, false),
+        isNotNull(bookingsTable.followUpAt),
+        lte(bookingsTable.followUpAt, new Date())
+      )
+    )
+    .orderBy(asc(bookingsTable.followUpAt));
+  const out: FollowUpRow[] = [];
+  for (const b of rows) {
+    const [rv] = await db.select({ rating: reviewsTable.rating }).from(reviewsTable).where(eq(reviewsTable.bookingId, b.id)).limit(1);
+    out.push({
+      id: b.id,
+      bookingNo: b.bookingNo,
+      customerName: b.customerName,
+      customerPhone: b.customerPhone,
+      trainerId: b.trainerId,
+      followUpAt: b.followUpAt,
+      status: b.status,
+      rating: rv?.rating ?? null,
+    });
+  }
+  return out;
+}
+
+/** Compute a session quality score from dual-verified items, form errors, and customer rating. */
+export interface SessionQualityScore {
+  bookingId: string;
+  bookingNo: string;
+  customerName: string;
+  score: number; // 0-100
+  dualDone: number;
+  totalItems: number;
+  formDeduction: number;
+  rating: number | null;
+  flags: string[];
+}
+export async function computeSessionQuality(bookingId: string): Promise<SessionQualityScore | null> {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) return null;
+  const [assignment] = await db.select().from(workoutAssignmentsTable).where(eq(workoutAssignmentsTable.bookingId, b.id)).limit(1);
+  const [items, errors, review] = await Promise.all([
+    assignment
+      ? db.select().from(workoutItemsTable).where(eq(workoutItemsTable.assignmentId, assignment.id))
+      : Promise.resolve([]),
+    db.select().from(workoutErrorsTable).where(eq(workoutErrorsTable.bookingId, b.id)),
+    db.select().from(reviewsTable).where(eq(reviewsTable.bookingId, b.id)).limit(1),
+  ]);
+  const dualDone = items.filter((i) => i.trainerDoneAt && i.customerDoneAt).length;
+  const formDeduction = errors.reduce((a, e) => a + (e.deduction ?? 0), 0);
+  const rating = review[0]?.rating ?? null;
+  const flags: string[] = [];
+  if (dualDone === 0 && items.length > 0) flags.push("No dual-verified items");
+  if (formDeduction > 10) flags.push("High form-error deduction");
+  if (!b.customerConfirmedAt && ["completed", "departed"].includes(b.status ?? "")) flags.push("Not customer-confirmed");
+  if (b.refundFlag) flags.push("Refund flagged");
+  const base = items.length ? Math.round((dualDone / items.length) * 100) : 100;
+  const score = Math.max(0, Math.min(100, base - formDeduction));
+  return {
+    bookingId: b.id,
     bookingNo: b.bookingNo,
     customerName: b.customerName,
-    serviceId: serviceByUuid.get(b.serviceId) ?? b.serviceId,
-    trainerId: b.trainerId ? trainerByUuid.get(b.trainerId) ?? b.trainerId : null,
-    startedAt: b.startedAt,
-    arrivedAt: b.arrivedAt,
-    plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
-    stepsDone: counts.get(b.id) ?? 0,
-  }));
+    score,
+    dualDone,
+    totalItems: items.length,
+    formDeduction,
+    rating,
+    flags,
+  };
 }
 
 export async function submitReview(bookingId: string, r: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string }) {
@@ -474,8 +1756,9 @@ export async function nextRegNo() {
   return `REG-${max + 1}`;
 }
 
-export async function registerEvent(input: { eventId: string; name: string; phone: string; category: string }) {
-  const ev = (await db.select().from(eventsTable).where(eq(eventsTable.id, input.eventId)).limit(1))[0];
+export async function registerEvent(input: { eventId: string; name: string; phone: string; category: string; payOnline?: boolean; razorpayOrderId?: string }) {
+  // Public pages reference events by slug; internal flows may use the UUID.
+  const ev = (await db.select().from(eventsTable).where(or(eq(eventsTable.id, input.eventId), eq(eventsTable.slug, input.eventId))).limit(1))[0];
   if (!ev) throw new Error("event_not_found");
   const regNo = await nextRegNo();
   const [registration] = await db.insert(eventRegistrationsTable).values({
@@ -485,10 +1768,16 @@ export async function registerEvent(input: { eventId: string; name: string; phon
     phone: normPhone(input.phone),
     category: input.category,
     amountPaise: ev.feePaise,
-    method: "UPI",
+    method: input.payOnline ? "online" : "UPI",
+    razorpayOrderId: input.razorpayOrderId ?? null,
   }).returning();
   await pushActivity(`${input.name} registered & paid ₹${RUB(ev.feePaise)} · ${ev.name}`, "event");
   return registration;
+}
+
+export async function getEventByIdOrSlug(idOrSlug: string) {
+  const ev = (await db.select().from(eventsTable).where(or(eq(eventsTable.id, idOrSlug), eq(eventsTable.slug, idOrSlug))).limit(1))[0];
+  return ev ?? null;
 }
 
 /* ---------------------------------- orders ---------------------------------- */
@@ -569,10 +1858,29 @@ export async function nextTrainerCode() {
   return `t${max + 1}`;
 }
 
+/** Pending-application dedupe: same email (case-insensitive) or same phone digits already applied. */
+export async function findPendingTrainerApplication(email: string, phoneDigits: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (normalizedEmail) {
+    const [byEmail] = await db.select({ code: trainerApplicationsTable.code }).from(trainerApplicationsTable)
+      .where(and(sql`lower(${trainerApplicationsTable.email}) = ${normalizedEmail}`, eq(trainerApplicationsTable.status, "applied")))
+      .limit(1);
+    if (byEmail) return byEmail.code;
+  }
+  if (phoneDigits) {
+    const rows = await db.select({ code: trainerApplicationsTable.code, phone: trainerApplicationsTable.phone }).from(trainerApplicationsTable)
+      .where(eq(trainerApplicationsTable.status, "applied"));
+    const hit = rows.find((r) => (r.phone ?? "").replace(/\D/g, "").slice(-10) === phoneDigits);
+    if (hit) return hit.code;
+  }
+  return null;
+}
+
 export async function createTrainerApplication(input: {
   name: string; email: string; phone: string; password: string; role: string;
   specialties: string[]; services: string[]; exp: number; languages: string[];
-  areas: string[]; bio: string; gender: "m" | "f"; photo?: string;
+  areas: string[]; bio: string; gender: "m" | "f"; photo?: string; refCode?: string;
+  agreementVersion?: string; agreementAcceptedAt?: Date; agreementAcceptedIp?: string; agreementUserAgent?: string;
 }) {
   const code = await nextTrainerCode();
   const [app] = await db.insert(trainerApplicationsTable).values({
@@ -590,6 +1898,11 @@ export async function createTrainerApplication(input: {
     bio: input.bio,
     gender: input.gender,
     photo: input.photo ?? null,
+    refCode: input.refCode ?? null,
+    agreementVersion: input.agreementVersion ?? null,
+    agreementAcceptedAt: input.agreementAcceptedAt ?? null,
+    agreementAcceptedIp: input.agreementAcceptedIp ?? null,
+    agreementUserAgent: input.agreementUserAgent ?? null,
     status: "applied",
   }).returning();
   await pushActivity(`New trainer application · ${input.name} · ${input.role}`, "gallery");
@@ -620,6 +1933,14 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
         phone: app.phone,
         color: "#2f7563",
         bio: app.bio,
+        photo: app.photo ?? null,
+        areas: app.areas ?? [],
+        listed: true,
+        clerkUserId: app.clerkUserId ?? null,
+        agreementVersion: app.agreementVersion ?? null,
+        agreementAcceptedAt: app.agreementAcceptedAt ?? null,
+        agreementAcceptedIp: app.agreementAcceptedIp ?? null,
+        agreementUserAgent: app.agreementUserAgent ?? null,
       });
     }
   } else if (status === "rejected") {
@@ -631,6 +1952,10 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
 export async function updateTrainerApplication(id: string, patch: {
   name?: string; role?: string; specialties?: string[]; services?: string[];
   exp?: number; languages?: string[]; areas?: string[]; bio?: string; photo?: string;
+  phone?: string;
+  listed?: boolean; workingHours?: string; payoutUpi?: string; offDuty?: boolean;
+  commissionPct?: number; credentials?: string[];
+  clerkUserId?: string;
 }) {
   const [app] = await db.update(trainerApplicationsTable)
     .set({
@@ -643,21 +1968,59 @@ export async function updateTrainerApplication(id: string, patch: {
       areas: patch.areas,
       bio: patch.bio,
       photo: patch.photo,
+      phone: patch.phone,
+      clerkUserId: patch.clerkUserId ?? undefined,
     })
     .where(eq(trainerApplicationsTable.code, id))
     .returning();
-  if (!app) return false;
+  if (!app) {
+    // No application row (e.g. seeded trainer t1–t10) — update the
+    // trainers row directly so admin edits still work for seeded profiles.
+    const [row] = await db.update(trainersTable)
+      .set({
+        name: patch.name,
+        phone: patch.phone,
+        role: patch.role,
+        specialties: patch.specialties,
+        serviceSlugs: patch.services,
+        experienceYears: patch.exp,
+        languages: patch.languages,
+        areas: patch.areas,
+        area: (patch.areas ?? [])[0] ?? undefined,
+        bio: patch.bio,
+        photo: patch.photo,
+        listed: patch.listed,
+        workingHours: patch.workingHours,
+        payoutUpi: patch.payoutUpi,
+        offDuty: patch.offDuty,
+        commissionPct: patch.commissionPct != null ? String(patch.commissionPct) : undefined,
+        credentials: patch.credentials,
+        clerkUserId: patch.clerkUserId ?? undefined,
+      })
+      .where(sql`${trainersTable.code} = ${id}`)
+      .returning();
+    return Boolean(row);
+  }
   // keep the promoted trainer row in sync
   await db.update(trainersTable)
     .set({
       name: patch.name,
+      phone: patch.phone,
       role: patch.role,
       specialties: patch.specialties,
       serviceSlugs: patch.services,
       experienceYears: patch.exp,
       languages: patch.languages,
       area: (patch.areas ?? app.areas ?? [])[0] ?? null,
+      areas: patch.areas,
       bio: patch.bio,
+      photo: patch.photo,
+      listed: patch.listed,
+      workingHours: patch.workingHours,
+      payoutUpi: patch.payoutUpi,
+      offDuty: patch.offDuty,
+      commissionPct: patch.commissionPct != null ? String(patch.commissionPct) : undefined,
+      credentials: patch.credentials,
     })
     .where(sql`${trainersTable.code} = ${app.code}`);
   await pushActivity(`Trainer profile updated · ${id}`, "gallery");
@@ -673,9 +2036,20 @@ export async function findApprovedTrainerByEmail(email: string, password: string
   return app;
 }
 
+/** Find an approved trainer application linked to a Clerk user. */
+export async function trainerAppByClerkUser(userId: string) {
+  const [app] = await db.select().from(trainerApplicationsTable)
+    .where(and(
+      eq(trainerApplicationsTable.clerkUserId, userId),
+      eq(trainerApplicationsTable.status, "approved"),
+    ))
+    .limit(1);
+  return app ?? null;
+}
+
 
 export async function buildAdminState() {
-  const [bookings, customers, complaints, regs, orders, campaigns, acts, reviewRows, gallery, applications, allServices, allTrainers] = await Promise.all([
+  const [bookings, customers, complaints, regs, orders, campaigns, acts, reviewRows, gallery, applications, allServices, allTrainers, allEvents] = await Promise.all([
     db.select().from(bookingsTable).orderBy(desc(bookingsTable.createdAt)),
     db.select().from(customersTable),
     db.select().from(complaintsTable).orderBy(desc(complaintsTable.createdAt)),
@@ -688,13 +2062,17 @@ export async function buildAdminState() {
     db.select().from(trainerApplicationsTable).orderBy(desc(trainerApplicationsTable.joinedAt)),
     db.select().from(servicesTable),
     db.select().from(trainersTable),
+    db.select().from(eventsTable),
   ]);
 
   const serviceByUuid = new Map(allServices.map((s) => [s.id, s.slug]));
   const trainerByUuid = new Map(allTrainers.map((t) => [t.id, t.code]));
+  const eventByUuid = new Map(allEvents.map((e) => [e.id, e.slug ?? e.id]));
 
   const timelines = await db.select().from(bookingTimelineTable);
   const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
+  const statsFor = trainerStats(bookings, reviewRows);
+  const workoutMap = await fetchWorkoutMaps(bookings.map((b) => b.id));
 
   return {
     ready: true,
@@ -733,19 +2111,24 @@ export async function buildAdminState() {
         source: b.source,
         status: b.status,
         trainerId: trainerByUuid.get(b.trainerId ?? "") ?? b.trainerId ?? undefined,
-        otp: b.otpHash ?? "",
         createdAt: ts(b.createdAt) ?? now(),
         timeline: tl.map((t) => ({ at: ts(t.at) ?? now(), label: t.label })),
         arrivedAt: ts(b.arrivedAt),
         startedAt: ts(b.startedAt),
         completedAt: ts(b.completedAt),
         departedAt: ts(b.departedAt),
-        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "" } : undefined,
+        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "", photos: b.reportPhotos ?? [] } : undefined,
         plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
-        visitToken: b.visitToken ?? undefined,
+        workout: workoutMap.get(b.id) ?? synthesizeLegacyWorkout(b),
         review: rv
           ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
           : undefined,
+        customerConfirmedAt: ts(b.customerConfirmedAt),
+        endedBy: b.endedBy ?? undefined,
+        payoutHold: b.payoutHold ?? false,
+        disputeFlag: b.disputeFlag ?? false,
+        refundFlag: b.refundFlag ?? false,
+        noShow: b.noShow ?? false,
         payment: { status: b.paymentStatus, mode: b.paymentMethod },
       };
     }),
@@ -763,7 +2146,7 @@ export async function buildAdminState() {
     })),
     registrations: regs.map((r) => ({
       id: r.regNo ?? r.id,
-      eventId: r.eventId,
+      eventId: eventByUuid.get(r.eventId) ?? r.eventId,
       name: r.name,
       phone: r.phone,
       category: r.category,
@@ -800,7 +2183,7 @@ export async function buildAdminState() {
       addedAt: ts(g.addedAt) ?? now(),
       source: g.source === "seed" ? "seed" : "upload",
     })),
-    trainers: applications.map((a) => ({
+    trainers: [...applications.map((a) => ({
       id: a.code ?? a.id,
       name: a.name,
       email: a.email,
@@ -818,9 +2201,333 @@ export async function buildAdminState() {
       status: a.status as "applied" | "approved" | "rejected",
       notice: a.notice ?? undefined,
       joinedAt: ts(a.joinedAt) ?? now(),
+      listed: allTrainers.find((t) => t.code === a.code)?.listed ?? true,
+      clerkUserId: a.clerkUserId ?? null,
+      refCode: a.refCode ?? undefined,
+      agreementVersion: a.agreementVersion ?? undefined,
+      agreementAcceptedAt: ts(a.agreementAcceptedAt) ?? undefined,
+      agreementAcceptedIp: a.agreementAcceptedIp ?? undefined,
+      agreementUserAgent: a.agreementUserAgent ?? undefined,
+      commissionPct: Number(allTrainers.find((t) => t.code === a.code)?.commissionPct ?? 60),
+      credentials: allTrainers.find((t) => t.code === a.code)?.credentials ?? [],
+      rating: (() => { const r = allTrainers.find((t) => t.code === a.code); const st = r ? statsFor(r.id) : undefined; return st?.rating ?? (r ? Number(r.rating ?? 0) || undefined : undefined); })(),
+      reviews: (() => { const r = allTrainers.find((t) => t.code === a.code); const st = r ? statsFor(r.id) : undefined; return Math.max(r?.reviewCount ?? 0, st?.reviews ?? 0); })(),
     })),
+    // Seeded/direct trainer rows with no application (t1–t10) — unified so
+    // the admin directory edits real DB rows, not the static demo list.
+    ...allTrainers.filter((t) => !applications.some((a) => a.code === t.code)).map((t) => {
+      const m = mapTrainerRow(t);
+      const st = statsFor(t.id);
+      return { ...m, rating: st.rating ?? m.rating, reviews: Math.max(m.reviews ?? 0, st.reviews) };
+    }),
+    ],
     offTrainers: allTrainers.filter((t) => t.offDuty).map((t) => t.code ?? t.id),
   };
+}
+
+/* ------------------------------ trainer app ------------------------------ */
+
+type TrainerRow = typeof trainersTable.$inferSelect;
+
+/** Map a trainers-table row to the shared TrainerProfile shape. */
+function mapTrainerRow(t: TrainerRow) {
+  return {
+    id: t.code ?? t.id,
+    name: t.name,
+    email: "",
+    phone: t.phone,
+    password: "",
+    role: t.role,
+    specialties: t.specialties ?? [],
+    services: t.serviceSlugs,
+    exp: t.experienceYears ?? 0,
+    languages: t.languages ?? [],
+    areas: t.areas?.length ? t.areas : t.area ? [t.area] : [],
+    bio: t.bio ?? "",
+    gender: (t.gender as "m" | "f") ?? "m",
+    photo: t.photo ?? undefined,
+    status: "approved" as const,
+    joinedAt: now(),
+    listed: t.listed,
+    clerkUserId: t.clerkUserId ?? null,
+    workingHours: t.workingHours,
+    payoutUpi: t.payoutUpi ?? null,
+    offDuty: t.offDuty,
+    rating: Number(t.rating ?? 0) || undefined,
+    reviews: t.reviewCount ?? 0,
+    commissionPct: Number(t.commissionPct ?? 60),
+    credentials: t.credentials ?? [],
+    agreementVersion: t.agreementVersion ?? undefined,
+    agreementAcceptedAt: t.agreementAcceptedAt ? ts(t.agreementAcceptedAt) : undefined,
+    agreementAcceptedIp: t.agreementAcceptedIp ?? undefined,
+    agreementUserAgent: t.agreementUserAgent ?? undefined,
+  };
+}
+
+/** Public (listed) trainers for the Care Team page + booking surfaces. */
+export async function listPublicTrainers() {
+  const rows = await db.select().from(trainersTable).where(eq(trainersTable.listed, true));
+  const [bookingStats, reviewStats] = await Promise.all([
+    db.select({ id: bookingsTable.id, trainerId: bookingsTable.trainerId, status: bookingsTable.status }).from(bookingsTable),
+    db.select({ bookingId: reviewsTable.bookingId, rating: reviewsTable.rating }).from(reviewsTable),
+  ]);
+  const statsFor = trainerStats(bookingStats, reviewStats);
+  return rows
+    .map((t) => {
+      const st = statsFor(t.id);
+      return {
+      id: t.code ?? t.id,
+      code: t.code ?? t.id,
+      name: t.name,
+      gender: (t.gender as "m" | "f") ?? "m",
+      role: t.role,
+      specialties: t.specialties ?? [],
+      services: t.serviceSlugs,
+      serviceSlugs: t.serviceSlugs,
+      exp: t.experienceYears ?? 0,
+      experienceYears: t.experienceYears ?? 0,
+      rating: st.rating ?? Number(t.rating ?? 0),
+      reviews: Math.max(t.reviewCount ?? 0, st.reviews),
+      reviewCount: Math.max(t.reviewCount ?? 0, st.reviews),
+      languages: t.languages ?? [],
+      area: t.area ?? (t.areas?.[0] ?? ""),
+      areas: t.areas?.length ? t.areas : t.area ? [t.area] : [],
+      phone: t.phone,
+      jobsDone: st.jobsDone > 0 ? st.jobsDone : (t.jobsDone ?? 0),
+      offDuty: t.offDuty,
+      color: t.color ?? "#2f7563",
+      bio: t.bio ?? "",
+      photo: t.photo ?? undefined,
+      listed: t.listed,
+      };
+    })
+    .sort((a, b) => b.rating - a.rating || b.jobsDone - a.jobsDone);
+}
+
+/**
+ * Resolve the trainers-table row for a signed-in Clerk user.
+ * Chain: trainers.clerk_user_id → approved application link → application
+ * email match (self-heals the link for post-approval sign-ups).
+ */
+export async function resolveTrainerRowForClerk(clerkUserId: string, email?: string | null) {
+  const [byClerk] = await db.select().from(trainersTable)
+    .where(eq(trainersTable.clerkUserId, clerkUserId)).limit(1);
+  if (byClerk) return byClerk;
+
+  const [appByClerk] = await db.select().from(trainerApplicationsTable)
+    .where(and(eq(trainerApplicationsTable.clerkUserId, clerkUserId), eq(trainerApplicationsTable.status, "approved")))
+    .limit(1);
+  if (appByClerk?.code) {
+    const [row] = await db.select().from(trainersTable)
+      .where(sql`${trainersTable.code} = ${appByClerk.code}`).limit(1);
+    if (row) return row;
+  }
+
+  if (email) {
+    const [appByEmail] = await db.select().from(trainerApplicationsTable)
+      .where(and(eq(trainerApplicationsTable.email, email), eq(trainerApplicationsTable.status, "approved")))
+      .limit(1);
+    if (appByEmail?.code) {
+      const [row] = await db.update(trainersTable)
+        .set({ clerkUserId })
+        .where(sql`${trainersTable.code} = ${appByEmail.code}`)
+        .returning();
+      if (row) return row;
+      const [fresh] = await db.select().from(trainersTable)
+        .where(sql`${trainersTable.code} = ${appByEmail.code}`).limit(1);
+      return fresh ?? null;
+    }
+  }
+  return null;
+}
+
+/** Scoped state bundle for the trainer app: own profile + own bookings only. */
+export async function buildTrainerState(code: string) {
+  const [row] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${code}`).limit(1);
+  if (!row) return null;
+
+  const [allServices, bookingRows, reviewRows] = await Promise.all([
+    db.select().from(servicesTable),
+    db.select().from(bookingsTable)
+      .where(eq(bookingsTable.trainerId, row.id))
+      .orderBy(desc(bookingsTable.createdAt)),
+    db.select().from(reviewsTable),
+  ]);
+  const serviceByUuid = new Map(allServices.map((s) => [s.id, s.slug]));
+  const bookingIds = bookingRows.map((b) => b.id);
+  const timelines = bookingIds.length
+    ? await db.select().from(bookingTimelineTable)
+    : [];
+  const customerIds = [...new Set(bookingRows.map((b) => b.customerId).filter(Boolean))] as string[];
+  const customerRows = customerIds.length
+    ? await db.select().from(customersTable)
+    : [];
+  const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
+
+  // Open confirmed jobs this trainer can claim (privacy: no phone/address until claimed).
+  const claimableRows = await db.select().from(bookingsTable)
+    .where(and(eq(bookingsTable.status, "confirmed"), isNull(bookingsTable.trainerId)))
+    .orderBy(desc(bookingsTable.createdAt)).limit(20);
+  const claimable = claimableRows.map((b) => ({
+    id: b.bookingNo,
+    service: serviceByUuid.get(b.serviceId) ?? b.serviceId,
+    customerId: "",
+    name: "New request",
+    phone: "",
+    address: "",
+    area: "Rourkela",
+    mode: b.mode,
+    date: b.date,
+    time: b.time.slice(0, 5),
+    duration: b.durationMin,
+    price: RUB(b.pricePaise),
+    discount: RUB(b.discountPaise ?? 0),
+    coupon: b.couponCode ?? undefined,
+    therapistPref: b.therapistPref,
+    sameDay: b.sameDay,
+    notes: "",
+    painAreas: [] as string[],
+    source: b.source,
+    status: b.status,
+    trainerId: undefined,
+    createdAt: ts(b.createdAt) ?? now(),
+    timeline: [] as { at: number; label: string }[],
+    arrivedAt: undefined,
+    startedAt: undefined,
+    completedAt: undefined,
+    departedAt: undefined,
+    report: undefined,
+    plan: [] as { title: string; detail?: string }[],
+    review: undefined,
+    payment: { status: b.paymentStatus, mode: b.paymentMethod },
+  }));
+  const ownStats = trainerStats(bookingRows, reviewRows)(row.id);
+  await Promise.all(bookingRows.map((b) => ensureWorkoutFromPlan(b)));
+  const workoutMap = await fetchWorkoutMaps(bookingRows.map((b) => b.id));
+  const stepEvents = bookingIds.length
+    ? await db.select().from(sessionEventsTable)
+        .where(and(inArray(sessionEventsTable.bookingId, bookingIds), eq(sessionEventsTable.kind, "step_completed")))
+    : [];
+  const stepsDoneByBooking = new Map<string, number[]>();
+  for (const ev of stepEvents) {
+    const idx = (ev.payload as { index?: number } | null)?.index;
+    if (typeof idx === "number") {
+      const list = stepsDoneByBooking.get(ev.bookingId) ?? [];
+      list.push(idx);
+      stepsDoneByBooking.set(ev.bookingId, list);
+    }
+  }
+
+  return {
+    ready: true,
+    activeTrainerId: code,
+    customers: customerRows
+      .filter((c) => customerIds.includes(c.id))
+      .map((c) => ({
+        id: c.code ?? c.id,
+        name: c.name,
+        phone: c.phoneE164,
+        area: c.area ?? "",
+        address: c.address ?? "",
+        notes: c.notes ?? "",
+        joined: ts(c.joinedAt) ?? now(),
+      })),
+    bookings: [...bookingRows.map((b) => {
+      const tl = timelines.filter((t) => t.bookingId === b.id).sort((a, x) => new Date(a.at ?? 0).getTime() - new Date(x.at ?? 0).getTime());
+      const rv = reviewByBooking.get(b.id);
+      return {
+        id: b.bookingNo,
+        service: serviceByUuid.get(b.serviceId) ?? b.serviceId,
+        customerId: b.customerId ?? "",
+        name: b.customerName,
+        phone: b.customerPhone,
+        address: b.address,
+        area: b.area,
+        mode: b.mode,
+        date: b.date,
+        time: b.time.slice(0, 5),
+        duration: b.durationMin,
+        price: RUB(b.pricePaise),
+        discount: RUB(b.discountPaise ?? 0),
+        coupon: b.couponCode ?? undefined,
+        therapistPref: b.therapistPref,
+        sameDay: b.sameDay,
+        notes: b.notes ?? "",
+        painAreas: b.painAreas ?? [],
+        source: b.source,
+        status: b.status,
+        trainerId: code,
+        createdAt: ts(b.createdAt) ?? now(),
+        timeline: tl.map((t) => ({ at: ts(t.at) ?? now(), label: t.label })),
+        arrivedAt: ts(b.arrivedAt),
+        startedAt: ts(b.startedAt),
+        completedAt: ts(b.completedAt),
+        departedAt: ts(b.departedAt),
+        report: b.reportChecklist ? { checklist: b.reportChecklist, notes: b.reportNotes ?? "", photos: b.reportPhotos ?? [] } : undefined,
+        plan: (b.planSteps as { title: string; detail?: string }[] | null) ?? [],
+        workout: workoutMap.get(b.id) ?? null,
+        stepsDoneIdx: stepsDoneByBooking.get(b.id) ?? [],
+        review: rv
+          ? { rating: rv.rating, punctuality: rv.punctuality, quality: rv.quality, behaviour: rv.behaviour, text: rv.text ?? "", at: ts(rv.createdAt) ?? now() }
+          : undefined,
+        customerConfirmedAt: ts(b.customerConfirmedAt),
+        endedBy: b.endedBy ?? undefined,
+        payoutHold: b.payoutHold ?? false,
+        disputeFlag: b.disputeFlag ?? false,
+        refundFlag: b.refundFlag ?? false,
+        noShow: b.noShow ?? false,
+        payment: { status: b.paymentStatus, mode: b.paymentMethod },
+      };
+    }), ...claimable],
+    complaints: [],
+    registrations: [],
+    orders: [],
+    campaigns: [],
+    activity: [],
+    gallery: [],
+    trainers: [{ ...mapTrainerRow(row), rating: ownStats.rating ?? mapTrainerRow(row).rating, reviews: Math.max(mapTrainerRow(row).reviews ?? 0, ownStats.reviews) }],
+    offTrainers: row.offDuty ? [code] : [],
+  };
+}
+
+/** Trainer self-claims an open confirmed job (service must match profile). */
+export async function claimTrainerJob(bookingId: string, code: string) {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) throw new Error("not_found");
+  const [tr] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${code}`).limit(1);
+  if (!tr) throw new Error("trainer_not_found");
+  if (b.status !== "confirmed" || b.trainerId) throw new Error("job_unavailable");
+  const [svc] = await db.select({ slug: servicesTable.slug }).from(servicesTable)
+    .where(eq(servicesTable.id, b.serviceId)).limit(1);
+  const slug = svc?.slug ?? b.serviceId;
+  if (tr.serviceSlugs?.length && !tr.serviceSlugs.includes(slug)) throw new Error("service_mismatch");
+  await assignTrainer(b.bookingNo, code);
+  return true;
+}
+
+/** Mark all of a trainer's completed-but-unpaid jobs as paid out. */
+export async function markTrainerPaid(code: string) {
+  const [tr] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${code}`).limit(1);
+  if (!tr) throw new Error("trainer_not_found");
+  const rows = await db.select().from(bookingsTable)
+    .where(and(eq(bookingsTable.trainerId, tr.id), eq(bookingsTable.status, "departed")));
+  // Payout lock: never pay held/disputed sessions, and wait for the
+  // customer's receipt confirmation (or the 24h auto-release window).
+  const payable = rows.filter((b) => {
+    if (b.paymentStatus === "paid" || b.payoutHold || b.disputeFlag) return false;
+    if (b.customerConfirmedAt) return true;
+    return b.departedAt != null && Date.now() - new Date(b.departedAt).getTime() > PAYOUT_CONFIRM_WINDOW_MS;
+  });
+  let totalPaise = 0;
+  for (const b of payable) {
+    await updateBooking(b.id, { paymentStatus: "paid" });
+    totalPaise += b.pricePaise - (b.discountPaise ?? 0);
+  }
+  await pushActivity(`Payout marked · ${tr.name} · ${payable.length} jobs · ₹${Math.round(totalPaise / 100)}`, "payment");
+  return { count: payable.length, totalRupees: Math.round(totalPaise / 100) };
 }
 
 /* ---------------------------------- offers ---------------------------------- */
@@ -829,6 +2536,251 @@ export type OfferRow = typeof offersTable.$inferSelect;
 
 export async function listOffers() {
   return db.select().from(offersTable).orderBy(desc(offersTable.createdAt));
+}
+
+/* ---------------------------------- app settings ---------------------------------- */
+
+export async function getSetting(key: string): Promise<Record<string, unknown> | null> {
+  const [row] = await db.select({ value: appSettingsTable.value }).from(appSettingsTable).where(eq(appSettingsTable.key, key)).limit(1);
+  return row ? (row.value as Record<string, unknown>) : null;
+}
+
+export async function setSetting(key: string, value: Record<string, unknown>) {
+  const [row] = await db.insert(appSettingsTable).values({ key, value }).onConflictDoUpdate({ target: appSettingsTable.key, set: { value } }).returning();
+  return row;
+}
+
+export async function isPromoBroadcastEnabled(): Promise<boolean> {
+  const s = await getSetting("promo_broadcast");
+  return Boolean(s && s.enabled);
+}
+
+/* ------------------------------- WhatsApp (free toolkit) ------------------------------- */
+
+export async function getWhatsAppSettings(): Promise<WhatsAppSettings> {
+  const stored = await getSetting(WHATSAPP_SETTINGS_KEY).catch(() => null);
+  const storedMessages =
+    stored && typeof stored.serviceMessages === "object" && stored.serviceMessages !== null
+      ? (stored.serviceMessages as Record<string, unknown>)
+      : {};
+  const serviceMessages: Record<string, string> = {
+    ...DEFAULT_WHATSAPP_SETTINGS.serviceMessages,
+  };
+  for (const [slug, text] of Object.entries(storedMessages)) {
+    if (typeof text === "string" && text.trim()) serviceMessages[slug] = text;
+  }
+  return {
+    phone: normalizeWhatsAppNumber(
+      typeof stored?.phone === "string" && stored.phone
+        ? stored.phone
+        : DEFAULT_WHATSAPP_SETTINGS.phone,
+    ),
+    enabled: typeof stored?.enabled === "boolean" ? stored.enabled : DEFAULT_WHATSAPP_SETTINGS.enabled,
+    defaultMessage:
+      typeof stored?.defaultMessage === "string" && stored.defaultMessage.trim()
+        ? stored.defaultMessage
+        : DEFAULT_WHATSAPP_SETTINGS.defaultMessage,
+    serviceMessages,
+  };
+}
+
+export async function saveWhatsAppSettings(value: WhatsAppSettings): Promise<WhatsAppSettings> {
+  const clean: WhatsAppSettings = {
+    phone: normalizeWhatsAppNumber(value.phone),
+    enabled: value.enabled !== false,
+    defaultMessage: value.defaultMessage?.trim() || DEFAULT_WHATSAPP_SETTINGS.defaultMessage,
+    serviceMessages: Object.fromEntries(
+      Object.entries(value.serviceMessages ?? {})
+        .map(([slug, text]) => [slug, (text ?? "").trim()])
+        .filter(([, text]) => text.length > 0),
+    ),
+  };
+  await setSetting(WHATSAPP_SETTINGS_KEY, clean as unknown as Record<string, unknown>);
+  return getWhatsAppSettings();
+}
+
+const DEFAULT_WA_TEMPLATES = [
+  {
+    title: "Price list",
+    shortcut: "price",
+    body: "Hi {name}! JK Home Fitcare prices: Home Massage ₹899/60 min · Sports Massage ₹1,199/60 min · Physiotherapy ₹799/45 min · Rehab Program ₹4,999. Share your area and we'll confirm a slot.",
+  },
+  {
+    title: "How booking works",
+    shortcut: "book",
+    body: "Hi {name}! Booking is simple: pick a service, date and time on our website, or reply here with your preferred day. We confirm on WhatsApp, assign a verified trainer, and you get an arrival OTP.",
+  },
+  {
+    title: "Centre address",
+    shortcut: "address",
+    body: `Hi {name}! Visit us at ${BUSINESS.address}. We are open ${BUSINESS.hours}. Home sessions are available across Rourkela.`,
+  },
+  {
+    title: "Session reminder",
+    shortcut: "reminder",
+    body: "Hi {name}, this is a reminder of your session with JK Home Fitcare. Reply here if you need to reschedule. Thank you!",
+  },
+  {
+    title: "Feedback request",
+    shortcut: "feedback",
+    body: "Hi {name}, how was your session with JK Home Fitcare? Your feedback helps others choose a verified trainer. Thank you!",
+  },
+];
+
+export async function listWhatsAppTemplates() {
+  return db.select().from(whatsappTemplatesTable).orderBy(asc(whatsappTemplatesTable.createdAt));
+}
+
+/** Seed the starter template library on first use (admin WhatsApp page load). */
+export async function ensureDefaultWhatsAppTemplates() {
+  const existing = await listWhatsAppTemplates();
+  if (existing.length > 0) return existing;
+  await db.insert(whatsappTemplatesTable).values(DEFAULT_WA_TEMPLATES);
+  return listWhatsAppTemplates();
+}
+
+export async function createWhatsAppTemplate(input: { title: string; shortcut?: string | null; body: string }) {
+  const [row] = await db
+    .insert(whatsappTemplatesTable)
+    .values({ title: input.title, shortcut: input.shortcut?.trim() || null, body: input.body })
+    .returning();
+  return row;
+}
+
+export async function updateWhatsAppTemplate(
+  id: string,
+  patch: { title?: string; shortcut?: string | null; body?: string },
+) {
+  const [row] = await db
+    .update(whatsappTemplatesTable)
+    .set({ ...patch, shortcut: patch.shortcut?.trim() || null, updatedAt: new Date() })
+    .where(eq(whatsappTemplatesTable.id, id))
+    .returning();
+  return row ?? null;
+}
+
+export async function deleteWhatsAppTemplate(id: string) {
+  const [row] = await db
+    .delete(whatsappTemplatesTable)
+    .where(eq(whatsappTemplatesTable.id, id))
+    .returning();
+  return Boolean(row);
+}
+
+export async function recordWhatsAppClick(source: string) {
+  await db.insert(whatsappClicksTable).values({ source });
+}
+
+export async function getWhatsAppClickStats() {
+  const [totalRows, bySource] = await Promise.all([
+    db.select({ n: sql<number>`count(*)::int` }).from(whatsappClicksTable),
+    db
+      .select({ source: whatsappClicksTable.source, n: sql<number>`count(*)::int` })
+      .from(whatsappClicksTable)
+      .groupBy(whatsappClicksTable.source)
+      .orderBy(desc(sql`count(*)`))
+      .limit(20),
+  ]);
+  return { total: totalRows[0]?.n ?? 0, bySource };
+}
+
+/** Opted-in customers with their most recent booked service, for broadcast segmentation. */
+export async function listWhatsAppSubscribers(): Promise<WhatsAppSubscriber[]> {
+  const opted = await db
+    .select()
+    .from(customersTable)
+    .where(eq(customersTable.whatsappOptIn, true))
+    .orderBy(asc(customersTable.name));
+  if (opted.length === 0) return [];
+
+  const ids = opted.map((c) => c.id);
+  const [bookingRows, svcRows] = await Promise.all([
+    db
+      .select({
+        customerId: bookingsTable.customerId,
+        serviceId: bookingsTable.serviceId,
+        createdAt: bookingsTable.createdAt,
+      })
+      .from(bookingsTable)
+      .where(inArray(bookingsTable.customerId, ids))
+      .orderBy(desc(bookingsTable.createdAt)),
+    db.select({ id: servicesTable.id, slug: servicesTable.slug }).from(servicesTable),
+  ]);
+  const slugById = new Map(svcRows.map((s) => [s.id, s.slug]));
+  const lastByCustomer = new Map<string, { slug: string | null; at: Date | null }>();
+  for (const b of bookingRows) {
+    if (!b.customerId || lastByCustomer.has(b.customerId)) continue;
+    lastByCustomer.set(b.customerId, {
+      slug: slugById.get(b.serviceId) ?? null,
+      at: b.createdAt ?? null,
+    });
+  }
+
+  return opted.map((c) => {
+    const last = lastByCustomer.get(c.id);
+    return {
+      id: c.id,
+      name: c.name,
+      phone: c.phoneE164,
+      area: c.area,
+      lastServiceSlug: last?.slug ?? null,
+      lastBookingAt: last?.at ? new Date(last.at).toISOString() : null,
+      optInAt: c.whatsappOptInAt ? new Date(c.whatsappOptInAt).toISOString() : null,
+    };
+  });
+}
+
+/** WhatsApp broadcast sends logged from the admin panel (existing campaigns table). */
+export async function listWhatsAppCampaigns() {
+  const rows = await db
+    .select()
+    .from(campaignsTable)
+    .where(eq(campaignsTable.channel, "WhatsApp"))
+    .orderBy(desc(campaignsTable.createdAt))
+    .limit(20);
+  return rows.map((c) => ({
+    id: c.id,
+    name: c.name,
+    audience: c.audience,
+    message: c.message,
+    count: c.count,
+    createdAt: c.createdAt ? new Date(c.createdAt).toISOString() : null,
+  }));
+}
+
+export interface PublicPromo {
+  id: string;
+  title: string;
+  subtitle?: string;
+  style: string;
+  couponCode?: string;
+  discountLabel?: string;
+  linkHref: string;
+}
+
+/** Active promos for the public popup/broadcast surface (only when owner has broadcast ON). */
+export async function listPublicPromos(): Promise<{ enabled: boolean; promos: PublicPromo[] }> {
+  const enabled = await isPromoBroadcastEnabled();
+  if (!enabled) return { enabled: false, promos: [] };
+
+  const nowDate = new Date();
+  const rows = await db.select().from(offersTable).where(and(eq(offersTable.active, true), or(isNull(offersTable.startsAt), lte(offersTable.startsAt, nowDate)), or(isNull(offersTable.endsAt), gte(offersTable.endsAt, nowDate))));
+  const promos: PublicPromo[] = rows.map((o) => {
+    const flat = Number(o.discountFlatPaise ?? 0);
+    const pct = Number(o.discountPct ?? 0);
+    const discountLabel =
+      flat > 0 ? `₹${(flat / 100).toLocaleString("en-IN")} off` : pct > 0 ? `${pct}% off` : undefined;
+    return {
+      id: o.id,
+      title: o.title,
+      subtitle: o.subtitle ?? undefined,
+      style: o.style ?? "bar",
+      couponCode: o.couponCode ?? undefined,
+      discountLabel,
+      linkHref: o.linkHref ?? "/book",
+    };
+  });
+  return { enabled, promos };
 }
 
 export async function getActiveOffers() {
@@ -967,4 +2919,68 @@ export async function toggleCoupon(code: string, active: boolean) {
 
 export async function deleteCoupon(code: string) {
   await db.delete(couponsTable).where(eq(couponsTable.code, code));
+}
+
+
+/* ---------------------------------- likes ---------------------------------- */
+
+export type LikeRow = typeof likesTable.$inferSelect;
+
+export async function toggleLike(input: {
+  visitorId: string;
+  targetType: "service" | "trainer";
+  targetId: string;
+}): Promise<{ liked: boolean; count: number }> {
+  const existing = await db.select().from(likesTable)
+    .where(and(
+      eq(likesTable.visitorId, input.visitorId),
+      eq(likesTable.targetType, input.targetType),
+      eq(likesTable.targetId, input.targetId),
+    ))
+    .limit(1);
+  if (existing[0]) {
+    await db.delete(likesTable)
+      .where(and(
+        eq(likesTable.visitorId, input.visitorId),
+        eq(likesTable.targetType, input.targetType),
+        eq(likesTable.targetId, input.targetId),
+      ));
+    return { liked: false, count: await likeCount(input.targetType, input.targetId) };
+  }
+  await db.insert(likesTable).values({
+    visitorId: input.visitorId,
+    targetType: input.targetType,
+    targetId: input.targetId,
+  });
+  return { liked: true, count: await likeCount(input.targetType, input.targetId) };
+}
+
+export async function getLikesByVisitor(visitorId: string) {
+  return db.select().from(likesTable).where(eq(likesTable.visitorId, visitorId));
+}
+
+export async function likeCount(targetType: string, targetId: string): Promise<number> {
+  const [{ count: c }] = await db.select({ count: count() }).from(likesTable)
+    .where(and(eq(likesTable.targetType, targetType), eq(likesTable.targetId, targetId)));
+  return Number(c ?? 0);
+}
+
+export async function searchCustomers(q: string) {
+  return db.select().from(customersTable)
+    .where(or(
+      ilike(customersTable.name, `%${q}%`),
+      ilike(customersTable.phoneE164, `%${q}%`),
+      ilike(customersTable.area, `%${q}%`),
+    ))
+    .limit(20);
+}
+
+export async function searchTrainers(q: string) {
+  return db.select().from(trainersTable)
+    .where(or(
+      ilike(trainersTable.name, `%${q}%`),
+      ilike(trainersTable.role, `%${q}%`),
+      ilike(trainersTable.area, `%${q}%`),
+    ))
+    .limit(20);
 }

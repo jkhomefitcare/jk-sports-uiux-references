@@ -33,12 +33,13 @@ export default function PaymentsPage() {
   const pending = rows.filter((r) => !r.paid).reduce((a, r) => a + r.amount, 0);
   const online = rows.filter((r) => r.paid && ["UPI", "CARD", "ONLINE", "NETBANKING"].includes(r.method.toUpperCase())).reduce((a, r) => a + r.amount, 0);
   const allRows = [
-    ...s.bookings.filter((b) => !["new", "cancelled"].includes(b.status)).map((b) => ({ paid: b.payment.status === "paid", amount: bookingTotal(b) })),
-    ...s.registrations.map((r) => ({ paid: true, amount: r.amount })),
-    ...s.orders.map((o) => ({ paid: o.status === "delivered", amount: o.total })),
+    ...s.bookings.filter((b) => !["new", "cancelled"].includes(b.status)).map((b) => ({ paid: b.payment.status === "paid", amount: bookingTotal(b), method: b.payment.mode })),
+    ...s.registrations.map((r) => ({ paid: true, amount: r.amount, method: r.method })),
+    ...s.orders.map((o) => ({ paid: o.status === "delivered", amount: o.total, method: o.payment })),
   ];
   const allCollected = allRows.filter((r) => r.paid).reduce((a, r) => a + r.amount, 0);
   const allPending = allRows.filter((r) => !r.paid).reduce((a, r) => a + r.amount, 0);
+  const allOnline = allRows.filter((r) => r.paid && ["UPI", "CARD", "ONLINE", "NETBANKING"].includes((r.method ?? "").toUpperCase())).reduce((a, r) => a + r.amount, 0);
 
   const pill = (active: boolean) =>
     cn("whitespace-nowrap rounded-full px-4 py-2 font-label-lg text-label-lg transition-colors", active ? "bg-primary text-on-primary" : "border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low");
@@ -53,7 +54,7 @@ export default function PaymentsPage() {
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
         <Metric icon={<span className="material-symbols-outlined text-[18px]">account_balance_wallet</span>} label="Collected" value={inr(allCollected)} tone="good" />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">schedule</span>} label="Pending" value={inr(allPending)} tone={allPending ? "alert" : "default"} />
-        <Metric icon={<span className="material-symbols-outlined text-[18px]">qr_code_2</span>} label="Online share" value={inr(online)} hint="Razorpay-verified" />
+        <Metric icon={<span className="material-symbols-outlined text-[18px]">qr_code_2</span>} label="Online share" value={inr(allOnline)} hint="Razorpay-verified" />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">receipt_long</span>} label="Transactions" value={allRows.length} />
       </div>
 

@@ -1,11 +1,12 @@
 import { deleteGalleryItem } from "@/db/repo";
-import { err, ok, requireOwner, unpackError } from "@/lib/api-server";
+import { err, ok, requireApiRole, unpackError ,  requireRoleGate } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
 
 /* DELETE /api/gallery/[id] — owner removes a photo */
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireOwner())) return err("unauthorized", "Owner login required", 401);
+  const gate = await requireRoleGate("owner");
+  if (gate.response) return gate.response;
   const { id } = await params;
   try {
     await deleteGalleryItem(id);
