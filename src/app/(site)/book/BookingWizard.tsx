@@ -11,6 +11,7 @@ import type { Booking } from "@/lib/api";
 import { AREAS, COUPONS, MODE_LABEL, Mode, PAIN_AREAS, SERVICES, TIME_SLOTS } from "@/lib/data";
 import { useNow } from "@/lib/store";
 import { addDays, cn, fmtDate, fmtSlot, inr, ymd } from "@/lib/utils";
+import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/legal";
 
 const STEPS = ["Service", "Place", "Time", "Details", "Confirm"];
 const TITLES = ["What do you need?", "Where should we come?", "Select a date & time", "Your details", "Review & confirm"];
@@ -41,6 +42,7 @@ export default function BookingWizard() {
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState("");
   const [payOnline, setPayOnline] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [pendingOnline, setPendingOnline] = useState<{ booking: Booking; orderId: string; keyId: string } | null>(null);
   const [rzp, setRzp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -84,6 +86,7 @@ export default function BookingWizard() {
         serviceSlug: service.id, mode, date: effectiveDate, time, sameDay, therapistPref: pref,
         name: name.trim(), phone, address: address.trim(), area,
         notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid,
+        acceptedTerms: acceptedTerms as true, termsVersion: TERMS_VERSION,
       });
       posthog.capture("booking_created", {
         service_id: service.id,
