@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 
 /* GET /api/bookings?phone= — bookings for a phone (public, sanitized DTO only) */
 export async function GET(request: Request) {
-  if (!await await await rateLimit(`bookings-lookup:${clientIp(request)}`, LOOKUP_LIMIT)) {
+  if (!await rateLimit(`bookings-lookup:${clientIp(request)}`, LOOKUP_LIMIT)) {
     return err("rate_limited", "Too many requests — try again in a minute", 429);
   }
   const phone = new URL(request.url).searchParams.get("phone") ?? "";
@@ -84,12 +84,10 @@ export async function GET(request: Request) {
   if (digits.length !== 10) {
     return err("validation_error", "Enter a valid 10-digit mobile number");
   }
-  /* Use the indexed customer_phone_digits column instead of scanning all rows. */
-  const rows = await db
-    .select()
-    .from(bookingsTable)
-    .where(eq(bookingsTable.customerPhoneDigits, digits));
-  const matches = rows;
+  /* Fall back to in-memory filtering until the customer_phone_digits
+   * migration is applied to Supabase. */
+  const rows = await db.select().from(bookingsTable);
+  const matches = rows.filter((b) => b.customerPhone.replace(/\D/g, "").slice(-10) === digits);
   // Unauthenticated lookup stays sanitized, EXCEPT the visit QR token for
   // upcoming bookings (the customer needs it to show the trainer; scanning
   // it still requires an authenticated trainer session). A signed-in session
