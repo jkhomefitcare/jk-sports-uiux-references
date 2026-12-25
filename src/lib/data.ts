@@ -186,11 +186,18 @@ const CHART_GROUPS: Record<ChartGroupKey, ChartGroupContent> = {
   },
 };
 
+const groupImageCounter: Record<ChartGroupKey, number> = {
+  yoga: 0, massage: 0, endocrine: 0, weight: 0, kriya: 0, hydro: 0, rehab: 0, pregnancy: 0, mental: 0, misc: 0,
+};
+
 function chartService(group: ChartGroupKey, input: ChartServiceInput): Service {
+  const base = CHART_GROUPS[group].image;
+  const groupImages = [base, base.replace(".jpg", "-2.jpg"), base.replace(".jpg", "-3.jpg")];
+  const idx = groupImageCounter[group]++ % 3;
   return {
     ...CHART_GROUPS[group],
     ...input,
-    image: input.image ?? CHART_GROUPS[group].image,
+    image: input.image ?? groupImages[idx],
     modes: [...input.modes],
     group,
   };
@@ -872,7 +879,7 @@ export const EVENTS: EventItem[] = [
   },
   {
     id: "e2", name: "Rourkela 5K Wellness Run", type: "Fitness Run", fee: 199, date: "2027-01-10", deadline: "2027-01-05",
-    venue: "Hockey Stadium Loop, Rourkela", max: 300, base: 118, image: "/images/section-banners/yoga-fitness.jpg",
+    venue: "Hockey Stadium Loop, Rourkela", max: 300, base: 118, image: "/images/section-banners/yoga-fitness-2.jpg",
     description: "A friendly 5K community run for all fitness levels with timed results, post-run stretch zone and a JK physiotherapist on-site.",
     categories: ["5K Run", "5K Walk", "Kids 1.5K"],
     highlights: ["Timing chip", "Hydration points", "Finisher medal", "On-site physio"],
@@ -886,7 +893,7 @@ export const EVENTS: EventItem[] = [
   },
   {
     id: "e4", name: "Back-Pain Rehab Workshop", type: "Workshop", fee: 349, date: "2026-12-13", deadline: "2026-12-10",
-    venue: "JK Centre, Rourkela", max: 30, base: 12, image: "/images/section-banners/medical-rehab.jpg",
+    venue: "JK Centre, Rourkela", max: 30, base: 12, image: "/images/section-banners/hydro-therapy.jpg",
     description: "Desk-job back pain? Learn posture fixes, mobility drills and a daily 10-minute routine taught by our physio team.",
     categories: ["Beginner", "Office-goer"],
     highlights: ["Personal posture check", "10-minute daily routine", "Printed plan", "Free 15-min consult"],
