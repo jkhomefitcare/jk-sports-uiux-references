@@ -11,8 +11,10 @@ const bodySchema = z.object({
 /* POST /api/payments/order — create a REAL Razorpay order for a booking (public).
    Requires RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET on the server. */
 export async function POST(request: Request) {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  // Strip BOM (\uFEFF) that can be injected by some env-var tools; it would
+  // otherwise corrupt the Basic auth header sent to Razorpay.
+  const keyId = process.env.RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '');
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.replace(/^\uFEFF/, '');
   if (!keyId || !keySecret) {
     return err("not_implemented", "Online payment gateway is not configured yet — pay at the visit (cash / UPI).", 501);
   }
