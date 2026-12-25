@@ -49,7 +49,10 @@ export default function BookingWizard() {
   const [done, setDone] = useState<Booking | null>(null);
 
   const service = SERVICES.find((s) => s.id === serviceId);
-  const discount = service && applied ? Math.round(service.price * COUPONS[applied]) : 0;
+  // Discount calculated in rupees (no rounding) to match backend paise calculation:
+  // backend does Math.round(pricePaise * COUPONS[code]) which equals price * COUPONS[code] * 100 rounded.
+  // Using unrounded rupees here keeps frontend amount * 100 in sync with backend pricePaise - discountPaise.
+  const discount = service && applied ? service.price * COUPONS[applied] : 0;
   const total = service ? service.price - discount : 0;
 
   const days = useMemo(() => (now ? Array.from({ length: 7 }, (_, i) => addDays(new Date(now), i)) : []), [now]);
