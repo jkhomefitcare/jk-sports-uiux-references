@@ -632,7 +632,7 @@ const BASE_SERVICES: Service[] = [
     price: 899,
     duration: 60,
     modes: ["home"],
-    image: img(7233275),
+    image: "/images/services/home-massage.jpg",
     badge: "Most booked",
     description:
       "A certified therapist visits your home with a portable massage setup, premium oils and fresh linen. Choose Swedish, deep-tissue or aromatherapy — we tailor pressure to you.",
@@ -649,7 +649,7 @@ const BASE_SERVICES: Service[] = [
     price: 1199,
     duration: 60,
     modes: ["home", "centre"],
-    image: img(6628601),
+    image: "/images/services/sports-massage.jpg",
     description:
       "Deep tissue, trigger-point and stretching work to speed up recovery after matches, training blocks and competitions. Delivered by sports-certified therapists.",
     includes: ["Trigger-point release", "Assisted stretching", "Pre / post-event protocols", "Recovery plan notes"],
@@ -665,7 +665,7 @@ const BASE_SERVICES: Service[] = [
     price: 799,
     duration: 45,
     modes: ["home", "centre", "hospital"],
-    image: img(20860610),
+    image: "/images/services/physiotherapy.jpg",
     description:
       "Assessment, manual therapy and guided exercises from trained physiotherapists for back pain, joint stiffness, post-surgery mobility and sports injuries.",
     includes: ["Initial assessment", "Manual therapy", "Guided exercise plan", "Progress notes shared with you"],
@@ -681,7 +681,7 @@ const BASE_SERVICES: Service[] = [
     price: 4999,
     duration: 60,
     modes: ["home", "centre"],
-    image: img(20860596),
+    image: "/images/services/rehab-program.jpg",
     badge: "Programme",
     description:
       "A complete multi-week plan: initial assessment, 3 sessions every week, weekly progress check-ins and a personalised home-exercise routine. Best for post-injury and post-surgery recovery.",
@@ -698,7 +698,7 @@ const BASE_SERVICES: Service[] = [
     price: 599,
     duration: 60,
     modes: ["home", "centre"],
-    image: img(4148940),
+    image: "/images/services/sports-training.jpg",
     description:
       "One-on-one coaching with a certified trainer — skills, conditioning and fitness plans designed for your sport and your goals. Kids, teens and adults welcome.",
     includes: ["Skill & drill coaching", "Fitness assessment", "Personal plan", "Progress tracking"],
@@ -714,7 +714,7 @@ const BASE_SERVICES: Service[] = [
     price: 699,
     duration: 60,
     modes: ["home", "centre"],
-    image: img(416754),
+    image: "/images/services/strength-conditioning.jpg",
     description:
       "Progressive strength programmes using minimal equipment — we bring bands, dumbbells and mats to your home, or train at our Rourkela centre.",
     includes: ["Programme design", "Equipment provided", "Form correction", "Monthly body check"],
@@ -730,7 +730,7 @@ const BASE_SERVICES: Service[] = [
     price: 499,
     duration: 30,
     modes: ["centre"],
-    image: img(23330922),
+    image: "/images/services/steam-sauna.jpg",
     description:
       "Private steam and sauna cabins at the JK centre. Perfect post-workout or as a relaxing add-on to a massage session. Towels and refreshments included.",
     includes: ["Private cabin", "Towels & amenities", "Herbal tea", "Attendant on call"],
@@ -746,7 +746,7 @@ const BASE_SERVICES: Service[] = [
     price: 999,
     duration: 60,
     modes: ["hospital", "home"],
-    image: img(13538710),
+    image: "/images/services/hospital-care.jpg",
     description:
       "Trained therapists visit hospitals, nursing homes or family homes for gentle mobility work, bed-side physiotherapy and relaxation therapy for elders.",
     includes: ["Gentle mobility therapy", "Bed-side physiotherapy", "Caregiver guidance", "Report to family"],
