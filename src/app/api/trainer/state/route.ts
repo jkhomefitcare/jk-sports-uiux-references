@@ -50,3 +50,4 @@ export async function GET() {
     return err("internal_error", "Failed to load trainer data");
   }
 }
+

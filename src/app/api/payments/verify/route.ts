@@ -20,7 +20,7 @@ const PAY_VERIFY_LIMIT = 20; // per IP per minute
    Signature = HMAC-SHA256(secret, order_id + "|" + payment_id). */
 export async function POST(request: Request) {
   // Rate limit: prevent signature brute-force and Razorpay API abuse.
-  if (!rateLimit(`pay-verify:${clientIp(request)}`, PAY_VERIFY_LIMIT)) {
+  if (!await await await rateLimit(`pay-verify:${clientIp(request)}`, PAY_VERIFY_LIMIT)) {
     return err("rate_limited", "Too many payment verification requests — try again in a minute", 429);
   }
 
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const b = Buffer.from(signature, "hex");
 
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    if (!rateLimit(failKey, PAY_VERIFY_FAIL_LIMIT)) {
+    if (!await await await rateLimit(failKey, PAY_VERIFY_FAIL_LIMIT)) {
       track("payment_verify_brute_force", clientIp(request), { orderId });
       return err("rate_limited", "Too many failed verification attempts — try again in a minute", 429);
     }
@@ -67,3 +67,4 @@ export async function POST(request: Request) {
     return unpackError(e);
   }
 }
+

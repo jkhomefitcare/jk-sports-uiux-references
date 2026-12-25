@@ -1,0 +1,29 @@
+version: 2
+updates:
+  # npm dependencies
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "jkhomefitcare"
+    labels:
+      - "dependencies"
+      - "security"
+    groups:
+      "next-js-and-related":
+        patterns:
+          - "next"
+          - "react"
+          - "react-dom"
+          - "@types/react"
+      "supabase-and-clerk":
+        patterns:
+          - "@supabase/*"
+          - "@clerk/*"
+      "payment-and-analytics":
+        patterns:
+          - "razorpay"
+          - "posthog-*"

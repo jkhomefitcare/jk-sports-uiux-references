@@ -25,7 +25,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const gate = await requireRoleGate("staff");
   if (gate.response) return gate.response;
   const { id } = await params;
-  if (!rateLimit(`complete:${id}:${clientIp(request)}`, 10)) return err("rate_limited", "Too many attempts — try again in a minute", 429);
+  if (!await rateLimit(`complete:${id}:${clientIp(request)}`, 10)) return err("rate_limited", "Too many attempts — try again in a minute", 429);
   const parsed = completeBodySchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid input");
 

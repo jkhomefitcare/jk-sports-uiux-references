@@ -11,7 +11,8 @@
     "visual:capture": "node scripts/visual/smartui-snapshots.js",
     "visual:upload": "npx smartui upload scripts/visual/shots",
     "smoke:seo": "node scripts/seo-smoke.mjs",
-    "smoke:trainer": "node scripts/smoke-trainer-flow.mjs"
+    "smoke:trainer": "node scripts/smoke-trainer-flow.mjs",
+    "audit": "npm audit"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.12.4",

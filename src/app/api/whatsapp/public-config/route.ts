@@ -10,3 +10,4 @@ export async function GET() {
   const settings = await getWhatsAppSettings().catch(() => DEFAULT_WHATSAPP_SETTINGS);
   return ok({ enabled: settings.enabled, phone: settings.phone });
 }
+

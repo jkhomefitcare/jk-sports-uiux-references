@@ -1,4 +1,4 @@
-﻿import { toggleLike, likeCount, getLikesByVisitor } from "@/db/repo"
+import { toggleLike, likeCount, getLikesByVisitor } from "@/db/repo"
 import { err, ok, readJson, rateLimit, unpackError } from "@/lib/api-server"
 
 export const dynamic = "force-dynamic"
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (!visitorId || !targetId || (targetType !== "service" && targetType !== "trainer")) {
     return err("validation_error", "visitorId, targetType (service|trainer) and targetId are required")
   }
-  if (!rateLimit(`likes:${visitorId}`)) return err("rate_limited", "Too many requests — try again in a minute", 429)
+  if (!await await await rateLimit(`likes:${visitorId}`)) return err("rate_limited", "Too many requests — try again in a minute", 429)
   try {
     const { liked, count } = await toggleLike({ visitorId, targetType, targetId })
     return ok({ ok: true, liked, count })
@@ -37,3 +37,4 @@ export async function GET(request: Request) {
     return unpackError(e)
   }
 }
+

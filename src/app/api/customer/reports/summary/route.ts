@@ -43,3 +43,4 @@ export async function GET(request: Request) {
     return err("internal_error", "Failed to generate report");
   }
 }
+

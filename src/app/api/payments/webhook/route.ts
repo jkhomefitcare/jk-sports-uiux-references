@@ -28,7 +28,7 @@ const bodySchema = z.object({
 const WEBHOOK_LIMIT = 60; // per minute — Razorpay may retry
 
 export async function POST(request: Request) {
-  if (!rateLimit(`pay-webhook:${clientIp(request)}`, WEBHOOK_LIMIT)) {
+  if (!await await await rateLimit(`pay-webhook:${clientIp(request)}`, WEBHOOK_LIMIT)) {
     return err("rate_limited", "Too many webhook requests", 429);
   }
 
@@ -77,3 +77,4 @@ export async function POST(request: Request) {
     return unpackError(e);
   }
 }
+

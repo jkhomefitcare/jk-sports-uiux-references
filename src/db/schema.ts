@@ -94,6 +94,8 @@ export const bookings = pgTable("bookings", {
   customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
   customerName: text("customer_name").notNull(),
   customerPhone: text("customer_phone").notNull(),
+  /** Normalized 10-digit digits-only phone for fast public lookup (indexed). */
+  customerPhoneDigits: text("customer_phone_digits"),
   address: text("address").notNull(),
   area: text("area").notNull(),
   mode: serviceMode("mode").notNull(),
@@ -154,6 +156,7 @@ export const bookings = pgTable("bookings", {
 }, (t) => [
   check("bookings_discount_lte_price", sql`${t.discountPaise} <= ${t.pricePaise}`),
   index("bookings_customer_phone_idx").on(t.customerPhone),
+  index("bookings_customer_phone_digits_idx").on(t.customerPhoneDigits),
   index("bookings_status_idx").on(t.status),
   index("bookings_date_time_idx").on(t.date, t.time),
   index("bookings_trainer_status_idx").on(t.trainerId, t.status),
@@ -490,4 +493,13 @@ export const whatsappClicks = pgTable("whatsapp_clicks", {
   index("whatsapp_clicks_source_idx").on(t.source),
   index("whatsapp_clicks_created_idx").on(t.createdAt),
 ]);
+
+/* Distributed rate-limit buckets backed by Postgres (replaces in-memory Map
+ * so limits survive across Vercel Function invocations). */
+export const rateLimitBuckets = pgTable("rate_limit_buckets", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
 

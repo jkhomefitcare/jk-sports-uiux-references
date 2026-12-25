@@ -38,3 +38,4 @@ export async function POST(request: Request) {
     return err("internal_error", "Could not claim this job");
   }
 }
+

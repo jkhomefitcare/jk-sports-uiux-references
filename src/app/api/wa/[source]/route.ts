@@ -41,7 +41,7 @@ export async function GET(
     );
   }
 
-  if (rateLimit(`wa:${clientIp(request)}:${source}`)) {
+  if (await rateLimit(`wa:${clientIp(request)}:${source}`)) {
     await recordWhatsAppClick(source).catch(() => {});
   }
 

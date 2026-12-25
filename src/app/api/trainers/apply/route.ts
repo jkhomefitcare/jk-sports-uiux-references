@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * and activate the same login as a "trainer".
  */
 export async function POST(request: Request) {
-  if (!rateLimit(`trainer-apply:${clientIp(request)}`, 10)) return err("rate_limited", "Too many requests — try again in a minute", 429);
+  if (!await await await rateLimit(`trainer-apply:${clientIp(request)}`, 10)) return err("rate_limited", "Too many requests — try again in a minute", 429);
 
   const body = await readJson(request);
   const b = (body ?? {}) as Record<string, unknown>;
@@ -80,3 +80,4 @@ export async function POST(request: Request) {
     return unpackError(e);
   }
 }
+

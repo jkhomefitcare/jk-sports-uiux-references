@@ -36,7 +36,7 @@ export const dynamic = "force-dynamic";
 
 /* POST /api/bookings — create a booking (public) */
 export async function POST(request: Request) {
-  if (!rateLimit(`bookings:${clientIp(request)}`)) return err("rate_limited", "Too many requests — try again in a minute", 429);
+  if (!await await await rateLimit(`bookings:${clientIp(request)}`)) return err("rate_limited", "Too many requests — try again in a minute", 429);
   const body = await readJson(request);
   const parsed = createBookingSchema.safeParse(body);
   if (!parsed.success) {
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 
 /* GET /api/bookings?phone= — bookings for a phone (public, sanitized DTO only) */
 export async function GET(request: Request) {
-  if (!rateLimit(`bookings-lookup:${clientIp(request)}`, LOOKUP_LIMIT)) {
+  if (!await await await rateLimit(`bookings-lookup:${clientIp(request)}`, LOOKUP_LIMIT)) {
     return err("rate_limited", "Too many requests — try again in a minute", 429);
   }
   const phone = new URL(request.url).searchParams.get("phone") ?? "";
@@ -84,8 +84,12 @@ export async function GET(request: Request) {
   if (digits.length !== 10) {
     return err("validation_error", "Enter a valid 10-digit mobile number");
   }
-  const rows = await db.select().from(bookingsTable);
-  const matches = rows.filter((b) => b.customerPhone.replace(/\D/g, "").slice(-10) === digits);
+  /* Use the indexed customer_phone_digits column instead of scanning all rows. */
+  const rows = await db
+    .select()
+    .from(bookingsTable)
+    .where(eq(bookingsTable.customerPhoneDigits, digits));
+  const matches = rows;
   // Unauthenticated lookup stays sanitized, EXCEPT the visit QR token for
   // upcoming bookings (the customer needs it to show the trainer; scanning
   // it still requires an authenticated trainer session). A signed-in session
@@ -103,3 +107,4 @@ export async function GET(request: Request) {
   }));
   return ok(list.filter(Boolean));
 }
+
