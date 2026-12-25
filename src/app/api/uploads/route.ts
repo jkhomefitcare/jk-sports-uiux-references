@@ -31,7 +31,7 @@ const ALLOWED_FOLDERS = new Set([
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
 
 export async function POST(request: Request) {
-  if (!await await await rateLimit(`uploads:${clientIp(request)}`, 20)) {
+  if (!await await rateLimit(`uploads:${clientIp(request)}`, 20)) {
     return err("rate_limited", "Too many uploads — try again in a minute", 429);
   }
 
@@ -83,4 +83,5 @@ export async function POST(request: Request) {
   const publicUrl = sb.storage.from(BUCKET).getPublicUrl(data.path).data.publicUrl;
   return ok({ url: publicUrl, path: data.path }, 201);
 }
+
 

@@ -14,7 +14,7 @@ const PAY_ORDER_LIMIT = 10; // per IP per minute
    Requires RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET on the server. */
 export async function POST(request: Request) {
   // Rate limit: prevent Razorpay API abuse and order spam.
-  if (!await await await rateLimit(`pay-order:${clientIp(request)}`, PAY_ORDER_LIMIT)) {
+  if (!await await rateLimit(`pay-order:${clientIp(request)}`, PAY_ORDER_LIMIT)) {
     return err("rate_limited", "Too many payment order requests — try again in a minute", 429);
   }
 
@@ -79,4 +79,5 @@ export async function POST(request: Request) {
     return unpackError(e);
   }
 }
+
 

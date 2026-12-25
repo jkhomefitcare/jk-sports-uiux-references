@@ -91,66 +91,22 @@ export function unpackError(e: unknown) {
 }
 
 /**
- * Distributed rate limiting.
- *
- * Primary: Postgres-backed (rate_limit_buckets table) so limits survive
- * across Vercel Function invocations. Fallback: in-memory Map when Supabase
- * is unavailable or the table doesn't exist yet (e.g. before migration runs).
+ * Simple in-memory rate limiting (per-process).
  */
-import { getSupabase } from "@/lib/supabase";
-import { rateLimitBuckets } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
-
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX = 30;
-
-/* In-memory fallback buckets (per-process, reset on cold start). */
 const buckets = new Map<string, number[]>();
 
-export async function rateLimit(key: string, max = RATE_MAX, windowMs = RATE_WINDOW_MS): Promise<boolean> {
+export function rateLimit(key: string, max = RATE_MAX, windowMs = RATE_WINDOW_MS): boolean {
   const now = Date.now();
-  const windowStart = new Date(now - (now % windowMs));
-
-  /* --- Fast path: try Supabase (distributed) --- */
-  try {
-    const sb = getSupabase();
-    const existing = await sb
-      .from("rate_limit_buckets")
-      .select("count, window_start")
-      .eq("key", key)
-      .maybeSingle();
-
-    const row = existing.data;
-    const sameWindow = row && new Date(row.window_start).getTime() === windowStart.getTime();
-    const currentCount = sameWindow ? (row.count ?? 0) : 0;
-
-    if (currentCount >= max) {
-      return false;
-    }
-
-    /* Upsert: increment count, reset window_start if new window. */
-    if (sameWindow) {
-      await sb.from("rate_limit_buckets").update({ count: currentCount + 1, updated_at: new Date() }).eq("key", key);
-    } else {
-      await sb.from("rate_limit_buckets").upsert({
-        key,
-        window_start: windowStart.toISOString(),
-        count: 1,
-        updated_at: new Date(),
-      }, { onConflict: "key" });
-    }
-    return true;
-  } catch {
-    /* --- Fallback: in-memory --- */
-    const recent = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
-    if (recent.length >= max) {
-      buckets.set(key, recent);
-      return false;
-    }
-    recent.push(now);
+  const recent = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) {
     buckets.set(key, recent);
-    return true;
+    return false;
   }
+  recent.push(now);
+  buckets.set(key, recent);
+  return true;
 }
 
 export function clientIp(request: Request): string {

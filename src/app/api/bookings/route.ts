@@ -36,7 +36,7 @@ export const dynamic = "force-dynamic";
 
 /* POST /api/bookings — create a booking (public) */
 export async function POST(request: Request) {
-  if (!await await await rateLimit(`bookings:${clientIp(request)}`)) return err("rate_limited", "Too many requests — try again in a minute", 429);
+  if (!await await rateLimit(`bookings:${clientIp(request)}`)) return err("rate_limited", "Too many requests — try again in a minute", 429);
   const body = await readJson(request);
   const parsed = createBookingSchema.safeParse(body);
   if (!parsed.success) {
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 
 /* GET /api/bookings?phone= — bookings for a phone (public, sanitized DTO only) */
 export async function GET(request: Request) {
-  if (!await rateLimit(`bookings-lookup:${clientIp(request)}`, LOOKUP_LIMIT)) {
+  if (!rateLimit(`bookings-lookup:${clientIp(request)}`, LOOKUP_LIMIT)) {
     return err("rate_limited", "Too many requests — try again in a minute", 429);
   }
   const phone = new URL(request.url).searchParams.get("phone") ?? "";
@@ -105,4 +105,5 @@ export async function GET(request: Request) {
   }));
   return ok(list.filter(Boolean));
 }
+
 

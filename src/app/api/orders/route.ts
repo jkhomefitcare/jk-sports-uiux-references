@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /* POST /api/orders — place a store order (public) */
 export async function POST(request: Request) {
-  if (!await await await rateLimit(`orders:${clientIp(request)}`)) return err("rate_limited", "Too many requests — try again in a minute", 429);
+  if (!await await rateLimit(`orders:${clientIp(request)}`)) return err("rate_limited", "Too many requests — try again in a minute", 429);
   const parsed = placeOrderSchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid input");
   try {
@@ -17,4 +17,5 @@ export async function POST(request: Request) {
     return unpackError(e);
   }
 }
+
 
