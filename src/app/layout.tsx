@@ -67,6 +67,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${poppins.variable}`}>
       <head>
+        {/* Google Tag Manager */}
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-TRT9F2DX"
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="preload" as="image" href="//images/hero/hero.jpg" type="image/webp" />
@@ -74,6 +79,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <MaterialSymbolsLink />
       </head>
       <body className="antialiased font-[var(--font-inter)]">
+        {/* Google Tag Manager (noscript fallback) */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-TRT9F2DX"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+            title="googletagmanager"
+          />
+        </noscript>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-xl">
           Skip to main content
         </a>

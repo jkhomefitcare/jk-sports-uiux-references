@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self' https://*.vercel.app https://*.posthog.com https://*.clerk.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' https://api.razorpay.com https://*.posthog.com https://api.clerk.com https://*.supabase.co https://us.i.posthog.com https://eu.i.posthog.com; frame-src 'self' https://*.clerk.com https://*.razorpay.com; base-uri 'self'; form-action 'self';" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self' https://*.vercel.app https://*.posthog.com https://*.clerk.com https://www.google.com https://www.gstatic.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' https://api.razorpay.com https://*.posthog.com https://api.clerk.com https://*.supabase.co https://us.i.posthog.com https://eu.i.posthog.com https://www.googletagmanager.com; frame-src 'self' https://*.clerk.com https://*.razorpay.com https://www.googletagmanager.com; base-uri 'self'; form-action 'self';" },
         ],
       },
     ];
