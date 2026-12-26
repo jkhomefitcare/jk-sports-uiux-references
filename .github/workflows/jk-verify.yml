@@ -1,0 +1,29 @@
+name: JK production verification
+
+# Read-only prod checks: CSP origins, unauthenticated 401s, shaped/leak-free
+# errors, no-store on sensitive APIs. Safe to run against production.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Wait for Vercel deploy (push-triggered runs)
+        if: github.event_name == 'push'
+        run: sleep 90
+      - name: Verify production site
+        env:
+          BASE_URL: https://www.jkhomefitcare.in
+        run: python scripts/verify_jk.py
