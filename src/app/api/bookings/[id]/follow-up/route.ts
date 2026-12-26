@@ -1,4 +1,4 @@
-import { getBookingByNoOrId, scheduleFollowUp } from "@/db/repo";
+import { getBookingByNoOrId, scheduleFollowUp, resolveTrainerRowForClerk } from "@/db/repo";
 import { err, ok, requireRoleGate, readJson, unpackError } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +10,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const b = await getBookingByNoOrId(id);
   if (!b) return err("not_found", "Booking not found", 404);
+  if (gate.session!.role === "trainer") {
+    const row = await resolveTrainerRowForClerk(gate.session!.userId, gate.session!.email);
+    if (!row || row.id !== b.trainerId) return err("forbidden", "Only the assigned trainer can schedule a follow-up", 403);
+  }
   if (!["completed", "departed"].includes(b.status ?? "")) {
     return err("bad_status_transition", "Follow-up can only be scheduled after the session is completed", 400);
   }

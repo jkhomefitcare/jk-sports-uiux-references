@@ -27,7 +27,8 @@ const clerkHandler = (() => {
       // staff prefix — a plain startsWith("/api/trainer") matches "trainers".
       const inSegment = (seg: string) => path === seg || path.startsWith(`${seg}/`);
       const protectedUi = inSegment("/admin") || inSegment("/trainer") || inSegment("/dashboard");
-      const protectedApi = inSegment("/api/admin") || inSegment("/api/trainer");
+      const protectedApi =
+        inSegment("/api/admin") || inSegment("/api/trainer") || inSegment("/api/customer");
 
       if (!userId && protectedApi) {
         return NextResponse.json(

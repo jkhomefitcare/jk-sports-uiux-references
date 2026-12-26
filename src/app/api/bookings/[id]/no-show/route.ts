@@ -1,4 +1,4 @@
-import { getBookingByNoOrId, markNoShow } from "@/db/repo";
+import { getBookingByNoOrId, markNoShow, resolveTrainerRowForClerk } from "@/db/repo";
 import { err, ok, requireRoleGate, readJson, unpackError } from "@/lib/api-server";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +10,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const b = await getBookingByNoOrId(id);
   if (!b) return err("not_found", "Booking not found", 404);
+  if (gate.session!.role === "trainer") {
+    const row = await resolveTrainerRowForClerk(gate.session!.userId, gate.session!.email);
+    if (!row || row.id !== b.trainerId) return err("forbidden", "Only the assigned trainer can mark a no-show", 403);
+  }
   const body = await readJson(_request);
   const reason = (body as { reason?: string })?.reason ?? "No-show";
   try {
