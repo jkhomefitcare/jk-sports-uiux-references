@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       for (const r of rows) {
         const [row] = await tx
           .insert(servicesTable)
-          .values({ ...r, imageUrl: r.imageUrl ?? "" })
+          .values({ ...r, imageUrl: r.imageUrl ?? "", updatedAt: new Date() })
           .onConflictDoUpdate({
             target: servicesTable.slug,
             set: {
@@ -93,6 +93,7 @@ export async function POST(request: Request) {
               checklist: r.checklist,
               badge: r.badge ?? null,
               active: r.active,
+              updatedAt: new Date(),
             },
           })
           .returning();

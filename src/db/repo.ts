@@ -308,6 +308,7 @@ export async function createService(input: {
     checklist: input.checklist,
     badge: input.badge ?? null,
     active: input.active ?? true,
+    updatedAt: new Date(),
   }).returning();
   return row;
 }
@@ -341,6 +342,7 @@ export async function updateService(id: string, patch: {
   if (patch.checklist !== undefined) values.checklist = patch.checklist;
   if (patch.badge !== undefined) values.badge = patch.badge;
   if (patch.active !== undefined) values.active = patch.active;
+  values.updatedAt = new Date();
 
   const [row] = await db.update(servicesTable).set(values).where(eq(servicesTable.id, id)).returning();
   if (!row) throw new Error("not_found");
@@ -348,7 +350,7 @@ export async function updateService(id: string, patch: {
 }
 
 export async function setServiceActive(id: string, active: boolean) {
-  const [row] = await db.update(servicesTable).set({ active }).where(eq(servicesTable.id, id)).returning();
+  const [row] = await db.update(servicesTable).set({ active, updatedAt: new Date() }).where(eq(servicesTable.id, id)).returning();
   if (!row) throw new Error("not_found");
   return row;
 }
@@ -700,6 +702,7 @@ export async function createBooking(input: {
         customerId: customer.id,
         customerName: input.name,
         customerPhone: normPhone(input.phone),
+        customerPhoneDigits: input.phone.replace(/\D/g, "").slice(-10),
         address: input.address ?? "",
         area,
         mode: input.mode as "home" | "centre" | "hospital",

@@ -34,10 +34,7 @@ export const services = pgTable("services", {
   checklist: text("checklist").array().notNull(),
   badge: text("badge"),
   active: boolean("active").default(true).notNull(),
-  // NOTE: `updated_at` is added to the DB by drizzle/0022 but intentionally
-  // NOT mapped here yet: Drizzle select() would reference the column and
-  // 500 every services read until the migration is applied. Re-add
-  // `updatedAt: timestamp("updated_at", ...)` after 0022 is run.
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 }, (t) => [
   check("services_price_nonneg", sql`${t.pricePaise} >= 0`),
 ]);
@@ -98,11 +95,8 @@ export const bookings = pgTable("bookings", {
   customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
   customerName: text("customer_name").notNull(),
   customerPhone: text("customer_phone").notNull(),
-  // NOTE: `customer_phone_digits` (migration 0021) is intentionally NOT
-  // mapped yet: it does not exist in the production DB, and Drizzle
-  // select() referencing it breaks bookings/admin/trainer reads (42703).
-  // Public lookup already filters in memory. Re-add the column + index
-  // after applying drizzle/0021_booking_phone_digits.sql in Supabase.
+  /** Normalized 10-digit digits-only phone for fast public lookup (indexed). */
+  customerPhoneDigits: text("customer_phone_digits"),
   address: text("address").notNull(),
   area: text("area").notNull(),
   mode: serviceMode("mode").notNull(),
@@ -163,6 +157,7 @@ export const bookings = pgTable("bookings", {
 }, (t) => [
   check("bookings_discount_lte_price", sql`${t.discountPaise} <= ${t.pricePaise}`),
   index("bookings_customer_phone_idx").on(t.customerPhone),
+  index("bookings_customer_phone_digits_idx").on(t.customerPhoneDigits),
   index("bookings_status_idx").on(t.status),
   index("bookings_date_time_idx").on(t.date, t.time),
   index("bookings_trainer_status_idx").on(t.trainerId, t.status),
