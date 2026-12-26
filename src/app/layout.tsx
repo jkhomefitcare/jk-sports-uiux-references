@@ -48,9 +48,8 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        // was `${SITE_URL}//images/...` (double slash) — produced
-        // https://www.jkhomefitcare.in//images/hero/hero.jpg
-        url: `${SITE_URL}/images/hero/hero.jpg`,
+        // Real LCP asset (preloaded by <Image priority> on the landing page).
+        url: `${SITE_URL}/carewell-home-physiotherapy-session.webp`,
         width: 1200,
         height: 630,
         alt: "JK Home Fitcare — verified physiotherapy and sports massage in Rourkela",
@@ -62,7 +61,7 @@ export const metadata: Metadata = {
     title: "Physiotherapy at Home in Rourkela | Massage, Physio, Sports Training",
     description:
       "Verified sports massage, physiotherapy, and personal training at home, hospital, or JK Centre in Rourkela, Odisha.",
-    images: [`${SITE_URL}/images/hero/hero.jpg`],
+    images: [`${SITE_URL}/carewell-home-physiotherapy-session.webp`],
   },
   icons: { icon: "/favicon.svg" },
   alternates: { canonical: `${SITE_URL}/` },
@@ -120,7 +119,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     url: SITE_URL,
                     telephone: "+91 97764 14450",
                     email: "hello@jkhomefitcare.in",
-                    image: `${SITE_URL}/images/hero/hero.jpg`,
+                    image: `${SITE_URL}/carewell-home-physiotherapy-session.webp`,
                     address: {
                       "@type": "PostalAddress",
                       streetAddress: "Gopabandhu Palli, near Electry Office",
