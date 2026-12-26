@@ -1179,7 +1179,8 @@ export async function updateService(
 
 export async function toggleServiceActive(id: string, active: boolean): Promise<{ ok: boolean }> {
   if (dataMode() === "demo") return { ok: true };
-  return httpDelete<{ ok: boolean }>(`/api/admin/services/${encodeURIComponent(id)}`);
+  await httpPatch(`/api/admin/services/${encodeURIComponent(id)}`, { active });
+  return { ok: true };
 }
 
 /** Public active service catalog — no auth, used by the public site. */

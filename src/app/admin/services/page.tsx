@@ -57,13 +57,16 @@ export default function AdminServices() {
   }, []);
 
   const toggleActive = async (svc: AdminServiceRow) => {
+    const nextActive = !svc.active;
+    // Optimistic flip; roll back on server error.
+    setServices((prev) => (prev ?? []).map((s) => (s.id === svc.id ? { ...s, active: nextActive } : s)));
     setEditBusy(true);
     try {
-      await toggleServiceActive(svc.id, !svc.active);
+      await toggleServiceActive(svc.id, nextActive);
       toast(svc.active ? "Service deactivated" : "Service activated");
-      load();
     } catch {
-      toast("Could not toggle service");
+      setServices((prev) => (prev ?? []).map((s) => (s.id === svc.id ? { ...s, active: svc.active } : s)));
+      toast("Could not toggle service — reverted");
     } finally {
       setEditBusy(false);
     }
