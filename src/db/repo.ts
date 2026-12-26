@@ -112,11 +112,16 @@ const normPhone = (p: string) => "+91 " + p.replace(/\D/g, "").slice(-10);
 /* ---------------------------------- Public reviews (trust surface) ---------------------------------- */
 
 export interface PublicReviewItem {
+  id: string;
   serviceSlug: string;
   serviceName: string;
   rating: number;
-  text: string;
+  text: string | null;
   at?: string;
+  customerImageUrl?: string;
+  videoUrl?: string;
+  displayName?: string;
+  isFeatured?: boolean;
 }
 
 export interface PublicReviewsBundle {
@@ -128,13 +133,18 @@ export interface PublicReviewsBundle {
 }
 
 /** Public review aggregates for the marketing site (no PII — names/phones stripped). */
-export async function listPublicReviews(): Promise<PublicReviewsBundle> {
+export async function listPublicReviews(opts: { featuredOnly?: boolean } = {}): Promise<PublicReviewsBundle> {
   const rows = await db
     .select({
+      id: reviewsTable.id,
       rating: reviewsTable.rating,
       text: reviewsTable.text,
       createdAt: reviewsTable.createdAt,
       serviceId: bookingsTable.serviceId,
+      customerImageUrl: reviewsTable.customerImageUrl,
+      videoUrl: reviewsTable.videoUrl,
+      isFeatured: reviewsTable.isFeatured,
+      displayName: reviewsTable.displayName,
     })
     .from(reviewsTable)
     .innerJoin(bookingsTable, eq(reviewsTable.bookingId, bookingsTable.id));
@@ -145,15 +155,24 @@ export async function listPublicReviews(): Promise<PublicReviewsBundle> {
     : [];
   const svcMap = new Map(svcs.map((s) => [s.id, s]));
 
-  const items: PublicReviewItem[] = rows
+  let items: PublicReviewItem[] = rows
     .map((r) => ({
+      id: r.id,
       serviceSlug: svcMap.get(r.serviceId)?.slug ?? r.serviceId,
       serviceName: svcMap.get(r.serviceId)?.name ?? "Service",
       rating: r.rating,
       text: r.text ?? "",
       at: r.createdAt ? r.createdAt.toISOString() : undefined,
+      customerImageUrl: r.customerImageUrl ?? undefined,
+      videoUrl: r.videoUrl ?? undefined,
+      displayName: r.displayName ?? undefined,
+      isFeatured: r.isFeatured ?? false,
     }))
     .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+
+  if (opts.featuredOnly) {
+    items = items.filter((i) => i.isFeatured);
+  }
 
   const count = items.length;
   const avg = count ? Number((items.reduce((s, i) => s + i.rating, 0) / count).toFixed(1)) : 0;
@@ -2275,15 +2294,84 @@ export async function computeSessionQuality(bookingId: string): Promise<SessionQ
   };
 }
 
-export async function submitReview(bookingId: string, r: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string }) {
+export async function submitReview(bookingId: string, r: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string; customerImageUrl?: string | null; videoUrl?: string | null; displayName?: string | null }) {
   const b = await getBookingByNoOrId(bookingId);
   if (!b) throw new Error("booking_not_found");
   const existing = (await db.select().from(reviewsTable).where(eq(reviewsTable.bookingId, b.id)).limit(1))[0];
   if (existing) throw new Error("already_reviewed");
   if (!["completed", "departed"].includes(b.status ?? "")) throw new Error("bad_status_transition");
-  await db.insert(reviewsTable).values({ bookingId: b.id, ...r, text: r.text ?? "" });
+  await db.insert(reviewsTable).values({
+    bookingId: b.id,
+    rating: r.rating,
+    punctuality: r.punctuality,
+    quality: r.quality,
+    behaviour: r.behaviour,
+    text: r.text ?? "",
+    customerImageUrl: r.customerImageUrl ?? null,
+    videoUrl: r.videoUrl ?? null,
+    displayName: r.displayName ?? null,
+  });
   await addTimeline(b.id, `Customer review · ${r.rating}★`, "customer");
   await pushActivity(`${b.customerName} left a ${r.rating}★ review`, "review");
+}
+
+/** Admin: all reviews with customer details for moderation. */
+export interface AdminReviewRow {
+  id: string;
+  bookingId: string;
+  bookingNo: string;
+  customerName: string;
+  customerPhone: string;
+  serviceName: string | null;
+  trainerName: string | null;
+  rating: number;
+  text: string | null;
+  customerImageUrl: string | null;
+  videoUrl: string | null;
+  isFeatured: boolean;
+  displayName: string | null;
+  createdAt: Date | null;
+}
+
+export async function listAdminReviews(): Promise<AdminReviewRow[]> {
+  const rows = await db
+    .select({
+      id: reviewsTable.id,
+      bookingId: reviewsTable.bookingId,
+      bookingNo: bookingsTable.bookingNo,
+      customerName: bookingsTable.customerName,
+      customerPhone: bookingsTable.customerPhone,
+      serviceName: servicesTable.name,
+      trainerName: trainersTable.name,
+      rating: reviewsTable.rating,
+      text: reviewsTable.text,
+      customerImageUrl: reviewsTable.customerImageUrl,
+      videoUrl: reviewsTable.videoUrl,
+      isFeatured: reviewsTable.isFeatured,
+      displayName: reviewsTable.displayName,
+      createdAt: reviewsTable.createdAt,
+    })
+    .from(reviewsTable)
+    .innerJoin(bookingsTable, eq(reviewsTable.bookingId, bookingsTable.id))
+    .leftJoin(servicesTable, eq(bookingsTable.serviceId, servicesTable.id))
+    .leftJoin(trainersTable, eq(bookingsTable.trainerId, trainersTable.id))
+    .orderBy(desc(reviewsTable.createdAt));
+
+  return rows;
+}
+
+export async function updateReview(id: string, patch: { isFeatured?: boolean; displayName?: string | null }) {
+  const [row] = await db.update(reviewsTable)
+    .set({ ...patch })
+    .where(eq(reviewsTable.id, id))
+    .returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
+export async function deleteReview(id: string): Promise<void> {
+  const [row] = await db.delete(reviewsTable).where(eq(reviewsTable.id, id)).returning({ id: reviewsTable.id });
+  if (!row) throw new Error("not_found");
 }
 
 export async function setOrderStatus(id: string, status: "new" | "confirmed" | "delivered") {

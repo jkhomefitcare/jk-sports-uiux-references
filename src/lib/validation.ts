@@ -182,6 +182,9 @@ export const submitReviewSchema = z.object({
   quality: z.coerce.number().int().min(1).max(5),
   behaviour: z.coerce.number().int().min(1).max(5),
   text: z.string().max(1000).default(""),
+  customerImageUrl: z.string().url().optional().nullable(),
+  videoUrl: z.string().url().optional().nullable(),
+  displayName: z.string().trim().max(100).optional().nullable(),
 });
 
 export const fileComplaintSchema = z.object({

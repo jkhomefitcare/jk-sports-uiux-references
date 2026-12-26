@@ -200,6 +200,10 @@ export const reviews = pgTable("reviews", {
   quality: integer("quality").notNull(),
   behaviour: integer("behaviour").notNull(),
   text: text("text").default(""),
+  customerImageUrl: text("customer_image_url"),
+  videoUrl: text("video_url"),
+  isFeatured: boolean("is_featured").notNull().default(false),
+  displayName: text("display_name"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (t) => [
   check("reviews_rating_range", sql`${t.rating} between 1 and 5`),

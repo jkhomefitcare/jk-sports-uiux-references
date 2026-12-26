@@ -19,6 +19,7 @@ const MAX_BYTES = 5_000_000; // matches the jk_media_anon_upload RLS size policy
 const ALLOWED_FOLDERS = new Set([
   "services",
   "trainers",
+  "reviews",
   "credentials",
   "gallery",
   "products",

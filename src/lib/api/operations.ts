@@ -500,7 +500,7 @@ export async function submitReview(
 
   bookingId: string,
 
-  input: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string },
+  input: { rating: number; punctuality: number; quality: number; behaviour: number; text?: string; customerImageUrl?: string | null; videoUrl?: string | null; displayName?: string | null },
 
 ): Promise<void> {
 
@@ -508,6 +508,41 @@ export async function submitReview(
 
   return httpPost("/api/reviews", { bookingId, ...input });
 
+}
+
+
+/* ---------------------------------- admin: reviews ---------------------------------- */
+
+export interface AdminReviewRow {
+  id: string;
+  bookingId: string;
+  bookingNo: string;
+  customerName: string;
+  customerPhone: string;
+  serviceName: string;
+  trainerName: string | null;
+  rating: number;
+  text: string | null;
+  customerImageUrl: string | null;
+  videoUrl: string | null;
+  isFeatured: boolean;
+  displayName: string | null;
+  createdAt: string | null;
+}
+
+export async function listAdminReviews(): Promise<AdminReviewRow[]> {
+  if (dataMode() === "demo") return [];
+  return httpGet<AdminReviewRow[]>("/api/admin/reviews");
+}
+
+export async function updateReview(id: string, patch: { isFeatured?: boolean; displayName?: string | null }): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPatch(`/api/admin/reviews/${encodeURIComponent(id)}`, patch);
+}
+
+export async function deleteReview(id: string): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpDelete(`/api/admin/reviews/${encodeURIComponent(id)}`);
 }
 
 
@@ -1033,11 +1068,16 @@ export async function likeCount(input: { targetType: "service" | "trainer"; targ
 }
 
 export interface PublicReviewItem {
+  id: string;
   serviceSlug: string;
   serviceName: string;
   rating: number;
   text: string;
   at?: string;
+  customerImageUrl?: string;
+  videoUrl?: string;
+  displayName?: string;
+  isFeatured?: boolean;
 }
 
 export interface PublicReviews {
@@ -1049,8 +1089,8 @@ export interface PublicReviews {
 }
 
 /** Public review aggregates (trust surface) — used by ReviewsSection / ServiceRating / RealStats. */
-export async function getPublicReviews(): Promise<PublicReviews> {
-  return httpGet<PublicReviews>("/api/reviews");
+export async function getPublicReviews(featuredOnly = false): Promise<PublicReviews> {
+  return httpGet<PublicReviews>(`/api/reviews${featuredOnly ? "?featuredOnly=true" : ""}`);
 }
 
 /* ------------------------------------------------------------------ */

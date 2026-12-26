@@ -5,9 +5,11 @@ import { submitReviewSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 /* GET /api/reviews — public verified-review aggregates for the marketing site (no PII) */
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const data = await listPublicReviews();
+    const { searchParams } = new URL(request.url);
+    const featuredOnly = searchParams.get("featuredOnly") === "true";
+    const data = await listPublicReviews({ featuredOnly });
     return ok(data);
   } catch (e) {
     return unpackError(e);
