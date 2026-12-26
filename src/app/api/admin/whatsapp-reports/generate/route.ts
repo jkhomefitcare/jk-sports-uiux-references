@@ -1,7 +1,8 @@
-import { and, asc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import {
   createWhatsAppReport,
   generateWhatsAppReportMessage,
+  getDueWhatsAppReports,
   listWhatsAppReports,
 } from "@/db/repo";
 import { db } from "@/db/index";
@@ -64,16 +65,25 @@ export async function POST(request: Request) {
       )
       .orderBy(asc(bookings.completedAt));
 
+    // Existing pending/sent reports so we don't duplicate them
     const existing = await db
       .select({ bookingId: whatsappReports.bookingId })
       .from(whatsappReports)
-      .where(sql`${whatsappReports.status} IN ('pending', 'sent')`);
+      .where(inArray(whatsappReports.status, ["pending", "sent"]));
     const existingIds = new Set(existing.map((r) => r.bookingId));
 
+    let skippedNoTrainerOrService = 0;
+    let skippedAlreadyExists = 0;
     const created: string[] = [];
     for (const b of completed) {
-      if (existingIds.has(b.id)) continue;
-      if (!b.trainerName || !b.serviceName) continue;
+      if (existingIds.has(b.id)) {
+        skippedAlreadyExists++;
+        continue;
+      }
+      if (!b.trainerName || !b.serviceName) {
+        skippedNoTrainerOrService++;
+        continue;
+      }
       const message = await generateWhatsAppReportMessage({
         customerName: b.customerName,
         trainerName: b.trainerName,
@@ -101,8 +111,16 @@ export async function POST(request: Request) {
       created.push(b.id);
     }
 
-    const reports = await listWhatsAppReports();
-    return ok({ created: created.length, reports, cadence });
+    // Return reports for the selected cadence period (pending + sent)
+    const reports = await getDueWhatsAppReports(cadence);
+    return ok({
+      created: created.length,
+      found: completed.length,
+      skippedAlreadyExists,
+      skippedNoTrainerOrService,
+      reports,
+      cadence,
+    });
   } catch (e) {
     console.error("[admin/whatsapp-reports/generate] failed", e);
     return err("internal_error", "Could not generate reports");

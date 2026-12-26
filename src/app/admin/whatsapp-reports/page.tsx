@@ -73,12 +73,22 @@ export default function WhatsAppReportsPage() {
   const generate = async () => {
     setLoading(true);
     try {
-      const payload = await httpPost<{ created: number; reports: WhatsAppReportRow[]; cadence: string }>(
+      const payload = await httpPost<{
+        created: number;
+        found: number;
+        skippedAlreadyExists: number;
+        skippedNoTrainerOrService: number;
+        reports: WhatsAppReportRow[];
+        cadence: string;
+      }>(
         "/api/admin/whatsapp-reports/generate",
         { cadence, template },
       );
       setReports(payload.reports);
-      toast(`Generated ${payload.created} report(s)`);
+      const parts = [`Generated ${payload.created} report(s)`];
+      if (payload.skippedAlreadyExists) parts.push(`${payload.skippedAlreadyExists} already had a report`);
+      if (payload.skippedNoTrainerOrService) parts.push(`${payload.skippedNoTrainerOrService} missing trainer/service`);
+      toast(parts.join(" · "));
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not generate reports");
     } finally {
