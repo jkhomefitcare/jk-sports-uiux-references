@@ -177,10 +177,16 @@ body {
   *,
   *::before,
   *::after {
+    /* Drop looping / vestibular animation, but keep interactive transitions
+       (press / hover) so buttons and controls still give instant feedback. */
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* Gentle cross-fade in place of any slide / spring for entering content. */
+  [data-enter], .reveal-enter {
+    animation: none !important;
+    transition: opacity 0.2s ease !important;
   }
 }
 
