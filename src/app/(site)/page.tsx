@@ -193,9 +193,8 @@ export default async function HomePage() {
             alt="Physiotherapist guiding a client through an in-home session"
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-inverse-surface/85 lg:w-[50%] lg:bg-inverse-surface/90" />
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:py-24">
-            <Reveal enter className="space-y-6 text-inverse-on-surface lg:col-span-6" data-enter>
+            <Reveal enter className="space-y-6 text-inverse-on-surface lg:col-span-6 bg-surface-container-lowest/20 backdrop-blur-sm rounded-2xl p-8 lg:p-12" data-enter>
               <p className="font-label-sm text-label-sm uppercase tracking-widest text-primary-fixed">Home · Hospital · JK Centre — Rourkela</p>
               <h1 className="font-display-xl-mobile text-display-xl-mobile text-on-primary md:font-display-xl md:text-display-xl">
                 Care that <span className="italic text-secondary-fixed-dim">comes to you.</span>
