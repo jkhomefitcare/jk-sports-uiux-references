@@ -801,6 +801,92 @@ export async function addWorkoutError(
   await httpPost(`/api/workouts/items/${encodeURIComponent(itemId)}/errors`, payload);
 }
 
+/* ---------------------------------- workout plan templates ---------------------------------- */
+
+export interface WorkoutPlanTemplate {
+  id: string;
+  name: string;
+  category: string;
+  description: string | null;
+  dayCount: number;
+  isActive: boolean;
+  coverImageUrl: string | null;
+  sourcePdfUrl: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkoutPlanItem {
+  id: string;
+  templateId: string;
+  position: number;
+  exerciseId: string | null;
+  name: string;
+  category: string;
+  subcategory: string | null;
+  sets: number | null;
+  reps: number | null;
+  durationSec: number | null;
+  restSec: number | null;
+  cues: string | null;
+  targetAreas: string[];
+  mediaUrl: string | null;
+  dayOfWeek: number | null;
+  isWarmup: boolean;
+  isCoolDown: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function listWorkoutPlanTemplates(includeInactive = false): Promise<WorkoutPlanTemplate[]> {
+  if (dataMode() === "demo") return [];
+  const qs = includeInactive ? "?include_inactive=true" : "";
+  return httpGet<WorkoutPlanTemplate[]>(`/api/admin/workout-plans${qs}`);
+}
+
+export async function getWorkoutPlanTemplate(id: string): Promise<{ template: WorkoutPlanTemplate; items: WorkoutPlanItem[] } | null> {
+  if (dataMode() === "demo") return null;
+  return httpGet<{ template: WorkoutPlanTemplate; items: WorkoutPlanItem[] } | null>(`/api/admin/workout-plans/${encodeURIComponent(id)}`);
+}
+
+export async function createWorkoutPlanTemplate(input: {
+  name: string; category?: string; description?: string; dayCount?: number; isActive?: boolean;
+  coverImageUrl?: string | null; sourcePdfUrl?: string | null;
+}): Promise<WorkoutPlanTemplate> {
+  if (dataMode() === "demo") return { id: `demo-${Date.now()}`, ...input, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } as any;
+  return httpPost<WorkoutPlanTemplate>("/api/admin/workout-plans", input);
+}
+
+export async function updateWorkoutPlanTemplate(id: string, patch: Partial<{
+  name: string; category: string; description: string | null; dayCount: number; isActive: boolean;
+  coverImageUrl: string | null; sourcePdfUrl: string | null;
+}>): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPatch(`/api/admin/workout-plans/${encodeURIComponent(id)}`, patch);
+}
+
+export async function deleteWorkoutPlanTemplate(id: string): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpDelete(`/api/admin/workout-plans/${encodeURIComponent(id)}`);
+}
+
+export async function upsertWorkoutPlanItems(templateId: string, items: {
+  name: string; category?: string; subcategory?: string | null; exerciseId?: string | null;
+  sets?: number | null; reps?: number | null; durationSec?: number | null; restSec?: number | null;
+  cues?: string | null; targetAreas?: string[]; mediaUrl?: string | null; dayOfWeek?: number | null;
+  isWarmup?: boolean; isCoolDown?: boolean;
+}[]): Promise<void> {
+  if (dataMode() === "demo") return;
+  await httpPost(`/api/admin/workout-plans/${encodeURIComponent(templateId)}/items`, items);
+}
+
+export async function applyWorkoutPlanTemplate(bookingId: string, templateId: string): Promise<{ assignmentId: string; template: WorkoutPlanTemplate }> {
+  if (dataMode() === "demo") return { assignmentId: `demo-${Date.now()}`, template: { id: templateId, name: "Demo", category: "General", description: null, dayCount: 1, isActive: true, coverImageUrl: null, sourcePdfUrl: null, createdBy: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } };
+  return httpPut<{ assignmentId: string; template: WorkoutPlanTemplate }>(`/api/admin/workout-plans/${encodeURIComponent(templateId)}/apply`, { bookingId });
+}
+
+
 export type CustomerWorkout = import("@/lib/store").WorkoutDto & {
   bookingId: string; bookingStatus: string; date: string; service: string;
 };

@@ -3305,7 +3305,7 @@ export interface WhatsAppReportRow {
   messageText: string;
   status: "pending" | "sent" | "skipped";
   sentAt: string | null;
-  createdAt: string;
+  createdAt: string | null;
 }
 
 export async function listWhatsAppReports(): Promise<WhatsAppReportRow[]> {

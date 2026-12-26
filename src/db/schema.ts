@@ -575,7 +575,7 @@ export const whatsappReports = pgTable("whatsapp_reports", {
 }, (t) => [
   index("whatsapp_reports_status_idx").on(t.status),
   index("whatsapp_reports_booking_idx").on(t.bookingId),
-  unique("whatsapp_reports_booking_unique").on(t.bookingId).where(sql`${t.status} IN ('pending', 'sent')`),
+  unique("whatsapp_reports_booking_unique").on(t.bookingId),
 ]);
 
 /* Distributed rate-limit buckets backed by Postgres (replaces in-memory Map

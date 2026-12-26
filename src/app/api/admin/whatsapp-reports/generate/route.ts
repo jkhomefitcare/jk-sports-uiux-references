@@ -1,11 +1,11 @@
-import { and, gte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, sql } from "drizzle-orm";
 import {
   createWhatsAppReport,
   generateWhatsAppReportMessage,
   listWhatsAppReports,
 } from "@/db/repo";
 import { db } from "@/db/index";
-import { bookingsTable, trainersTable, whatsappReportsTable } from "@/db/schema";
+import { bookings, services, trainers, whatsappReports } from "@/db/schema";
 import { err, ok, readJson, requireRoleGate } from "@/lib/api-server";
 import { z } from "zod";
 
@@ -38,31 +38,48 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Completed bookings in the period that don't already have a pending/sent report
-    const completed = await db.select().from(bookingsTable)
+    // Completed bookings in the period, joined with service + trainer names
+    const completed = await db
+      .select({
+        id: bookings.id,
+        customerName: bookings.customerName,
+        customerPhone: bookings.customerPhone,
+        trainerId: bookings.trainerId,
+        trainerName: trainers.name,
+        serviceName: services.name,
+        sessionDate: bookings.date,
+        sessionTime: bookings.time,
+        reportChecklist: bookings.reportChecklist,
+        reportNotes: bookings.reportNotes,
+        completedAt: bookings.completedAt,
+      })
+      .from(bookings)
+      .leftJoin(trainers, eq(bookings.trainerId, trainers.id))
+      .leftJoin(services, eq(bookings.serviceId, services.id))
       .where(
         and(
-          eq(bookingsTable.status, "completed"),
-          gte(bookingsTable.completedAt, startOfPeriod),
+          eq(bookings.status, "completed"),
+          gte(bookings.completedAt, startOfPeriod),
         ),
       )
-      .orderBy(asc(bookingsTable.completedAt));
+      .orderBy(asc(bookings.completedAt));
 
-    const existing = await db.select({ bookingId: whatsappReportsTable.bookingId }).from(whatsappReportsTable)
-      .where(sql`${whatsappReportsTable.status} IN ('pending', 'sent')`);
+    const existing = await db
+      .select({ bookingId: whatsappReports.bookingId })
+      .from(whatsappReports)
+      .where(sql`${whatsappReports.status} IN ('pending', 'sent')`);
     const existingIds = new Set(existing.map((r) => r.bookingId));
 
-    const created = [];
+    const created: string[] = [];
     for (const b of completed) {
       if (existingIds.has(b.id)) continue;
-      const [tr] = await db.select().from(trainersTable).where(eq(trainersTable.id, b.trainerId ?? "")).limit(1);
-      if (!tr) continue;
+      if (!b.trainerName || !b.serviceName) continue;
       const message = generateWhatsAppReportMessage({
         customerName: b.customerName,
-        trainerName: tr.name,
-        serviceName: b.serviceId, // will be slug; admin page can look up name
-        sessionDate: b.date,
-        sessionTime: b.time,
+        trainerName: b.trainerName,
+        serviceName: b.serviceName,
+        sessionDate: b.sessionDate,
+        sessionTime: b.sessionTime,
         checklist: b.reportChecklist ?? [],
         trainerNotes: b.reportNotes ?? "",
         trainerRating: null,
@@ -72,10 +89,10 @@ export async function POST(request: Request) {
         bookingId: b.id,
         customerName: b.customerName,
         customerPhone: b.customerPhone,
-        trainerName: tr.name,
-        serviceName: b.serviceId,
-        sessionDate: b.date,
-        sessionTime: b.time,
+        trainerName: b.trainerName,
+        serviceName: b.serviceName,
+        sessionDate: b.sessionDate,
+        sessionTime: b.sessionTime,
         checklist: b.reportChecklist ?? [],
         trainerNotes: b.reportNotes ?? "",
         trainerRating: null,

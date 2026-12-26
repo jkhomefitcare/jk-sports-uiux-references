@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
 import { Avatar, Drawer, Stars, StatusBadge, toast } from "./ui";
-import { assignTrainer, cancelBooking, confirmBooking, dataMode, forceEndSession, listExercises, markPaid, setSessionPayoutHold, updateBookingPlan, upsertBookingWorkout, useAdminData, type ExerciseRow } from "@/lib/api";
+import { assignTrainer, cancelBooking, confirmBooking, dataMode, forceEndSession, listExercises, markPaid, setSessionPayoutHold, updateBookingPlan, upsertBookingWorkout, applyWorkoutPlanTemplate, listWorkoutPlanTemplates, useAdminData, type ExerciseRow, type WorkoutPlanTemplate } from "@/lib/api";
 import { ExerciseVisual } from "@/components/ExerciseVisual";
 import { rankTrainerCandidates } from "@/lib/trainer-candidates";
 import { MODE_LABEL, TRAINERS } from "@/lib/data";
@@ -76,10 +76,13 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
   const [holdBusy, setHoldBusy] = useState(false);
   const [library, setLibrary] = useState<ExerciseRow[]>([]);
   const [pickId, setPickId] = useState("");
+  const [templates, setTemplates] = useState<WorkoutPlanTemplate[]>([]);
+  const [applyingTemplate, setApplyingTemplate] = useState<string | null>(null);
   useEffect(() => {
     if (!id) return;
     let alive = true;
     listExercises().then((rows) => { if (alive) setLibrary(rows); }).catch(() => {});
+    listWorkoutPlanTemplates().then((rows) => { if (alive) setTemplates(rows); }).catch(() => {});
     return () => { alive = false; };
   }, [id]);
   if (prevBookingId !== b?.id) {
@@ -236,6 +239,40 @@ export function BookingDrawer({ id, onClose }: { id: string | null; onClose: () 
             <p className="mb-3 text-sm text-sage-600">Build the routine from the exercise library — sets/reps/duration/cues the trainer and customer will check off together. Saving converts any legacy session plan.</p>
             {workoutLocked && (
               <p className="mb-3 rounded-lg bg-tertiary-fixed/60 px-3 py-2 text-sm text-on-tertiary-fixed-variant">Workout already started (items checked off) — edits are locked.</p>
+            )}
+            {!workoutLocked && templates.length > 0 && (
+              <div className="mb-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="font-label-sm text-label-sm text-on-surface">Apply a saved plan template</p>
+                  <span className="text-xs text-on-surface-variant">Replaces the draft routine with the template’s exercises</span>
+                </div>
+                <div className="space-y-2">
+                  {templates.map((t) => (
+                    <div key={t.id} className="rounded-lg border border-outline-variant bg-surface-container-lowest p-2.5 flex items-center justify-between">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <p className="font-label-sm text-label-sm text-on-surface truncate">{t.name}</p>
+                        <p className="text-xs text-on-surface-variant truncate">{t.category} · {t.dayCount} day{ t.dayCount === 1 ? "" : "s" }/wk{t.isActive ? "" : " · inactive"}</p>
+                      </div>
+                      <button
+                        className="rounded-lg border border-outline-variant px-2 py-1 font-label-sm text-label-sm text-primary transition-colors hover:bg-surface-container-low disabled:opacity-45"
+                        disabled={applyingTemplate === t.id}
+                        onClick={async () => {
+                          setApplyingTemplate(t.id);
+                          try {
+                            await applyWorkoutPlanTemplate(b.id, t.id);
+                            toast(`Applied “${t.name}” · refresh to see items`);
+                            await s.refresh?.();
+                          } catch (e) {
+                            toast(e instanceof Error ? e.message : "Could not apply plan");
+                          } finally { setApplyingTemplate(null); }
+                        }}
+                      >
+                        {applyingTemplate === t.id ? "Applying…" : "Apply"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
             <div className="space-y-2">
               {workoutDraft.map((item, i) => (

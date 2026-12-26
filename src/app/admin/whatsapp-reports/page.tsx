@@ -303,8 +303,7 @@ export default function WhatsAppReportsPage() {
                   placeholder={DEFAULT_TEMPLATE}
                 />
                 <p className="mt-1 text-xs text-on-surface-variant">
-                  Placeholders: {{customer_name}}, {{trainer_name}}, {{service_name}}, {{session_date}},
-                  {{session_time}}, {{checklist}}, {{trainer_notes}}, {{trainer_rating}}
+                  Placeholders: {`{customer_name}, {trainer_name}, {service_name}, {session_date}, {session_time}, {checklist}, {trainer_notes}, {trainer_rating}`}
                 </p>
               </div>
               <div className="flex gap-2">
