@@ -2,6 +2,7 @@ import { db } from "@/db/index";
 import { services as servicesTable } from "@/db/schema";
 import { err, ok, readJson, requireRoleGate, unpackError } from "@/lib/api-server";
 import { inArray } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -99,6 +100,12 @@ export async function POST(request: Request) {
       }
       return out;
     });
+
+    try {
+      revalidatePath("/");
+      revalidatePath("/services");
+      revalidatePath("/book");
+    } catch { /* ISR hourly fallback still applies */ }
 
     return ok({
       dryRun: false,

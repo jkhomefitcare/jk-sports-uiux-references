@@ -1,6 +1,16 @@
 import { createService, listAllServices } from "@/db/repo";
 import { err, ok, readJson, requireRoleGate, unpackError } from "@/lib/api-server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
+
+/** Public catalogue surfaces refresh immediately after admin edits. */
+function revalidateCatalog() {
+  try {
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
+  } catch { /* ISR hourly fallback still applies */ }
+}
 
 const serviceSchema = z.object({
   slug: z.string().min(2).max(80),
@@ -40,6 +50,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid service");
   try {
     const service = await createService(parsed.data);
+    revalidateCatalog();
     return ok(service, 201);
   } catch (e) {
     return unpackError(e);

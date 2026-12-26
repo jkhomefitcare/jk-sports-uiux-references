@@ -12,13 +12,36 @@ import { inr } from "@/lib/utils";
 
 import { SITE_URL } from "@/lib/site";
 
-export function generateStaticParams() {
+export const revalidate = 3600; // ISR: admin catalogue edits refresh hourly
+
+/** DB catalogue (active rows) wins; static list is the outage fallback. */
+async function resolveService(slug: string) {
+  try {
+    const { listCatalogServices } = await import("@/db/repo");
+    const dbCatalog = await listCatalogServices();
+    // DB is source of truth when it has rows: a slug absent from the active
+    // catalogue stays absent (404) even if the static list still has it.
+    if (dbCatalog.length) return dbCatalog.find((x) => x.id === slug);
+  } catch {
+    /* fall through to static */
+  }
+  return SERVICES.find((x) => x.id === slug);
+}
+
+export async function generateStaticParams() {
+  try {
+    const { listCatalogServices } = await import("@/db/repo");
+    const dbCatalog = await listCatalogServices();
+    if (dbCatalog.length) return dbCatalog.map((s) => ({ slug: s.id }));
+  } catch {
+    /* static fallback below */
+  }
   return SERVICES.map((s) => ({ slug: s.id }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const s = SERVICES.find((x) => x.id === slug);
+  const s = await resolveService(slug);
   if (!s) return {};
 
   const META_DESCRIPTIONS: Record<string, string> = {
@@ -41,7 +64,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ServiceDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const s = SERVICES.find((x) => x.id === slug);
+  const s = await resolveService(slug);
   if (!s) notFound();
   // Real DB profiles only — dummy demo trainers were removed; no static fallback.
   let team: {

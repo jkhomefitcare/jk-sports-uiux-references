@@ -32,7 +32,7 @@ import {
   whatsappClicks as whatsappClicksTable,
   whatsappTemplates as whatsappTemplatesTable,
 } from "./schema";
-import { BUSINESS, COUPONS } from "@/lib/data";
+import { BUSINESS, COUPONS, type Service as CatalogService } from "@/lib/data";
 import {
   DEFAULT_WHATSAPP_SETTINGS,
   WHATSAPP_SETTINGS_KEY,
@@ -240,6 +240,36 @@ export function sessionElapsedRatio(
 
 export async function listServices() {
   return db.select().from(servicesTable).where(eq(servicesTable.active, true));
+}
+
+/**
+ * Active DB catalogue mapped to the public `Service` shape (lib/data).
+ * Single mapping used by homepage / booking / service-detail / pricing /
+ * sitemap so admin active toggles control every public surface.
+ * Returns [] on DB error/empty — callers fall back to the static catalogue.
+ */
+export async function listCatalogServices(): Promise<CatalogService[]> {
+  try {
+    const rows = await listServices();
+    return rows.map((s) => ({
+      id: s.slug,
+      name: s.name,
+      category: "Therapy" as CatalogService["category"],
+      tagline: s.tagline,
+      emoji: s.emoji || "🌿",
+      price: s.pricePaise / 100,
+      duration: s.durationMin,
+      modes: s.modes as CatalogService["modes"],
+      image: s.imageUrl || "/images/services/placeholder.jpg",
+      description: s.description,
+      includes: s.includes ?? [],
+      benefits: s.benefits ?? [],
+      checklist: s.checklist ?? [],
+      badge: s.badge ?? undefined,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 /** Every service including inactive ones — admin only. */

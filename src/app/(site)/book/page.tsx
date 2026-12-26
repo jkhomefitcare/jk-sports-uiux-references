@@ -11,10 +11,19 @@ export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/book` },
 };
 
-export default function BookPage() {
+export const revalidate = 3600; // ISR: refresh DB catalogue hourly
+
+export default async function BookPage() {
+  let initialServices: Awaited<ReturnType<typeof import("@/db/repo").listCatalogServices>> = [];
+  try {
+    const { listCatalogServices } = await import("@/db/repo");
+    initialServices = await listCatalogServices();
+  } catch {
+    initialServices = [];
+  }
   return (
     <Suspense fallback={<div className="p-20 text-center text-sage-600">Loading…</div>}>
-      <BookingWizard />
+      <BookingWizard initialServices={initialServices} />
     </Suspense>
   );
 }

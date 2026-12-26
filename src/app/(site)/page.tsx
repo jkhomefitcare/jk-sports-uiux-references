@@ -9,6 +9,8 @@ import { inr } from "@/lib/utils";
 import { getCurrentUserRole } from "@/lib/auth-server";
 
 import { DynamicReviewsSection, DynamicServiceRating, DynamicTestimonialCarousel, DynamicHeroOffer } from "@/components/DynamicComponents";
+export const revalidate = 3600; // ISR: DB catalogue refreshes hourly (admin edits also revalidate on save)
+
 const HERO_IMG = "/carewell-home-physiotherapy-session.webp";
 const TESTIMONIAL_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuBaCdXwGDzhFZmHPpR6JwnRgdwtqF0lDwWW0mqNWzp6p8BnJinZQJvuBFumBqevbt6WzVjPqs6uJh3oc3W4kYswHIjKsxZHnZpUBkgH_lW-pEB0QAv2bYsgG3M6WykuTW73-Ht0ferTnJr05TQ4qwbvfUnZKH864YM6vW4dqO2ga-hrp-Qo5Z9uc-WvU69vdFC0iujPidRAv99-KAAmJf8S4uyhXbeK5n4Dg1tvoxM";
@@ -166,6 +168,17 @@ export default async function HomePage() {
     console.error("[home] auth lookup failed; rendering public page", err);
   }
 
+  // Admin-controlled catalogue: DB (active rows) wins; static list is only
+  // an outage fallback so the homepage never renders blank.
+  let catalogServices = CATALOG_SERVICES;
+  try {
+    const { listCatalogServices } = await import("@/db/repo");
+    const dbCatalog = await listCatalogServices();
+    if (dbCatalog.length) catalogServices = dbCatalog;
+  } catch {
+    /* static fallback already set */
+  }
+
   return (
     <>
       {/* 1. Cinematic Editorial Hero — always eager (above fold) */}
@@ -274,7 +287,7 @@ export default async function HomePage() {
               <p className="max-w-md font-body-md text-body-md text-on-surface-variant">Every session is delivered by an ID-verified specialist with transparent pricing and zero hidden charges.</p>
             </div>
             <Reveal className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {CATALOG_SERVICES.map((s) => (
+              {catalogServices.map((s) => (
                 <article key={s.id} className="flex flex-col justify-between overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest transition-shadow hover:shadow-md">
                   <div>
                     <div className="relative aspect-[4/3] overflow-hidden">

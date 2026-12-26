@@ -3,7 +3,15 @@ import { EVENTS, SERVICES, SERVICE_AREAS } from "@/lib/data";
 import { BLOG_POSTS, BLOG_CATEGORIES } from "@/lib/blog";
 import { SITE_URL } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  let serviceIds = SERVICES.map((s) => s.id);
+  try {
+    const { listCatalogServices } = await import("@/db/repo");
+    const dbCatalog = await listCatalogServices();
+    if (dbCatalog.length) serviceIds = dbCatalog.map((s) => s.id);
+  } catch {
+    /* static fallback */
+  }
   const entry = (path: string, priority: number, lastModified?: string) => ({
     url: `${SITE_URL}${path}`,
     changeFrequency: "monthly" as const,
@@ -14,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     entry("/", 1.0),
     entry("/services", 1.0),
-    ...SERVICES.map((s) => entry(`/services/${s.id}`, 0.9)),
+    ...serviceIds.map((id) => entry(`/services/${id}`, 0.9)),
     entry("/events", 0.8),
     ...EVENTS.map((e) => entry(`/events/${e.id}`, 0.9)),
     entry("/store", 0.7),

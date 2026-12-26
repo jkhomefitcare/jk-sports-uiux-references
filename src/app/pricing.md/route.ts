@@ -4,7 +4,15 @@ import { BUSINESS, MODE_LABEL, SERVICES } from "@/lib/data";
  * catalog (single source of truth, replaces the former static
  * public/pricing.md which drifted from catalog prices). */
 export async function GET() {
-  const rows = SERVICES.map(
+  let catalog = SERVICES;
+  try {
+    const { listCatalogServices } = await import("@/db/repo");
+    const dbCatalog = await listCatalogServices();
+    if (dbCatalog.length) catalog = dbCatalog;
+  } catch {
+    /* static fallback */
+  }
+  const rows = catalog.map(
     (s) =>
       `| ${s.name} | ₹${s.price.toLocaleString("en-IN")} | ${s.duration} min | ${s.modes
         .map((m) => MODE_LABEL[m] ?? m)

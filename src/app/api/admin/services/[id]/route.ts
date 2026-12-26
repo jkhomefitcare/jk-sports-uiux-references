@@ -1,6 +1,16 @@
 import { setServiceActive, updateService } from "@/db/repo";
 import { err, ok, readJson, requireRoleGate, unpackError } from "@/lib/api-server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
+
+/** Public catalogue surfaces refresh immediately after admin edits. */
+function revalidateCatalog() {
+  try {
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
+  } catch { /* ISR hourly fallback still applies */ }
+}
 
 const updateSchema = z.object({
   name: z.string().min(2).max(100).optional(),
@@ -28,6 +38,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid service update");
   try {
     const row = await updateService((await params).id, parsed.data);
+    revalidateCatalog();
     return ok(row);
   } catch (e) {
     return unpackError(e);
@@ -40,6 +51,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (gate.response) return gate.response;
   try {
     const row = await setServiceActive((await params).id, false);
+    revalidateCatalog();
     return ok(row);
   } catch (e) {
     return unpackError(e);

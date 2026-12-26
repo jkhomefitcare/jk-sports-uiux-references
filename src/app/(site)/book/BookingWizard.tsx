@@ -8,7 +8,7 @@ import RazorpayModal from "@/components/RazorpayModal";
 import { WhatsAppBubble, toast } from "@/components/ui";
 import { createBooking, verifyPayment } from "@/lib/api";
 import type { Booking } from "@/lib/api";
-import { AREAS, COUPONS, MODE_LABEL, Mode, PAIN_AREAS, SERVICES, TIME_SLOTS } from "@/lib/data";
+import { AREAS, COUPONS, MODE_LABEL, Mode, PAIN_AREAS, SERVICES, TIME_SLOTS, type Service } from "@/lib/data";
 import { useNow } from "@/lib/store";
 import { addDays, cn, fmtDate, fmtSlot, inr, ymd } from "@/lib/utils";
 import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/legal";
@@ -21,10 +21,12 @@ const PRIMARY_BTN =
 const GHOST_BTN =
   "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors duration-200 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed";
 
-export default function BookingWizard() {
+export default function BookingWizard({ initialServices }: { initialServices?: Service[] }) {
   const sp = useSearchParams();
   const now = useNow(60000);
-  const initialService = SERVICES.find((s) => s.id === sp.get("service"));
+  // Admin-controlled DB catalogue (server-fetched) wins; static list is fallback.
+  const catalog = initialServices && initialServices.length ? initialServices : SERVICES;
+  const initialService = catalog.find((s) => s.id === sp.get("service"));
 
   const [step, setStep] = useState(initialService ? 1 : 0);
   const [serviceId, setServiceId] = useState(initialService?.id ?? "");
@@ -48,7 +50,7 @@ export default function BookingWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<Booking | null>(null);
 
-  const service = SERVICES.find((s) => s.id === serviceId);
+  const service = catalog.find((s) => s.id === serviceId);
   const discount = service && applied ? Math.round(service.price * COUPONS[applied]) : 0;
   const total = service ? service.price - discount : 0;
 
@@ -311,7 +313,7 @@ export default function BookingWizard() {
               {/* STEP 0 — Service */}
               {step === 0 && (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {SERVICES.map((s) => (
+                  {catalog.map((s) => (
                     <button
                       key={s.id}
                       type="button"
