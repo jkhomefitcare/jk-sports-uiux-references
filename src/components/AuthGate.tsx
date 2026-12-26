@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useClerk, useUser } from "@clerk/nextjs";
-import { resolveRole, roleFromPublicMetadata, type AppRole } from "@/lib/roles";
+import { destinationForRole, resolveRole, roleFromPublicMetadata, type AppRole } from "@/lib/roles";
 import { toast } from "./ui";
 
 type Role = AppRole;
@@ -32,6 +33,22 @@ export function AuthGate({ requiredRole, children }: { requiredRole: Role; child
     email,
     role: roleFromPublicMetadata(user?.publicMetadata),
   });
+
+  // Route guards (UI layer; API routes re-check server-side):
+  // signed-out → /sign-in; customer on staff areas → /dashboard;
+  // trainer on /admin → /trainer. Owner is a superset and may enter the
+  // trainer app for support.
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!user) {
+      router.replace("/sign-in");
+      return;
+    }
+    if (requiredRole === "customer") return;
+    if (role === requiredRole) return;
+    if (requiredRole === "trainer" && role === "owner") return;
+    router.replace(destinationForRole(role));
+  }, [isLoaded, user, role, requiredRole, router]);
 
   if (!isLoaded) {
     return (

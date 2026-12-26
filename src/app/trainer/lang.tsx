@@ -72,15 +72,10 @@ export function useTrainerLang(): Ctx {
 }
 
 export function TrainerLangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<TrainerLang>(() => {
-    if (typeof window === "undefined") return "en";
-    const saved = window.localStorage.getItem("jk-trainer-lang");
-    return saved === "od" || saved === "hi" ? saved : "en";
-  });
-  const setLang = (l: TrainerLang) => {
-    setLangState(l);
-    try { window.localStorage.setItem("jk-trainer-lang", l); } catch { /* private mode */ }
-  };
+  // Language is session state only — production localStorage is restricted
+  // to jk-customer-phone / jk-visitor-id.
+  const [lang, setLangState] = useState<TrainerLang>("en");
+  const setLang = (l: TrainerLang) => setLangState(l);
   const t = (k: string) => DICT[lang][k] ?? DICT.en[k] ?? k;
   return <TrainerLangCtx.Provider value={{ lang, setLang, t }}>{children}</TrainerLangCtx.Provider>;
 }

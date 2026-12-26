@@ -236,13 +236,21 @@ function TrainerShell({ children }: { children: ReactNode }) {
         ) : s.ready ? (
           children
         ) : s.error ? (
-          <div className="p-10 text-center">
-            <p className="text-on-surface-variant">Couldn’t load your jobs.</p>
-            <p className="mt-2 text-sm text-on-surface-variant">{s.error.message}</p>
-            <button className="btn btn-primary mt-6" onClick={() => void s.refresh?.()}>
-              {t("retry")}
-            </button>
-          </div>
+          (s.error as { status?: number }).status === 403 ? (
+            <div className="p-10 text-center">
+              <span className="material-symbols-outlined text-[40px] text-surface-variant">lock</span>
+              <p className="mt-2 font-headline-sm text-headline-sm text-on-surface">Unauthorized</p>
+              <p className="mt-1 text-sm text-on-surface-variant">This account doesn’t have trainer access. Sign in with a trainer account.</p>
+            </div>
+          ) : (
+            <div className="p-10 text-center">
+              <p className="text-on-surface-variant">Couldn’t load your jobs.</p>
+              <p className="mt-2 text-sm text-on-surface-variant">{s.error.message}</p>
+              <button className="btn btn-primary mt-6" onClick={() => void s.refresh?.()}>
+                {t("retry")}
+              </button>
+            </div>
+          )
         ) : (
           <p className="p-10 text-center text-on-surface-variant">{t("loading")}</p>
         )}

@@ -99,7 +99,7 @@ export function useAdminData(): AdminState & { ready: boolean; refresh?: () => P
   const demo = useDemo();
   // Role-aware endpoint pick: trainers go straight to the scoped bundle
   // (shared cache with the layout instance, no 403 round-trip, no demo
-  // fallback flash). Unknown role yet → admin attempt with 403 fallback.
+  // fallback flash). 401 redirects to /sign-in; 403 surfaces Unauthorized.
   const { user } = useUser();
   const roleRef = useRef<string | null>(null);
   useEffect(() => {
@@ -111,11 +111,16 @@ export function useAdminData(): AdminState & { ready: boolean; refresh?: () => P
       : null;
   }, [user]);
   const http = useApi<AdminState>(async () => {
-    if (roleRef.current === "trainer") return getTrainerState();
     try {
-      return await getAdminState();
+      return roleRef.current === "trainer" ? await getTrainerState() : await getAdminState();
     } catch (e) {
-      if ((e as { status?: number })?.status === 403) return getTrainerState();
+      const status = (e as { status?: number })?.status;
+      // 401 → signed out: send to sign-in (no demo fallback, no retry loop).
+      if (status === 401 && typeof window !== "undefined") {
+        window.location.assign("/sign-in");
+      }
+      // 403 → wrong role: surface as a scoped Unauthorized error state.
+      // Never fall back to the trainer snapshot or demo data.
       throw e;
     }
   }, []);

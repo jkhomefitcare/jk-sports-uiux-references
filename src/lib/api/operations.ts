@@ -828,19 +828,22 @@ export type { AdminState };
 
 
 
-/* Shared in-flight cache: layout + pages mount separate useAdminData hooks,
-   but must share ONE fetch so pages never render demo-fallback data while a
-   second request is in flight. Invalidated on jk:data-changed (mutations). */
-let stateCache: { key: string; promise: Promise<AdminState>; at: number } | null = null;
+/* Shared in-flight dedupe: layout + pages mount separate useAdminData hooks,
+   but must share ONE fetch while it is pending so pages never render
+   demo-fallback data (there is none in http mode). There is deliberately NO
+   time-based memoization/retry window: the entry is dropped as soon as the
+   request settles (success or failure) and on jk:data-changed (mutations),
+   so an errored mount never pins a stale rejected promise. */
+let stateCache: { key: string; promise: Promise<AdminState> } | null = null;
 if (typeof window !== "undefined") {
   window.addEventListener("jk:data-changed", () => { stateCache = null; });
 }
 function cachedState(key: string, fetcher: () => Promise<AdminState>): Promise<AdminState> {
-  const now = Date.now();
-  if (stateCache && stateCache.key === key && now - stateCache.at < 8000) return stateCache.promise;
+  if (stateCache && stateCache.key === key) return stateCache.promise;
   const promise = fetcher();
-  stateCache = { key, promise, at: now };
-  promise.catch(() => { if (stateCache?.promise === promise) stateCache = null; });
+  stateCache = { key, promise };
+  const drop = () => { if (stateCache?.promise === promise) stateCache = null; };
+  promise.then(drop, drop);
   return promise;
 }
 

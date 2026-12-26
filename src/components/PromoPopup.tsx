@@ -6,24 +6,17 @@ import { dataMode } from "@/lib/api/mode";
 import { cn } from "@/lib/utils";
 
 const POLL_MS = 60_000;
-const STORE_KEY = "jk:promo-dismissed";
+
+// Dismissals are session-memory only: production localStorage is restricted
+// to jk-customer-phone / jk-visitor-id (no promo/demo persistence).
+const dismissedSet = new Set<string>();
 
 function dismissedIds(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-  } catch {
-    return [];
-  }
+  return [...dismissedSet];
 }
 
 function rememberDismissed(id: string) {
-  try {
-    const list = dismissedIds();
-    if (!list.includes(id)) list.push(id);
-    localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(-30)));
-  } catch {
-    /* ignore */
-  }
+  dismissedSet.add(id);
 }
 
 /**

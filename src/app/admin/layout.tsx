@@ -75,9 +75,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 {status ? ` (HTTP ${status})` : ""}
               </p>
               <div className="mt-6 flex items-center justify-center gap-3">
-                <button className="btn btn-primary" onClick={() => void s.refresh?.()}>
-                  Retry
-                </button>
+                {status !== 403 && (
+                  <button className="btn btn-primary" onClick={() => void s.refresh?.()}>
+                    Retry
+                  </button>
+                )}
+                {status === 403 && <p className="font-body-sm text-body-sm text-on-surface-variant">Unauthorized — owner access required.</p>}
                 <LogoutButton className="btn btn-ghost">Sign out</LogoutButton>
               </div>
             </div>
