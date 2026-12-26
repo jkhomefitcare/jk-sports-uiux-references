@@ -74,10 +74,10 @@ export async function POST(request: Request) {
     for (const b of completed) {
       if (existingIds.has(b.id)) continue;
       if (!b.trainerName || !b.serviceName) continue;
-      const message = generateWhatsAppReportMessage({
+      const message = await generateWhatsAppReportMessage({
         customerName: b.customerName,
         trainerName: b.trainerName,
-        serviceName: b.serviceName,
+        serviceName: b.serviceName!,
         sessionDate: b.sessionDate,
         sessionTime: b.sessionTime,
         checklist: b.reportChecklist ?? [],
