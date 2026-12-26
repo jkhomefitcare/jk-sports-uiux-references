@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/admin";
 import { StatusBadge, toast } from "@/components/ui";
 import { httpGet, httpPost } from "@/lib/api";
@@ -43,22 +43,32 @@ export default function WhatsAppReportsPage() {
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    httpGet<{ reports: WhatsAppReportRow[]; cadence: string }>(
-      `/api/admin/whatsapp-reports?cadence=${cadence}`,
-    )
-      .then((payload) => {
-        setReports(payload.reports);
-        setCadence((payload.cadence as "daily" | "weekly" | "monthly") ?? "weekly");
-      })
-      .catch((e) => toast(e instanceof Error ? e.message : "Failed to load reports"))
-      .finally(() => setLoading(false));
-  }, [cadence]);
-
   useEffect(() => {
-    load();
-  }, [cadence, load]);
+    let cancelled = false;
+
+    async function fetchReports() {
+      setLoading(true);
+      try {
+        const payload = await httpGet<{
+          reports: WhatsAppReportRow[];
+          cadence: string;
+        }>(`/api/admin/whatsapp-reports?cadence=${cadence}`);
+        if (!cancelled) {
+          setReports(payload.reports);
+          setCadence((payload.cadence as "daily" | "weekly" | "monthly") ?? "weekly");
+        }
+      } catch (e) {
+        if (!cancelled) toast(e instanceof Error ? e.message : "Failed to load reports");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    fetchReports();
+    return () => {
+      cancelled = true;
+    };
+  }, [cadence]);
 
   const generate = async () => {
     setLoading(true);
