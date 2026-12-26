@@ -241,6 +241,87 @@ export async function listServices() {
   return db.select().from(servicesTable).where(eq(servicesTable.active, true));
 }
 
+/** Every service including inactive ones — admin only. */
+export async function listAllServices() {
+  return db.select().from(servicesTable).orderBy(asc(servicesTable.name));
+}
+
+export async function createService(input: {
+  slug: string;
+  name: string;
+  tagline: string;
+  emoji: string;
+  pricePaise: number;
+  durationMin: number;
+  modes: string[];
+  imageUrl: string;
+  description: string;
+  includes: string[];
+  benefits: string[];
+  checklist: string[];
+  badge?: string | null;
+  active?: boolean;
+}) {
+  const [row] = await db.insert(servicesTable).values({
+    slug: input.slug,
+    name: input.name,
+    tagline: input.tagline,
+    emoji: input.emoji,
+    pricePaise: input.pricePaise,
+    durationMin: input.durationMin,
+    modes: input.modes as ("home" | "centre" | "hospital")[],
+    imageUrl: input.imageUrl,
+    description: input.description,
+    includes: input.includes,
+    benefits: input.benefits,
+    checklist: input.checklist,
+    badge: input.badge ?? null,
+    active: input.active ?? true,
+  }).returning();
+  return row;
+}
+
+export async function updateService(id: string, patch: {
+  name?: string;
+  tagline?: string;
+  emoji?: string;
+  pricePaise?: number;
+  durationMin?: number;
+  modes?: string[];
+  imageUrl?: string | null;
+  description?: string;
+  includes?: string[];
+  benefits?: string[];
+  checklist?: string[];
+  badge?: string | null;
+  active?: boolean;
+}) {
+  const values: Record<string, unknown> = {};
+  if (patch.name !== undefined) values.name = patch.name;
+  if (patch.tagline !== undefined) values.tagline = patch.tagline;
+  if (patch.emoji !== undefined) values.emoji = patch.emoji;
+  if (patch.pricePaise !== undefined) values.pricePaise = patch.pricePaise;
+  if (patch.durationMin !== undefined) values.durationMin = patch.durationMin;
+  if (patch.modes !== undefined) values.modes = patch.modes as ("home" | "centre" | "hospital")[];
+  if (patch.imageUrl !== undefined) values.imageUrl = patch.imageUrl ?? "";
+  if (patch.description !== undefined) values.description = patch.description;
+  if (patch.includes !== undefined) values.includes = patch.includes;
+  if (patch.benefits !== undefined) values.benefits = patch.benefits;
+  if (patch.checklist !== undefined) values.checklist = patch.checklist;
+  if (patch.badge !== undefined) values.badge = patch.badge;
+  if (patch.active !== undefined) values.active = patch.active;
+
+  const [row] = await db.update(servicesTable).set(values).where(eq(servicesTable.id, id)).returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
+export async function setServiceActive(id: string, active: boolean) {
+  const [row] = await db.update(servicesTable).set({ active }).where(eq(servicesTable.id, id)).returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
 export async function listTrainers() {
   return db.select().from(trainersTable);
 }

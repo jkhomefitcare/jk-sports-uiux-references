@@ -51,6 +51,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { href: "/admin/feedback", label: "Complaints", icon: "report_problem", badge: openComplaints, errorBadge: true },
     { href: "/admin/events", label: "Events", icon: "celebration" },
     { href: "/admin/gallery", label: "Gallery", icon: "photo_library" },
+    { href: "/admin/services", label: "Services & Prices", icon: "attractions" },
     { href: "/admin/offers", label: "Offers & Banners", icon: "local_offer" },
     { href: "/admin/news", label: "News & Blog", icon: "newspaper" },
     { href: "/admin/store", label: "Store", icon: "storefront", badge: newOrders },

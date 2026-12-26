@@ -1061,6 +1061,143 @@ export async function getPublicProducts(): Promise<AdminProductRow[]> {
   return httpGet<AdminProductRow[]>("/api/products");
 }
 
+/* ------------------------------------------------------------------ */
+/* Admin: services / prices CRUD (owner)                              */
+/* ------------------------------------------------------------------ */
+
+export interface AdminServiceRow {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  emoji: string;
+  pricePaise: number;
+  durationMin: number;
+  modes: string[];
+  imageUrl: string;
+  description: string;
+  includes: string[];
+  benefits: string[];
+  checklist: string[];
+  badge?: string | null;
+  active: boolean;
+}
+
+/** All services including inactive — admin only. */
+export async function listAdminServices(): Promise<AdminServiceRow[]> {
+  if (dataMode() === "demo") {
+    const { SERVICES } = await import("@/lib/data");
+    return SERVICES.map((s) => ({
+      id: s.id,
+      slug: s.id,
+      name: s.name,
+      tagline: s.tagline,
+      emoji: s.emoji,
+      pricePaise: Math.round(s.price * 100),
+      durationMin: s.duration,
+      modes: s.modes,
+      imageUrl: s.image,
+      description: s.description,
+      includes: s.includes,
+      benefits: s.benefits,
+      checklist: s.checklist,
+      badge: s.badge ?? null,
+      active: true,
+    }));
+  }
+  return httpGet<AdminServiceRow[]>("/api/admin/services");
+}
+
+export async function createService(input: {
+  slug: string;
+  name: string;
+  tagline: string;
+  emoji: string;
+  pricePaise: number;
+  durationMin: number;
+  modes: string[];
+  imageUrl: string;
+  description: string;
+  includes: string[];
+  benefits: string[];
+  checklist: string[];
+  badge?: string | null;
+  active?: boolean;
+}): Promise<AdminServiceRow> {
+  if (dataMode() === "demo") {
+    return {
+      id: `svc-${Date.now()}`,
+      slug: input.slug,
+      name: input.name,
+      tagline: input.tagline,
+      emoji: input.emoji,
+      pricePaise: input.pricePaise,
+      durationMin: input.durationMin,
+      modes: input.modes,
+      imageUrl: input.imageUrl,
+      description: input.description,
+      includes: input.includes,
+      benefits: input.benefits,
+      checklist: input.checklist,
+      badge: input.badge ?? null,
+      active: input.active ?? true,
+    };
+  }
+  return httpPost<AdminServiceRow>("/api/admin/services", input);
+}
+
+export async function updateService(
+  id: string,
+  patch: Partial<{
+    name: string;
+    tagline: string;
+    emoji: string;
+    pricePaise: number;
+    durationMin: number;
+    modes: string[];
+    imageUrl: string;
+    description: string;
+    includes: string[];
+    benefits: string[];
+    checklist: string[];
+    badge: string | null;
+    active: boolean;
+  }>,
+): Promise<{ ok: boolean }> {
+  if (dataMode() === "demo") return { ok: true };
+  return httpPatch<{ ok: boolean }>(`/api/admin/services/${encodeURIComponent(id)}`, patch);
+}
+
+export async function toggleServiceActive(id: string, active: boolean): Promise<{ ok: boolean }> {
+  if (dataMode() === "demo") return { ok: true };
+  return httpDelete<{ ok: boolean }>(`/api/admin/services/${encodeURIComponent(id)}`);
+}
+
+/** Public active service catalog — no auth, used by the public site. */
+export async function getPublicServices(): Promise<AdminServiceRow[]> {
+  if (dataMode() === "demo") {
+    const { SERVICES } = await import("@/lib/data");
+    return SERVICES.map((s) => ({
+      id: s.id,
+      slug: s.id,
+      name: s.name,
+      tagline: s.tagline,
+      emoji: s.emoji,
+      pricePaise: Math.round(s.price * 100),
+      durationMin: s.duration,
+      modes: s.modes,
+      imageUrl: s.image,
+      description: s.description,
+      includes: s.includes,
+      benefits: s.benefits,
+      checklist: s.checklist,
+      badge: s.badge ?? null,
+      active: true,
+    }));
+  }
+  return httpGet<AdminServiceRow[]>("/api/services");
+}
+
 export interface PublicPromo {
   id: string;
   title: string;

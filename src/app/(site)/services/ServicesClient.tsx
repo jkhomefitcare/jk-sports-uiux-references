@@ -1,15 +1,10 @@
 "use client";
 
+import { useEffect, useState, useMemo } from "react";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
-import {
-  CHART_GROUPS,
-  SERVICES,
-  type Mode,
-  type Service,
-  type ServiceCategory,
-} from "@/lib/data";
+import { getPublicServices, type AdminServiceRow } from "@/lib/api";
 import { inr } from "@/lib/utils";
-import { useMemo, useState } from "react";
+import { CHART_GROUPS, type Mode, type ServiceCategory } from "@/lib/data";
 
 const MODE_SHORT: Record<Mode, string> = {
   home: "Home",
@@ -17,33 +12,19 @@ const MODE_SHORT: Record<Mode, string> = {
   hospital: "Hospital",
 };
 
-const GROUP_ORDER: string[] = [
-  "core",
-  "yoga",
-  "massage",
-  "endocrine",
-  "weight",
-  "kriya",
-  "hydro",
-  "rehab",
-  "pregnancy",
-  "mental",
-  "misc",
-];
-
-const GROUP_LABELS: Record<string, string> = {
-  core: "Everyday Services",
-  yoga: "Yoga Fitness Classes",
-  massage: "Massage Therapy",
-  endocrine: "Yogic Therapy — Endocrine Health",
-  weight: "Weight Management",
-  kriya: "Yogic Cleansing (Shatkarma)",
-  hydro: "Hydro & Water Therapy",
-  rehab: "Rehabilitation Packages",
-  pregnancy: "Pregnancy & Postpartum",
-  mental: "Stress & Mental Wellness",
-  misc: "Specialised Therapies",
-};
+// Simple category derived from the service name for the pill badge,
+// since the DB services table doesn't store a category column.
+function categoryFor(name: string): ServiceCategory {
+  const n = name.toLowerCase();
+  if (n.includes("yoga")) return "Yoga";
+  if (n.includes("massage")) return "Massage";
+  if (n.includes("physio") || n.includes("rehab") || n.includes("rehabilitation")) return "Rehab";
+  if (n.includes("weight") || n.includes("strength") || n.includes("training") || n.includes("sport")) return "Fitness";
+  if (n.includes("pregnan") || n.includes("postpartum") || n.includes("pelvic")) return "Pregnancy";
+  if (n.includes("anxiety") || n.includes("stress") || n.includes("insomnia") || n.includes("depression") || n.includes("migraine") || n.includes("mental")) return "Mental Health";
+  if (n.includes("steam") || n.includes("sauna") || n.includes("hydro") || n.includes("kriya") || n.includes("mud") || n.includes("shirodhara")) return "Therapy";
+  return "Therapy";
+}
 
 const CATEGORY_FILTERS: { key: "all" | ServiceCategory; label: string }[] = [
   { key: "all", label: "All" },
@@ -66,20 +47,43 @@ const SORT_OPTIONS: { value: SortMode; label: string }[] = [
 export default function ServicesClient() {
   const [category, setCategory] = useState<"all" | ServiceCategory>("all");
   const [sort, setSort] = useState<SortMode>("recommended");
+  const [services, setServices] = useState<AdminServiceRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const servicesByGroup = useMemo(() => {
-    const map = new Map<string, Service[]>();
-    for (const s of SERVICES) {
-      if (category !== "all" && s.category !== category) continue;
-      const key = s.group ?? "core";
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(s);
-    }
-    return map;
-  }, [category]);
+  useEffect(() => {
+    let alive = true;
+    getPublicServices()
+      .then((rows) => { if (alive) setServices(rows); })
+      .catch(() => { if (alive) setServices([]); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
 
-  const sortServices = (list: Service[]) =>
-    [...list].sort((a, b) => (sort === "price-asc" ? a.price - b.price : 0));
+  const filtered = useMemo(() => {
+    return services.filter((s) => category === "all" || categoryFor(s.name) === category);
+  }, [services, category]);
+
+  const sorted = useMemo(() => {
+    return [...filtered].sort((a, b) => (sort === "price-asc" ? a.pricePaise - b.pricePaise : 0));
+  }, [filtered, sort]);
+
+  if (loading) {
+    return (
+      <div className="w-full max-w-7xl mx-auto px-6 pt-10 pb-20">
+        <section className="mb-14 text-center">
+          <div className="max-w-3xl mx-auto">
+            <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">Services & Pricing</span>
+            <h1 className="mt-4 font-headline-lg text-headline-lg text-on-surface">All Services & Prices in Rourkela</h1>
+          </div>
+        </section>
+        <div className="flex justify-center py-20">
+          <div className="rounded-full border border-outline-variant bg-surface-container-lowest p-4 animate-pulse">
+            <span className="material-symbols-outlined text-[32px] text-on-surface-variant">hourglass_empty</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-7xl mx-auto px-6 pt-10 pb-20">
@@ -136,85 +140,76 @@ export default function ServicesClient() {
         </div>
       </section>
 
-      {/* Pricing chart: one section per service group, each service bookable */}
-      <section aria-label="Services and prices">
-        {GROUP_ORDER.map((groupKey) => {
-          const list = sortServices(servicesByGroup.get(groupKey) ?? []);
-          if (list.length === 0) return null;
-          const groupMeta =
-            groupKey === "core"
-              ? { emoji: "🌿" }
-              : CHART_GROUPS[groupKey as keyof typeof CHART_GROUPS];
-          return (
-            <section key={groupKey} className="mb-16">
-              <div className="flex items-center gap-2.5 mb-6">
-                <span className="text-2xl">{groupMeta.emoji}</span>
-                <h2 className="font-headline-lg text-headline-lg text-on-surface">
-                  {GROUP_LABELS[groupKey]}
-                </h2>
-                <p className="ml-auto font-body-sm text-body-sm text-on-surface-variant">
-                  {list.length} services
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {list.map((s) => (
-                  <article
-                    key={s.id}
-                    className="border border-outline-variant rounded-xl bg-surface-container-lowest overflow-hidden flex flex-col"
-                  >
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container-low">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="w-full h-full object-cover" src={s.image} alt={s.name} />
+      {/* Pricing grid: one card per service, each bookable */}
+      {sorted.length === 0 ? (
+        <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-12 text-center">
+          <p className="font-body-lg text-body-lg text-on-surface-variant">No services available right now. Check back soon.</p>
+        </section>
+      ) : (
+        <section aria-label="Services and prices">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {sorted.map((s) => (
+              <article
+                key={s.id}
+                className="border border-outline-variant rounded-xl bg-surface-container-lowest overflow-hidden flex flex-col"
+              >
+                <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container-low">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="w-full h-full object-cover" src={s.imageUrl} alt={s.name} />
+                </div>
+                <div className="p-5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex flex-wrap gap-1.5 mb-3">
+                      <span className="bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm px-2.5 py-1 rounded-full">
+                        {categoryFor(s.name)}
+                      </span>
+                      {s.modes.map((mode) => (
+                        <span
+                          key={mode}
+                          className="bg-surface-container-low text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-full"
+                        >
+                          {MODE_SHORT[mode as Mode]}
+                        </span>
+                      ))}
                     </div>
-                    <div className="p-5 flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                          <span className="bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm px-2.5 py-1 rounded-full">
-                            {s.category}
-                          </span>
-                          {s.modes.map((mode) => (
-                            <span
-                              key={mode}
-                              className="bg-surface-container-low text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-full"
-                            >
-                              {MODE_SHORT[mode]}
-                            </span>
-                          ))}
-                        </div>
-                        <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1.5">
-                          {s.name}
-                        </h3>
-                        <p className="font-body-sm text-body-sm text-on-surface-variant mb-4 line-clamp-2">
-                          {s.tagline}
-                        </p>
-                        <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5 mb-5">
-                          <span className="tabular-nums">{s.duration}</span>
-                          <span>min</span>
-                        </p>
-                      </div>
-                      <div className="pt-4 border-t border-outline-variant flex items-center justify-between">
-                        <div>
-                          <span className="block font-label-sm text-label-sm text-on-surface-variant">
-                            Price
-                          </span>
-                          <span className="font-price-tabular text-price-tabular text-on-surface tabular-nums">
-                            {inr(s.price)}
-                          </span>
-                        </div>
-                        <ArrowFillButton
-                          btnText="Book"
-                          href={`/book?service=${s.id}`}
-                          size="sm"
-                        />
-                      </div>
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1.5">
+                      {s.name}
+                    </h3>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant mb-4 line-clamp-2">
+                      {s.tagline}
+                    </p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5 mb-5">
+                      <span className="tabular-nums">{s.durationMin}</span>
+                      <span>min</span>
+                    </p>
+                  </div>
+                  <div className="pt-4 border-t border-outline-variant flex items-center justify-between">
+                    <div>
+                      <span className="block font-label-sm text-label-sm text-on-surface-variant">
+                        Price
+                      </span>
+                      <span className="font-price-tabular text-price-tabular text-on-surface tabular-nums">
+                        {inr(s.pricePaise / 100)}
+                      </span>
                     </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </section>
+                    {!s.active ? (
+                      <span className="rounded-full bg-tertiary-fixed px-3 py-1 font-label-sm text-label-sm text-on-tertiary-fixed-variant">
+                        Inactive
+                      </span>
+                    ) : (
+                      <ArrowFillButton
+                        btnText="Book"
+                        href={`/book?service=${s.slug ?? s.id}`}
+                        size="sm"
+                      />
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
