@@ -41,6 +41,7 @@ import {
   type WhatsAppSubscriber,
 } from "@/lib/whatsapp";
 import { hashPassword, verifyPassword } from "@/lib/api-server";
+import { normalizeArea } from "@/lib/validation";
 
 /* ---------------------------------- helpers ---------------------------------- */
 
@@ -534,6 +535,40 @@ async function runWithNewCode<T>(fn: () => Promise<T>): Promise<T> {
   throw new Error("internal_error");
 }
 
+/* Enum labels added by drizzle/0022 (pending_verification /
+ * pending_owner_verification) are probed at runtime so code deploys safely
+ * before the additive migration is applied: fall back to the legacy label
+ * ("new" / "pending") when the DB enum does not have the value yet. */
+const enumLabelCache = new Map<string, boolean>();
+async function enumLabelExists(typeName: string, label: string): Promise<boolean> {
+  const key = `${typeName}:${label}`;
+  const cached = enumLabelCache.get(key);
+  if (cached !== undefined) return cached;
+  try {
+    const rows = await db.execute(sql`
+      SELECT 1 FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+      WHERE t.typname = ${typeName} AND e.enumlabel = ${label} LIMIT 1`);
+    const exists = (rows as unknown as { rowCount?: number }).rowCount !== 0 && (rows as unknown as { rows?: unknown[] }).rows?.length !== 0;
+    enumLabelCache.set(key, exists);
+    return exists;
+  } catch {
+    return false;
+  }
+}
+
+/** Current IST wall-clock (bookings are stored in IST) as YYYY-MM-DD + minutes. */
+function istNow(now = new Date()) {
+  const ist = new Date(now.getTime() + (5 * 60 + 30) * 60 * 1000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${ist.getUTCFullYear()}-${p(ist.getUTCMonth() + 1)}-${p(ist.getUTCDate())}`,
+    minutes: ist.getUTCHours() * 60 + ist.getUTCMinutes(),
+  };
+}
+
+/** Same-day slots must start at least this many minutes from now (server clock, IST). */
+const SAME_DAY_MIN_LEAD_MINUTES = 60;
+
 export async function createBooking(input: {
   serviceSlug: string;
   mode: string;
@@ -556,64 +591,142 @@ export async function createBooking(input: {
   termsIp?: string;
   termsUserAgent?: string;
   privacyVersion?: string;
+  /** Origin channel. WhatsApp bookings land in pending verification — never auto-confirmed. */
+  source?: "website" | "whatsapp" | "phone";
+  /** Actor for the owner-only same-day cutoff override + audit trail. */
+  actor?: { id: string; email?: string | null; role?: string | null } | null;
+  sameDayOverride?: boolean;
 }) {
   const svc = (await db.select().from(servicesTable).where(eq(servicesTable.slug, input.serviceSlug)).limit(1))[0];
   if (!svc) throw new Error("service_not_found");
+  if (!svc.active) throw new Error("conflict");
   if (!(svc.modes as string[]).includes(input.mode)) throw new Error("mode_not_supported");
 
-  return runWithNewCode(async () => {
-    const customer = await getOrCreateCustomer({
-      name: input.name,
-      phone: input.phone,
-      area: input.area ?? "",
-      address: input.address ?? "",
-      whatsappOptIn: input.whatsappOptIn,
-    });
-    const bookingNo = await nextBookingNo();
-    const plainOtp = String(1000 + Math.floor(Math.random() * 8999));
-    const disc = input.coupon && COUPONS[input.coupon.toUpperCase()]
-      ? Math.round(svc.pricePaise * COUPONS[input.coupon.toUpperCase()])
-      : 0;
+  const area = normalizeArea(input.area ?? "");
+  if (!area) throw new Error("locality_invalid");
 
-    const [row] = await db.insert(bookingsTable).values({
-      bookingNo,
-      serviceId: svc.id,
-      customerId: customer.id,
-      customerName: input.name,
-      customerPhone: normPhone(input.phone),
-      address: input.address ?? "",
-      area: input.area ?? "",
-      mode: input.mode as "home" | "centre" | "hospital",
-      date: input.date,
-      time: input.time,
-      durationMin: svc.durationMin,
-      pricePaise: svc.pricePaise,
-      discountPaise: disc,
-      couponCode: disc ? input.coupon!.toUpperCase() : null,
-      therapistPref: (input.therapistPref ?? "any") as "any" | "male" | "female",
-      sameDay: input.sameDay ?? false,
-      notes: input.notes ?? "",
-      painAreas: input.painAreas ?? [],
-      source: "website",
-      status: "new",
-      otpHash: hashOtp(plainOtp),
-      otp: null, // plaintext OTP not stored server-side; hash is what verification compares against
-      otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
-      visitToken: randomUUID(),
-      planSteps: [],
-      paymentStatus: "pending",
-      paymentMethod: input.payOnline ? "online" : "none",
-      termsVersion: input.acceptedTerms ? (input.termsVersion ?? "v1.0-2026-12") : null,
-      termsAcceptedAt: input.acceptedTerms ? new Date() : null,
-      privacyConsentAt: input.acceptedTerms ? new Date() : null,
-      termsIp: input.acceptedTerms ? (input.termsIp ?? null) : null,
-      termsUserAgent: input.acceptedTerms ? (input.termsUserAgent ?? null) : null,
-      privacyVersion: input.acceptedTerms ? (input.privacyVersion ?? null) : null,
-    }).returning();
-    await db.insert(bookingTimelineTable).values({ bookingId: row.id, label: "Booking request received", actorRole: "customer" });
-    await db.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
-    return row;
+  const ist = istNow();
+  if (input.date < ist.date) throw new Error("validation_error");
+  const [slotH, slotM] = input.time.split(":").map(Number);
+  const slotMinutes = (slotH || 0) * 60 + (slotM || 0);
+  const overrideApplied =
+    input.date === ist.date &&
+    slotMinutes < ist.minutes + SAME_DAY_MIN_LEAD_MINUTES &&
+    input.sameDayOverride === true &&
+    input.actor?.role === "owner";
+  if (input.date === ist.date && slotMinutes < ist.minutes + SAME_DAY_MIN_LEAD_MINUTES && !overrideApplied) {
+    throw new Error("same_day_cutoff");
+  }
+
+  // Coupon discount recomputed server-side: DB coupons table wins; the
+  // static JK10 fallback covers environments where the table is unseeded.
+  let disc = 0;
+  let couponApplied: string | null = null;
+  if (input.coupon) {
+    const code = input.coupon.toUpperCase();
+    const [dbCoupon] = await db.select().from(couponsTable).where(eq(couponsTable.code, code)).limit(1);
+    if (dbCoupon) {
+      if (!dbCoupon.active || (dbCoupon.maxUses != null && (dbCoupon.usedCount ?? 0) >= dbCoupon.maxUses)) {
+        throw new Error("coupon_invalid");
+      }
+      disc = Math.round((svc.pricePaise * Number(dbCoupon.discountPct)) / 100);
+      couponApplied = code;
+    } else if (COUPONS[code]) {
+      disc = Math.round(svc.pricePaise * COUPONS[code]);
+      couponApplied = code;
+    } else {
+      throw new Error("coupon_invalid");
+    }
+    if (disc > svc.pricePaise) disc = svc.pricePaise;
+  }
+
+  const source = input.source ?? "website";
+  const pendingVerification =
+    source === "whatsapp" && (await enumLabelExists("booking_status", "pending_verification"));
+  const initialStatus = source === "whatsapp" ? (pendingVerification ? "pending_verification" : "new") : "new";
+
+  const customer = await getOrCreateCustomer({
+    name: input.name,
+    phone: input.phone,
+    area,
+    address: input.address ?? "",
+    whatsappOptIn: input.whatsappOptIn,
   });
+
+  const row = await runWithNewCode(() =>
+    db.transaction(async (tx) => {
+      // Serialize booking-number allocation inside the transaction
+      // (backed by the booking_no UNIQUE constraint + advisory lock).
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(987654321)`);
+      const seqRows = await tx.execute(sql`SELECT COALESCE(MAX(CAST(REGEXP_REPLACE(booking_no, '^JK-', '') AS int)), 1000) + 1 AS next_no FROM bookings WHERE booking_no ~ '^JK-[0-9]+$'`);
+      const nextNo = Number((seqRows as unknown as { rows: { next_no: number | string }[] }).rows?.[0]?.next_no ?? 1001);
+      const bookingNo = `JK-${nextNo}`;
+      // OTP is minted server-side before insert; only its hash is stored.
+      const plainOtp = String(1000 + Math.floor(Math.random() * 8999));
+
+      const [inserted] = await tx.insert(bookingsTable).values({
+        bookingNo,
+        serviceId: svc.id,
+        customerId: customer.id,
+        customerName: input.name,
+        customerPhone: normPhone(input.phone),
+        address: input.address ?? "",
+        area,
+        mode: input.mode as "home" | "centre" | "hospital",
+        date: input.date,
+        time: input.time,
+        durationMin: svc.durationMin,
+        // Price/totals always from the DB services row — client prices ignored.
+        pricePaise: svc.pricePaise,
+        discountPaise: disc,
+        couponCode: disc ? couponApplied : null,
+        therapistPref: (input.therapistPref ?? "any") as "any" | "male" | "female",
+        sameDay: input.sameDay ?? input.date === ist.date,
+        notes: input.notes ?? "",
+        painAreas: input.painAreas ?? [],
+        source,
+        status: initialStatus as typeof bookingsTable.$inferInsert["status"],
+        otpHash: hashOtp(plainOtp),
+        otp: null, // plaintext OTP not stored server-side; hash is what verification compares against
+        otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+        visitToken: randomUUID(),
+        planSteps: [],
+        paymentStatus: "pending",
+        paymentMethod: input.payOnline ? "online" : "none",
+        termsVersion: input.acceptedTerms ? (input.termsVersion ?? "v1.0-2026-12") : null,
+        termsAcceptedAt: input.acceptedTerms ? new Date() : null,
+        privacyConsentAt: input.acceptedTerms ? new Date() : null,
+        termsIp: input.acceptedTerms ? (input.termsIp ?? null) : null,
+        termsUserAgent: input.acceptedTerms ? (input.termsUserAgent ?? null) : null,
+        privacyVersion: input.acceptedTerms ? (input.privacyVersion ?? null) : null,
+      }).returning();
+      await tx.insert(bookingTimelineTable).values({
+        bookingId: inserted.id,
+        label: source === "whatsapp" ? "WhatsApp booking received · pending verification" : "Booking request received",
+        actorRole: "customer",
+      });
+      await tx.insert(activityTable).values({ text: `New booking request · ${svc.name} · ${input.name}`, kind: "booking" });
+      return inserted;
+    }),
+  );
+
+  if (couponApplied && disc > 0) {
+    // Best-effort usage counter for DB coupons (static fallback has none).
+    await db.update(couponsTable)
+      .set({ usedCount: sql`${couponsTable.usedCount} + 1` })
+      .where(eq(couponsTable.code, couponApplied))
+      .catch(() => {});
+  }
+  if (overrideApplied) {
+    await logAdminAction({
+      actorClerkId: input.actor?.id ?? null,
+      actorEmail: input.actor?.email ?? null,
+      action: "booking.same_day_cutoff_override",
+      target: row.bookingNo,
+      detail: `${input.date} ${input.time} booked inside the same-day lead window by owner override`,
+    });
+  }
+  return row;
 }
 
 export async function getBookingByNoOrId(id: string) {

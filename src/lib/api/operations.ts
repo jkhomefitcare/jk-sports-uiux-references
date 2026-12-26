@@ -230,6 +230,12 @@ export interface CreateBookingInput {
 
   termsVersion?: string;
 
+  /** Origin channel; whatsapp bookings stay pending verification. */
+  source?: "website" | "whatsapp" | "phone";
+
+  /** Owner-only same-day cutoff override (ignored server-side for others). */
+  sameDayOverride?: boolean;
+
 }
 
 

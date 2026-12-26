@@ -4,9 +4,9 @@ import { sql } from "drizzle-orm";
 /* ---------------------------------- enums ---------------------------------- */
 
 export const serviceMode = pgEnum("service_mode", ["home", "centre", "hospital"]);
-export const bookingStatus = pgEnum("booking_status", ["new", "confirmed", "assigned", "arrived", "in_service", "completed", "departed", "cancelled"]);
+export const bookingStatus = pgEnum("booking_status", ["new", "confirmed", "assigned", "arrived", "in_service", "completed", "departed", "cancelled", "pending_verification"]);
 export const bookingSource = pgEnum("booking_source", ["website", "whatsapp", "phone"]);
-export const paymentStatus = pgEnum("payment_status", ["pending", "paid"]);
+export const paymentStatus = pgEnum("payment_status", ["pending", "paid", "pending_owner_verification"]);
 export const paymentMethod = pgEnum("payment_method", ["cash", "upi", "online", "none"]);
 export const therapistPref = pgEnum("therapist_pref", ["any", "male", "female"]);
 export const complaintStatus = pgEnum("complaint_status", ["new", "review", "assigned", "resolved", "closed"]);
@@ -34,6 +34,7 @@ export const services = pgTable("services", {
   checklist: text("checklist").array().notNull(),
   badge: text("badge"),
   active: boolean("active").default(true).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 }, (t) => [
   check("services_price_nonneg", sql`${t.pricePaise} >= 0`),
 ]);

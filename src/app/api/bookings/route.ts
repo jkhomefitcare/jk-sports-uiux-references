@@ -45,7 +45,16 @@ export async function POST(request: Request) {
   try {
     const input = parsed.data;
     const audit = requestAuditMeta(request);
-    const booking = await createBooking({ ...input, coupon: input.coupon ?? undefined, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION, termsIp: audit.ip, termsUserAgent: audit.userAgent });
+    const me = await getCurrentUser().catch(() => null);
+    const booking = await createBooking({
+      ...input,
+      coupon: input.coupon ?? undefined,
+      termsVersion: TERMS_VERSION,
+      privacyVersion: PRIVACY_VERSION,
+      termsIp: audit.ip,
+      termsUserAgent: audit.userAgent,
+      actor: me ? { id: me.id, email: me.email, role: me.role } : null,
+    });
     track("booking_created", booking.customerPhone, {
       bookingNo: booking.bookingNo,
       serviceId: booking.serviceId,

@@ -16,6 +16,51 @@ export function normalizePhone(raw: string): string {
   return digits.length === 10 ? `+91${digits}` : raw;
 }
 
+/* ------------------------------------------------------------------ */
+/* Rourkela service localities (server-side normalization)             */
+/* ------------------------------------------------------------------ */
+
+export const CANONICAL_AREAS = [
+  "Sector 5",
+  "Civil Township",
+  "Chhend Colony",
+  "Koel Nagar",
+  "Udit Nagar",
+  "Bondamunda",
+  "Basanti Colony",
+  "Vedvyas",
+  "Kalunga",
+  "Raghunathpali",
+  "Panposh",
+  "Bisra Road",
+] as const;
+
+const ORDINAL_WORDS: Record<string, string> = {
+  one: "1", two: "2", three: "3", four: "4", five: "5",
+  six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
+  first: "1", second: "2", third: "3", fourth: "4", fifth: "5",
+  sixth: "6", seventh: "7", eighth: "8", ninth: "9", tenth: "10",
+};
+
+/**
+ * Normalize a free-text locality to its canonical spelling: trim/collapse
+ * whitespace, case-fold, map ordinal words ("Sector Five" → "Sector 5").
+ * Returns null when the locality is not served.
+ */
+export function normalizeArea(raw: string): string | null {
+  const key = raw
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .map((w) => ORDINAL_WORDS[w] ?? w)
+    .join(" ");
+  for (const area of CANONICAL_AREAS) {
+    if (area.toLowerCase() === key) return area;
+  }
+  return null;
+}
+
 /** Phone input: any string; refine via .superRefine to require exactly 10 digits. */
 export const phoneSchema = z
   .string()
@@ -69,6 +114,12 @@ export const createBookingSchema = z.object({
   coupon: z.string().trim().toUpperCase().optional().nullable(),
   payOnline: z.boolean().default(false),
   whatsappOptIn: z.boolean().default(false),
+  // Origin channel (defaults website). WhatsApp bookings are never
+  // auto-confirmed — they land in pending verification for the owner.
+  source: bookingSourceSchema.default("website"),
+  // Owner-only same-day cutoff override (honored server-side only for the
+  // owner role, and audit-logged; ignored for everyone else).
+  sameDayOverride: z.boolean().default(false),
   // Mandatory legal consent at checkout (Terms + Privacy, incl. booking all
   // follow-ups/extensions through JK Home Fitcare). Must be explicitly true.
   acceptedTerms: z.literal(true, { message: "Please accept the Terms & Conditions and Privacy Policy to book" }),

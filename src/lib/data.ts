@@ -800,9 +800,10 @@ export const TRAINERS: Trainer[] = [
   { id: "t10", name: "Bikash Oram", gender: "m", role: "Rehab Assistant", specialties: ["Mobility", "Stretching"], services: ["rehab-program", "physiotherapy", "sports-massage", "post-orthopedic-surgery-rehab", "neuro-rehabilitation", "frozen-shoulder-rehab", "arthritis-management", "spinal-rehabilitation", "post-general-surgery-rehab", "flexi-stretching-massage", "spine-jet-massage", "kati-snan", "first-trimester-exercises", "second-trimester-exercises", "third-trimester-exercises", "postpartum-exercises", "pelvic-floor-strengthening"], exp: 3, rating: 4.5, reviews: 54, languages: ["Hindi", "Odia"], area: "Bisra Road", phone: "+91 98765 43210", jobsDone: 98, color: "#7a8f5e", bio: "Rehab assistant supporting multi-week recovery programmes." },
 ];
 
+/** Bookable Rourkela localities — mirror CANONICAL_AREAS (lib/validation). */
 export const AREAS = [
-  "Sector 1", "Sector 5", "Sector 7", "Sector 19", "Civil Township", "Udit Nagar", "Chhend Colony",
-  "Basanti Colony", "Panposh", "Koel Nagar", "Fertilizer Township", "Bisra Road", "Other (Rourkela)",
+  "Sector 5", "Civil Township", "Chhend Colony", "Koel Nagar", "Udit Nagar", "Bondamunda",
+  "Basanti Colony", "Vedvyas", "Kalunga", "Raghunathpali", "Panposh", "Bisra Road",
 ];
 
 /**

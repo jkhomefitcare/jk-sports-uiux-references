@@ -7,9 +7,9 @@
 export type ServiceMode = "home" | "centre" | "hospital";
 export type BookingStatus =
   | "new" | "confirmed" | "assigned" | "arrived"
-  | "in_service" | "completed" | "departed" | "cancelled";
+  | "in_service" | "completed" | "departed" | "cancelled" | "pending_verification";
 export type BookingSource = "website" | "whatsapp" | "phone";
-export type PaymentStatus = "pending" | "paid";
+export type PaymentStatus = "pending" | "paid" | "pending_owner_verification";
 export type PaymentMethod = "cash" | "upi" | "online" | "none";
 export type TherapistPref = "any" | "male" | "female";
 export type ComplaintStatus = "new" | "review" | "assigned" | "resolved" | "closed";
