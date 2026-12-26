@@ -48,6 +48,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { href: "/admin/customers", label: "Customers", icon: "person" },
     { href: "/admin/trainers", label: "Trainers", icon: "groups" },
     { href: "/admin/workouts", label: "Workouts", icon: "fitness_center" },
+    { href: "/admin/workout-plans", label: "Plan Templates", icon: "assignment" },
     { href: "/admin/feedback", label: "Complaints", icon: "report_problem", badge: openComplaints, errorBadge: true },
     { href: "/admin/events", label: "Events", icon: "celebration" },
     { href: "/admin/gallery", label: "Gallery", icon: "photo_library" },
@@ -57,6 +58,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { href: "/admin/store", label: "Store", icon: "storefront", badge: newOrders },
     { href: "/admin/marketing", label: "Campaigns", icon: "campaign" },
     { href: "/admin/whatsapp", label: "WhatsApp", icon: "chat_bubble" },
+    { href: "/admin/whatsapp-reports", label: "Session Reports", icon: "receipt_long" },
     { href: "/admin/payments", label: "Payments", icon: "payments" },
     { href: "/admin/follow-ups", label: "Follow-ups", icon: "schedule" },
   ];
