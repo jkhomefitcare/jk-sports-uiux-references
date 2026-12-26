@@ -1,5 +1,6 @@
 ﻿import ServicesClient from "./ServicesClient";
-import { getPublicServices, type AdminServiceRow } from "@/lib/api/operations";
+import { listServices } from "@/db/repo";
+import { type AdminServiceRow } from "@/lib/api/operations";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
@@ -12,12 +13,30 @@ export const metadata = {
 export const revalidate = 3600; // ISR: rebuild at most once per hour
 
 export default async function ServicesPage() {
-  // Fetch on the server so the initial HTML already contains services and prices.
-  // No loading spinner, better SEO, and price changes from the admin panel go live
-  // on the next ISR rebuild (max 1 hour) or immediately on demand via revalidateTag.
+  // Query the database directly on the server so the initial HTML already
+  // contains services and prices. No loading spinner, better SEO, and price
+  // changes from the admin panel go live on the next ISR rebuild (max 1 hour)
+  // or immediately on demand via revalidateTag.
   let services: AdminServiceRow[] = [];
   try {
-    services = await getPublicServices();
+    const rows = await listServices();
+    services = rows.map((s) => ({
+      id: s.id,
+      slug: s.slug,
+      name: s.name,
+      tagline: s.tagline,
+      emoji: s.emoji,
+      pricePaise: s.pricePaise,
+      durationMin: s.durationMin,
+      modes: s.modes as string[],
+      imageUrl: s.imageUrl,
+      description: s.description,
+      includes: s.includes,
+      benefits: s.benefits,
+      checklist: s.checklist,
+      badge: s.badge ?? null,
+      active: s.active,
+    }));
   } catch {
     services = [];
   }
