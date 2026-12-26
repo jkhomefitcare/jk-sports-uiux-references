@@ -1,5 +1,5 @@
 ﻿import ServicesClient from "./ServicesClient";
-import { getPublicServices, type AdminServiceRow } from "@/lib/api";
+import { getPublicServices, type AdminServiceRow } from "@/lib/api/operations";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
