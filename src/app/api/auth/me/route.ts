@@ -5,7 +5,13 @@ export const dynamic = "force-dynamic";
 
 /* GET /api/auth/me — returns the current Clerk user + role */
 export async function GET() {
-  const user = await getCurrentUser();
+  let user;
+  try {
+    user = await getCurrentUser();
+  } catch (e) {
+    console.error("[auth/me] Clerk lookup failed", e);
+    return err("internal_error", "Authentication service unavailable. Please try again later.", 500);
+  }
   if (!user) return err("unauthorized", "Not logged in", 401);
 
   return ok({
@@ -16,4 +22,3 @@ export async function GET() {
     userId: user.id,
   });
 }
-
