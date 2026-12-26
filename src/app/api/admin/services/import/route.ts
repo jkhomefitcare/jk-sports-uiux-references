@@ -1,8 +1,9 @@
 import { db } from "@/db/index";
 import { services as servicesTable } from "@/db/schema";
 import { err, ok, readJson, requireRoleGate, unpackError } from "@/lib/api-server";
+import { revalidateCatalog } from "@/lib/catalog-revalidate";
+import { SERVICE_CATEGORIES } from "@/lib/data";
 import { inArray } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -15,12 +16,14 @@ const serviceRowSchema = z.object({
   pricePaise: z.coerce.number().int().min(0),
   durationMin: z.coerce.number().int().min(5).max(480),
   modes: z.array(z.enum(["home", "centre", "hospital"])).min(1),
-  imageUrl: z.string().trim().max(600).optional().transform((v) => (v && v.startsWith("https://") ? v : "")),
+  imageUrl: z.string().trim().max(600).optional().transform((v) => (v && (v.startsWith("https://") || v.startsWith("/")) ? v : "")),
   description: z.string().min(10),
   includes: z.array(z.string()).min(1),
   benefits: z.array(z.string()).min(1),
   checklist: z.array(z.string()).min(1),
   badge: z.string().max(40).nullable().optional(),
+  category: z.enum(SERVICE_CATEGORIES as [string, ...string[]]).optional().default("Therapy"),
+  isOffer: z.boolean().optional().default(false),
   active: z.boolean().optional().default(true),
 });
 
@@ -92,6 +95,8 @@ export async function POST(request: Request) {
               benefits: r.benefits,
               checklist: r.checklist,
               badge: r.badge ?? null,
+              category: r.category,
+              isOffer: r.isOffer,
               active: r.active,
               updatedAt: new Date(),
             },
@@ -102,11 +107,7 @@ export async function POST(request: Request) {
       return out;
     });
 
-    try {
-      revalidatePath("/");
-      revalidatePath("/services");
-      revalidatePath("/book");
-    } catch { /* ISR hourly fallback still applies */ }
+    revalidateCatalog();
 
     return ok({
       dryRun: false,

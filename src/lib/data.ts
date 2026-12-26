@@ -34,8 +34,21 @@ export interface Service {
   benefits: string[];
   checklist: string[];
   badge?: string;
+  isOffer?: boolean;
   group?: string;
 }
+
+/** Public filter categories, in pill order. Single list shared by the
+ *  admin category dropdown, API validation and the /services filters. */
+export const SERVICE_CATEGORIES: ServiceCategory[] = [
+  "Yoga",
+  "Massage",
+  "Therapy",
+  "Rehab",
+  "Pregnancy",
+  "Mental Health",
+  "Fitness",
+];
 
 export const MODE_LABEL: Record<Mode, string> = {
   home: "At my home",

@@ -1,16 +1,8 @@
 import { setServiceActive, updateService } from "@/db/repo";
 import { err, ok, readJson, requireRoleGate, unpackError } from "@/lib/api-server";
-import { revalidatePath } from "next/cache";
+import { revalidateCatalog } from "@/lib/catalog-revalidate";
+import { SERVICE_CATEGORIES } from "@/lib/data";
 import { z } from "zod";
-
-/** Public catalogue surfaces refresh immediately after admin edits. */
-function revalidateCatalog() {
-  try {
-    revalidatePath("/");
-    revalidatePath("/services");
-    revalidatePath("/book");
-  } catch { /* ISR hourly fallback still applies */ }
-}
 
 const updateSchema = z.object({
   name: z.string().min(2).max(100).optional(),
@@ -25,6 +17,8 @@ const updateSchema = z.object({
   benefits: z.array(z.string()).min(1).optional(),
   checklist: z.array(z.string()).min(1).optional(),
   badge: z.string().max(40).nullable().optional(),
+  category: z.enum(SERVICE_CATEGORIES as [string, ...string[]]).optional(),
+  isOffer: z.boolean().optional(),
   active: z.boolean().optional(),
 });
 

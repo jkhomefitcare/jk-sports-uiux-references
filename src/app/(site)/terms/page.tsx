@@ -101,11 +101,10 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
           JK Admin.
         </p>
         <p className="mt-2">
-          <strong className="text-on-surface">5.3 Cancellations &amp; refunds.</strong> Cancellations or reschedules made at least{" "}
-          <strong>3 hours</strong> prior to the scheduled slot incur zero penalty (full refund for prepaid bookings).
-          Cancellations within 3 hours of the slot after a professional has already been dispatched may incur a ₹150
-          conveyance deduction. Approved refunds for online Razorpay payments are processed back to the original payment
-          source within 5–7 business days.
+          <strong className="text-on-surface">5.3 Cancellations &amp; refunds.</strong> You may cancel free of charge only before a trainer is
+          assigned to your booking and within 24 hours of booking — once a trainer is assigned, please contact JK Admin
+          to cancel; we cannot accept customer cancellations after assignment. Approved refunds for online Razorpay
+          payments are processed back to the original payment source within 5–7 business days.
         </p>
       </>
     ),

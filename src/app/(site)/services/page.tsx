@@ -35,6 +35,8 @@ export default async function ServicesPage() {
       benefits: s.benefits,
       checklist: s.checklist,
       badge: s.badge ?? null,
+      category: s.category,
+      isOffer: s.isOffer ?? false,
       active: s.active,
     }));
   } catch {

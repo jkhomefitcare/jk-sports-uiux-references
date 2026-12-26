@@ -1,14 +1,14 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRouter, useState } from "react";
 import { Avatar, toast } from "@/components/ui";
 import VisitQr from "@/components/VisitQr";
 import type { Booking } from "@/lib/api";
 import { MODE_LABEL, serviceOf } from "@/lib/data";
 import { getTrainer } from "@/lib/store";
 import { ago, cn, fmtDate, fmtSlot, fmtTime, inr, whatsappLink } from "@/lib/utils";
-import { confirmCustomerReceipt, reportSessionDispute } from "@/lib/api";
+import { cancelBookingByCustomer, confirmCustomerReceipt, reportSessionDispute } from "@/lib/api";
 
 const digits = (p: string) => p.replace(/\D/g, "").slice(-10);
 
@@ -92,6 +92,7 @@ function BookingCard({ b }: { b: Booking }) {
   const sv = serviceOf(b.serviceId);
   const tr = getTrainer(b.trainerId);
   const prog = progressOf(b.status);
+  const router = useRouter();
   const canReview = (b.status === "departed" || b.status === "completed") && !b.review;
   const svcChecklist = (() => {
     const sv = serviceOf(b.serviceId);
@@ -109,6 +110,15 @@ function BookingCard({ b }: { b: Booking }) {
   const [disputeReason, setDisputeReason] = useState("");
   const [disputeBusy, setDisputeBusy] = useState(false);
   const [verifiedChecklist, setVerifiedChecklist] = useState<string[]>([]);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const cancelDisabled = b.trainerId || b.status === "cancelled" || b.status === "completed";
+  const cancelLockedAfterWindow = b.createdAt && Date.now() - new Date(b.createdAt).getTime() > 24 * 60 * 60 * 1000;
+  const cancelDisabledReason = b.trainerId
+    ? "A trainer has been assigned — contact JK Admin to cancel."
+    : cancelLockedAfterWindow
+      ? "Free cancellation expired 24h after booking — contact JK Admin to cancel."
+      : null;
+  const isCancelDisabled = cancelDisabled || cancelLockedAfterWindow || b.status === "cancelled";
 
   const handleDispute = async () => {
     if (!disputeReason.trim()) return;
@@ -379,11 +389,26 @@ function BookingCard({ b }: { b: Booking }) {
               </button>
               <button
                 type="button"
-                className="inline-flex w-full items-center justify-center rounded-lg px-4 py-2 font-label-lg text-label-lg text-error transition-colors duration-200 hover:bg-error-container/40 active:scale-[0.98]"
-                onClick={() => toast("Cancel request sent — our team will confirm on WhatsApp.")}
+                disabled={isCancelDisabled || cancelBusy}
+                className={`inline-flex w-full items-center justify-center rounded-lg px-4 py-2 font-label-lg text-label-lg text-error transition-colors duration-200 hover:bg-error-container/40 active:scale-[0.98] ${cancelBusy ? "opacity-70" : "hover:bg-error-container/40"} ${isCancelDisabled ? "cursor-not-allowed" : ""}`}
+                onClick={async () => {
+                  setCancelBusy(true);
+                  try {
+                    await cancelBookingByCustomer(b.id, { reason: "Customer free-cancel within 24h of booking" });
+                    setCancelBusy(false);
+                    setNow(Date.now()); // refresh status badge
+                    router.push("/my-bookings"); // reload list with cancelled status
+                  } catch (e) {
+                    setCancelBusy(false);
+                    toast(e instanceof Error ? e.message : "Could not cancel — please contact JK Admin");
+                  }
+                }}
               >
-                Cancel booking
+                {cancelBusy ? "Cancelling…" : isCancelDisabled ? "Cancel locked" : "Cancel booking"}
               </button>
+              {isCancelDisabled && cancelDisabledReason && (
+                <p className="mt-1.5 text-xs font-body-sm text-error">{cancelDisabledReason}</p>
+              )}
               {canConfirm && (
                 <button
                   type="button"

@@ -1089,6 +1089,8 @@ export interface AdminServiceRow {
   benefits: string[];
   checklist: string[];
   badge?: string | null;
+  category: string;
+  isOffer: boolean;
   active: boolean;
 }
 
@@ -1111,6 +1113,8 @@ export async function listAdminServices(): Promise<AdminServiceRow[]> {
       benefits: s.benefits,
       checklist: s.checklist,
       badge: s.badge ?? null,
+      category: s.category,
+      isOffer: s.isOffer ?? false,
       active: true,
     }));
   }
@@ -1131,6 +1135,8 @@ export async function createService(input: {
   benefits: string[];
   checklist: string[];
   badge?: string | null;
+  category?: string;
+  isOffer?: boolean;
   active?: boolean;
 }): Promise<AdminServiceRow> {
   if (dataMode() === "demo") {
@@ -1149,6 +1155,8 @@ export async function createService(input: {
       benefits: input.benefits,
       checklist: input.checklist,
       badge: input.badge ?? null,
+      category: input.category ?? "Therapy",
+      isOffer: input.isOffer ?? false,
       active: input.active ?? true,
     };
   }
@@ -1170,6 +1178,8 @@ export async function updateService(
     benefits: string[];
     checklist: string[];
     badge: string | null;
+    category: string;
+    isOffer: boolean;
     active: boolean;
   }>,
 ): Promise<{ ok: boolean }> {
@@ -1180,6 +1190,12 @@ export async function updateService(
 export async function toggleServiceActive(id: string, active: boolean): Promise<{ ok: boolean }> {
   if (dataMode() === "demo") return { ok: true };
   await httpPatch(`/api/admin/services/${encodeURIComponent(id)}`, { active });
+  return { ok: true };
+}
+
+export async function toggleServiceOffer(id: string, isOffer: boolean): Promise<{ ok: boolean }> {
+  if (dataMode() === "demo") return { ok: true };
+  await httpPatch(`/api/admin/services/${encodeURIComponent(id)}`, { isOffer });
   return { ok: true };
 }
 
@@ -1202,6 +1218,8 @@ export async function getPublicServices(): Promise<AdminServiceRow[]> {
       benefits: s.benefits,
       checklist: s.checklist,
       badge: s.badge ?? null,
+      category: s.category,
+      isOffer: s.isOffer ?? false,
       active: true,
     }));
   }

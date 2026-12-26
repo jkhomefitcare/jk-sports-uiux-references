@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 const BUCKET = "jk-media"; // keep in sync with BUCKET in lib/supabase.ts
 const MAX_BYTES = 5_000_000; // matches the jk_media_anon_upload RLS size policy
 const ALLOWED_FOLDERS = new Set([
+  "services",
   "trainers",
   "credentials",
   "gallery",

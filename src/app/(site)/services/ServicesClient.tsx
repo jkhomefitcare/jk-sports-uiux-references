@@ -12,9 +12,11 @@ const MODE_SHORT: Record<Mode, string> = {
   hospital: "Hospital",
 };
 
-// Simple category derived from the service name for the pill badge,
-// since the DB services table doesn't store a category column.
-function categoryFor(name: string): ServiceCategory {
+// Category comes from the admin-controlled DB column; the keyword guess
+// below is only a safety net for rows saved before the column existed.
+function categoryFor(s: AdminServiceRow): ServiceCategory {
+  if (s.category) return s.category as ServiceCategory;
+  const name = s.name;
   const n = name.toLowerCase();
   if (n.includes("yoga")) return "Yoga";
   if (n.includes("massage")) return "Massage";
@@ -53,7 +55,7 @@ export default function ServicesClient({ initialServices }: Props) {
   const [sort, setSort] = useState<SortMode>("recommended");
 
   const filtered = useMemo(() => {
-    return initialServices.filter((s) => category === "all" || categoryFor(s.name) === category);
+    return initialServices.filter((s) => category === "all" || categoryFor(s) === category);
   }, [initialServices, category]);
 
   const sorted = useMemo(() => {
@@ -136,8 +138,13 @@ export default function ServicesClient({ initialServices }: Props) {
                   <div>
                     <div className="flex flex-wrap gap-1.5 mb-3">
                       <span className="bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm px-2.5 py-1 rounded-full">
-                        {categoryFor(s.name)}
+                        {categoryFor(s)}
                       </span>
+                      {s.isOffer && (
+                        <span className="bg-clay text-white font-label-sm text-label-sm px-2.5 py-1 rounded-full">
+                          Offer
+                        </span>
+                      )}
                       {s.modes.map((mode) => (
                         <span
                           key={mode}

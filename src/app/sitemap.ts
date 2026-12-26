@@ -1,16 +1,16 @@
 import type { MetadataRoute } from "next";
-import { EVENTS, SERVICES, SERVICE_AREAS } from "@/lib/data";
+import { EVENTS, SERVICE_AREAS } from "@/lib/data";
 import { BLOG_POSTS, BLOG_CATEGORIES } from "@/lib/blog";
 import { SITE_URL } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let serviceIds = SERVICES.map((s) => s.id);
+  let serviceIds: string[] = [];
   try {
     const { listCatalogServices } = await import("@/db/repo");
     const dbCatalog = await listCatalogServices();
-    if (dbCatalog.length) serviceIds = dbCatalog.map((s) => s.id);
+    serviceIds = dbCatalog.map((s) => s.id);
   } catch {
-    /* static fallback */
+    serviceIds = [];
   }
   const entry = (path: string, priority: number, lastModified?: string) => ({
     url: `${SITE_URL}${path}`,

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import Reveal from "@/components/Reveal";
 import RealStats from "@/components/RealStats";
-import { BUSINESS, FAQS, MODE_LABEL, SERVICES as CATALOG_SERVICES } from "@/lib/data";
+import { BUSINESS, FAQS, MODE_LABEL } from "@/lib/data";
 import { inr } from "@/lib/utils";
 import { getCurrentUserRole } from "@/lib/auth-server";
 
@@ -168,15 +168,15 @@ export default async function HomePage() {
     console.error("[home] auth lookup failed; rendering public page", err);
   }
 
-  // Admin-controlled catalogue: DB (active rows) wins; static list is only
-  // an outage fallback so the homepage never renders blank.
-  let catalogServices = CATALOG_SERVICES;
+  // Admin-controlled catalogue: DB active rows are the single source of
+  // truth. No static fallback — a service switched OFF in admin must not
+  // reappear here from code.
+  let catalogServices: Awaited<ReturnType<typeof import("@/db/repo").listCatalogServices>> = [];
   try {
     const { listCatalogServices } = await import("@/db/repo");
-    const dbCatalog = await listCatalogServices();
-    if (dbCatalog.length) catalogServices = dbCatalog;
+    catalogServices = await listCatalogServices();
   } catch {
-    /* static fallback already set */
+    catalogServices = [];
   }
 
   return (
@@ -303,6 +303,9 @@ export default async function HomePage() {
                           <span key={m} className="rounded-full bg-surface-container-lowest/95 px-2.5 py-1 font-label-sm text-label-sm text-on-surface">{MODE_LABEL[m]}</span>
                         ))}
                       </div>
+                      {s.isOffer && (
+                        <span className="absolute right-3 top-3 rounded-full bg-clay px-2.5 py-1 font-label-sm text-label-sm text-white">Offer</span>
+                      )}
                     </div>
                     <div className="p-6">
                       <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.name}</h3>

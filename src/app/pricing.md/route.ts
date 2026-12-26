@@ -1,16 +1,14 @@
-import { BUSINESS, MODE_LABEL, SERVICES } from "@/lib/data";
+import { BUSINESS, MODE_LABEL } from "@/lib/data";
 
-/* GET /pricing.md — machine-readable pricing generated from the SERVICES
- * catalog (single source of truth, replaces the former static
- * public/pricing.md which drifted from catalog prices). */
+/* GET /pricing.md — machine-readable pricing generated from the DB
+ * catalog (admin-controlled single source of truth). */
 export async function GET() {
-  let catalog = SERVICES;
+  let catalog: Awaited<ReturnType<typeof import("@/db/repo").listCatalogServices>> = [];
   try {
     const { listCatalogServices } = await import("@/db/repo");
-    const dbCatalog = await listCatalogServices();
-    if (dbCatalog.length) catalog = dbCatalog;
+    catalog = await listCatalogServices();
   } catch {
-    /* static fallback */
+    catalog = [];
   }
   const rows = catalog.map(
     (s) =>

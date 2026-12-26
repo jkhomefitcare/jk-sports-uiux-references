@@ -5,6 +5,7 @@ import {
   adminAuditLog as adminAuditLogTable,
   activity as activityTable,
   appSettings as appSettingsTable,
+  bookingInterests as bookingInterestsTable,
   bookingTimeline as bookingTimelineTable,
   bookings as bookingsTable,
   campaigns as campaignsTable,
@@ -32,7 +33,7 @@ import {
   whatsappClicks as whatsappClicksTable,
   whatsappTemplates as whatsappTemplatesTable,
 } from "./schema";
-import { BUSINESS, COUPONS, type Service as CatalogService } from "@/lib/data";
+import { BUSINESS, COUPONS, SERVICE_CATEGORIES, type Service as CatalogService } from "@/lib/data";
 import {
   DEFAULT_WHATSAPP_SETTINGS,
   WHATSAPP_SETTINGS_KEY,
@@ -254,7 +255,9 @@ export async function listCatalogServices(): Promise<CatalogService[]> {
     return rows.map((s) => ({
       id: s.slug,
       name: s.name,
-      category: "Therapy" as CatalogService["category"],
+      category: (SERVICE_CATEGORIES as string[]).includes(s.category)
+        ? (s.category as CatalogService["category"])
+        : ("Therapy" as CatalogService["category"]),
       tagline: s.tagline,
       emoji: s.emoji || "🌿",
       price: s.pricePaise / 100,
@@ -266,6 +269,7 @@ export async function listCatalogServices(): Promise<CatalogService[]> {
       benefits: s.benefits ?? [],
       checklist: s.checklist ?? [],
       badge: s.badge ?? undefined,
+      isOffer: s.isOffer ?? false,
     }));
   } catch {
     return [];
@@ -291,6 +295,8 @@ export async function createService(input: {
   benefits: string[];
   checklist: string[];
   badge?: string | null;
+  category?: string;
+  isOffer?: boolean;
   active?: boolean;
 }) {
   const [row] = await db.insert(servicesTable).values({
@@ -307,6 +313,8 @@ export async function createService(input: {
     benefits: input.benefits,
     checklist: input.checklist,
     badge: input.badge ?? null,
+    category: input.category ?? "Therapy",
+    isOffer: input.isOffer ?? false,
     active: input.active ?? true,
     updatedAt: new Date(),
   }).returning();
@@ -326,6 +334,8 @@ export async function updateService(id: string, patch: {
   benefits?: string[];
   checklist?: string[];
   badge?: string | null;
+  category?: string;
+  isOffer?: boolean;
   active?: boolean;
 }) {
   const values: Record<string, unknown> = {};
@@ -341,6 +351,8 @@ export async function updateService(id: string, patch: {
   if (patch.benefits !== undefined) values.benefits = patch.benefits;
   if (patch.checklist !== undefined) values.checklist = patch.checklist;
   if (patch.badge !== undefined) values.badge = patch.badge;
+  if (patch.category !== undefined) values.category = patch.category;
+  if (patch.isOffer !== undefined) values.isOffer = patch.isOffer;
   if (patch.active !== undefined) values.active = patch.active;
   values.updatedAt = new Date();
 
@@ -351,6 +363,12 @@ export async function updateService(id: string, patch: {
 
 export async function setServiceActive(id: string, active: boolean) {
   const [row] = await db.update(servicesTable).set({ active, updatedAt: new Date() }).where(eq(servicesTable.id, id)).returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
+export async function setServiceOffer(id: string, isOffer: boolean) {
+  const [row] = await db.update(servicesTable).set({ isOffer, updatedAt: new Date() }).where(eq(servicesTable.id, id)).returning();
   if (!row) throw new Error("not_found");
   return row;
 }
@@ -867,24 +885,130 @@ export async function confirmBooking(id: string) {
   return true;
 }
 
-export async function cancelBooking(id: string) {
+/** Customer self-cancel: only while no trainer assigned AND within 24h of
+ * booking creation (server-clock IST, per consent rule). Otherwise 409 with
+ * a "contact JK Admin" reason. */
+export async function cancelBookingByCustomer(id: string, opts: { reason?: string } = {}) {
   const b = await getBookingByNoOrId(id);
   if (!b) return false;
-  await updateBooking(b.id, { status: "cancelled" });
-  await addTimeline(b.id, "Cancelled", "owner");
+  if (b.trainerId) throw new Error("trainer_assigned"); // after assignment: admin-only cancel
+  const now = new Date();
+  const created = b.createdAt ? new Date(b.createdAt).getTime() : now.getTime();
+  if (now.getTime() - created > 24 * 60 * 60 * 1000) throw new Error("cancel_window_closed"); // after 24h: admin-only
+  return cancelBooking(id, { by: "customer", reason: opts.reason ?? "Customer cancelled within free-cancel window" });
+}
+
+/** Owner cancel (admin override for any booking), with optional audit actor. */
+export async function cancelBooking(id: string, opts: { by?: "owner" | "customer"; reason?: string } = {}) {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  const by = opts.by ?? "owner";
+  const patch: Record<string, unknown> = {
+    status: "cancelled",
+    cancelledBy: by,
+    cancelReason: opts.reason ?? null,
+  };
+  // Prepaid bookings cancelled before service: flag for admin refund processing.
+  if (b.paymentStatus === "paid") patch.refundFlag = true;
+  await updateBooking(b.id, patch);
+  // Any pending trainer interests are declined with the booking.
+  await db.update(bookingInterestsTable)
+    .set({ status: "declined", decidedAt: new Date(), decidedBy: by })
+    .where(and(eq(bookingInterestsTable.bookingId, b.id), eq(bookingInterestsTable.status, "interested")));
+  await addTimeline(b.id, by === "customer" ? "Cancelled by customer" : "Cancelled", by);
   return true;
 }
 
-export async function assignTrainer(id: string, trainerId: string) {
+export async function assignTrainer(id: string, trainerId: string, opts: { actorEmail?: string | null; actorClerkId?: string | null } = {}) {
   const b = await getBookingByNoOrId(id);
   if (!b) return false;
+  if (!["new", "confirmed", "pending_verification"].includes(b.status ?? "")) {
+    throw new Error("bad_status_transition");
+  }
   const tr = (await db.select().from(trainersTable).where(eq(trainersTable.code, trainerId)).limit(1))[0];
   if (!tr) throw new Error("trainer_not_found");
   if (tr.offDuty) throw new Error("trainer_unavailable");
   await updateBooking(b.id, { trainerId: tr.id, status: "assigned" });
+  // Admin decision side-effects: selected interest wins, others declined.
+  const decidedBy = opts.actorEmail ?? opts.actorClerkId ?? "owner";
+  const now = new Date();
+  await db.update(bookingInterestsTable)
+    .set({ status: "selected", decidedAt: now, decidedBy })
+    .where(and(eq(bookingInterestsTable.bookingId, b.id), eq(bookingInterestsTable.trainerId, tr.id)));
+  const declined = await db.update(bookingInterestsTable)
+    .set({ status: "declined", decidedAt: now, decidedBy })
+    .where(and(eq(bookingInterestsTable.bookingId, b.id), eq(bookingInterestsTable.status, "interested")))
+    .returning({ id: bookingInterestsTable.id });
   await addTimeline(b.id, `${tr.name} assigned`, "owner");
+  if (declined.length) {
+    await addTimeline(b.id, `Assignment decided by admin · ${declined.length} other interest(s) declined`, "owner");
+  }
   await pushActivity(`${tr.name} assigned · ${b.bookingNo}`, "assign");
   return true;
+}
+
+/** Trainer says "I'm available" for an open request — admin decides assignment. */
+export async function expressTrainerInterest(bookingId: string, trainerCode: string, note?: string) {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) throw new Error("not_found");
+  const [tr] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${trainerCode}`).limit(1);
+  if (!tr) throw new Error("trainer_not_found");
+  if (tr.offDuty) throw new Error("trainer_unavailable");
+  if (!["new", "confirmed"].includes(b.status ?? "") || b.trainerId) throw new Error("job_unavailable");
+  const [svc] = await db.select({ slug: servicesTable.slug }).from(servicesTable)
+    .where(eq(servicesTable.id, b.serviceId)).limit(1);
+  const slug = svc?.slug ?? b.serviceId;
+  if (tr.serviceSlugs?.length && !tr.serviceSlugs.includes(slug)) throw new Error("service_mismatch");
+  const [row] = await db.insert(bookingInterestsTable)
+    .values({ bookingId: b.id, trainerId: tr.id, status: "interested", note: note?.trim() ? note.trim().slice(0, 300) : null })
+    .onConflictDoUpdate({
+      target: [bookingInterestsTable.bookingId, bookingInterestsTable.trainerId],
+      set: { status: "interested", note: note?.trim() ? note.trim().slice(0, 300) : null, decidedAt: null, decidedBy: null },
+    })
+    .returning();
+  await addTimeline(b.id, `${tr.name} said they're available · waiting for admin`, "trainer");
+  await pushActivity(`${tr.name} interested · ${b.bookingNo} · waiting for admin`, "assign");
+  return row;
+}
+
+export async function withdrawTrainerInterest(bookingId: string, trainerCode: string) {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) throw new Error("not_found");
+  const [tr] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${trainerCode}`).limit(1);
+  if (!tr) throw new Error("trainer_not_found");
+  const [row] = await db.update(bookingInterestsTable)
+    .set({ status: "withdrawn", decidedAt: new Date() })
+    .where(and(
+      eq(bookingInterestsTable.bookingId, b.id),
+      eq(bookingInterestsTable.trainerId, tr.id),
+      eq(bookingInterestsTable.status, "interested"),
+    ))
+    .returning();
+  if (!row) throw new Error("not_found");
+  await addTimeline(b.id, `${tr.name} withdrew availability`, "trainer");
+  return row;
+}
+
+/** Admin declines one trainer's interest without assigning anyone. */
+export async function declineTrainerInterest(bookingId: string, trainerCode: string, actorEmail?: string | null) {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) throw new Error("not_found");
+  const [tr] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${trainerCode}`).limit(1);
+  if (!tr) throw new Error("trainer_not_found");
+  const [row] = await db.update(bookingInterestsTable)
+    .set({ status: "declined", decidedAt: new Date(), decidedBy: actorEmail ?? "owner" })
+    .where(and(
+      eq(bookingInterestsTable.bookingId, b.id),
+      eq(bookingInterestsTable.trainerId, tr.id),
+      eq(bookingInterestsTable.status, "interested"),
+    ))
+    .returning();
+  if (!row) throw new Error("not_found");
+  await addTimeline(b.id, `${tr.name}'s interest declined by admin`, "owner");
+  return row;
 }
 
 export async function markArrived(id: string, otp: string): Promise<boolean> {
@@ -2326,10 +2450,23 @@ export async function buildAdminState() {
   const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
   const statsFor = trainerStats(bookings, reviewRows);
   const workoutMap = await fetchWorkoutMaps(bookings.map((b) => b.id));
+  const interestRows = await db.select().from(bookingInterestsTable).orderBy(desc(bookingInterestsTable.createdAt));
+  const bookingNoByUuid = new Map(bookings.map((b) => [b.id, b.bookingNo]));
+  const trainerByUuidForInterests = new Map(allTrainers.map((t) => [t.id, t]));
 
   return {
     ready: true,
     activeTrainerId: "t1",
+    interests: interestRows.map((i) => ({
+      id: i.id,
+      bookingId: bookingNoByUuid.get(i.bookingId) ?? i.bookingId,
+      trainerId: trainerByUuidForInterests.get(i.trainerId)?.code ?? i.trainerId,
+      trainerName: trainerByUuidForInterests.get(i.trainerId)?.name ?? "Trainer",
+      status: i.status,
+      note: i.note ?? undefined,
+      createdAt: ts(i.createdAt) ?? now(),
+      decidedAt: ts(i.decidedAt),
+    })),
     customers: customers.map((c) => ({
       id: c.code ?? c.id,
       name: c.name,
@@ -2618,25 +2755,34 @@ export async function buildTrainerState(code: string) {
     : [];
   const reviewByBooking = new Map(reviewRows.map((r) => [r.bookingId, r]));
 
-  // Open confirmed jobs this trainer can claim (privacy: no phone/address until claimed).
+  // Open requests this trainer can express interest in (privacy-limited:
+  // customer name + locality shown; phone, full address, notes and pain
+  // areas stay hidden until the admin assigns this trainer).
   const claimableRows = await db.select().from(bookingsTable)
-    .where(and(eq(bookingsTable.status, "confirmed"), isNull(bookingsTable.trainerId)))
+    .where(and(inArray(bookingsTable.status, ["new", "confirmed"]), isNull(bookingsTable.trainerId)))
     .orderBy(desc(bookingsTable.createdAt)).limit(20);
+  const claimableIds = claimableRows.map((b) => b.id);
+  const myInterests = claimableIds.length
+    ? await db.select().from(bookingInterestsTable)
+        .where(and(eq(bookingInterestsTable.trainerId, row.id), inArray(bookingInterestsTable.bookingId, claimableIds)))
+    : [];
+  const myInterestByBooking = new Map(myInterests.map((i) => [i.bookingId, i.status]));
   const claimable = claimableRows.map((b) => ({
     id: b.bookingNo,
     service: serviceByUuid.get(b.serviceId) ?? b.serviceId,
     customerId: "",
-    name: "New request",
+    name: b.customerName,
     phone: "",
     address: "",
-    area: "Rourkela",
+    area: b.area,
+    interestStatus: myInterestByBooking.get(b.id) ?? undefined,
     mode: b.mode,
     date: b.date,
     time: b.time.slice(0, 5),
     duration: b.durationMin,
     price: RUB(b.pricePaise),
     discount: RUB(b.discountPaise ?? 0),
-    coupon: b.couponCode ?? undefined,
+    coupon: undefined,
     therapistPref: b.therapistPref,
     sameDay: b.sameDay,
     notes: "",
@@ -2744,19 +2890,12 @@ export async function buildTrainerState(code: string) {
   };
 }
 
-/** Trainer self-claims an open confirmed job (service must match profile). */
+/**
+ * Back-compat: the old instant-claim endpoint now records interest only.
+ * Assignment is exclusively the admin's decision (see assignTrainer).
+ */
 export async function claimTrainerJob(bookingId: string, code: string) {
-  const b = await getBookingByNoOrId(bookingId);
-  if (!b) throw new Error("not_found");
-  const [tr] = await db.select().from(trainersTable)
-    .where(sql`${trainersTable.code} = ${code}`).limit(1);
-  if (!tr) throw new Error("trainer_not_found");
-  if (b.status !== "confirmed" || b.trainerId) throw new Error("job_unavailable");
-  const [svc] = await db.select({ slug: servicesTable.slug }).from(servicesTable)
-    .where(eq(servicesTable.id, b.serviceId)).limit(1);
-  const slug = svc?.slug ?? b.serviceId;
-  if (tr.serviceSlugs?.length && !tr.serviceSlugs.includes(slug)) throw new Error("service_mismatch");
-  await assignTrainer(b.bookingNo, code);
+  await expressTrainerInterest(bookingId, code);
   return true;
 }
 

@@ -128,7 +128,7 @@ export default function EventClient({ id }: { id: string }) {
                 <div className="flex gap-2">{["S", "M", "L", "XL"].map((z) => <button key={z} onClick={() => setSize(z)} className={cn("chip", size === z && "chip-on")}>{z}</button>)}</div>
               </div>
             </div>
-            <button className="btn btn-primary mt-6 w-full py-3.5" disabled={!valid} onClick={() => setPay(true)}>Continue to payment · {inr(e.fee)}</button>
+            <button className="btn btn-primary mt-6 w-full py-3.5" disabled={!valid || submitting} onClick={() => void registerAndPay()}>Continue to payment · {inr(e.fee)}</button>
           </>
         )}
       </Modal>

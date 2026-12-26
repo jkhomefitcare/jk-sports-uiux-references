@@ -7,10 +7,13 @@ import {
   createService,
   listAdminServices,
   toggleServiceActive,
+  toggleServiceOffer,
   updateService,
   useAdminData,
   type AdminServiceRow,
 } from "@/lib/api";
+import { SERVICE_CATEGORIES } from "@/lib/data";
+import { uploadToStorage } from "@/lib/supabase";
 import { cn, inr } from "@/lib/utils";
 
 const MODE_LABEL: Record<string, string> = { home: "Home", centre: "Centre", hospital: "Hospital" };
@@ -29,8 +32,45 @@ const EMPTY_FORM = {
   benefits: [""] as string[],
   checklist: [""] as string[],
   badge: "",
+  category: "Therapy",
+  isOffer: false,
   active: true,
 };
+
+function ToggleSwitch({
+  checked,
+  onChange,
+  disabled,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-45",
+        checked ? "bg-primary-container" : "bg-outline-variant"
+      )}
+    >
+      <span
+        className={cn(
+          "inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform",
+          checked ? "translate-x-[22px]" : "translate-x-[2px]"
+        )}
+      />
+    </button>
+  );
+}
 
 export default function AdminServices() {
   const s = useAdminData();
@@ -41,6 +81,10 @@ export default function AdminServices() {
   const [edit, setEdit] = useState<AdminServiceRow | null>(null);
   const [editForm, setEditForm] = useState(EMPTY_FORM);
   const [editBusy, setEditBusy] = useState(false);
+  const [addFile, setAddFile] = useState<File | null>(null);
+  const [addPreview, setAddPreview] = useState("");
+  const [editFile, setEditFile] = useState<File | null>(null);
+  const [editPreview, setEditPreview] = useState("");
 
   const load = useCallback(() => {
     listAdminServices()
@@ -72,12 +116,28 @@ export default function AdminServices() {
     }
   };
 
+  const toggleOffer = async (svc: AdminServiceRow) => {
+    const nextOffer = !svc.isOffer;
+    setServices((prev) => (prev ?? []).map((s) => (s.id === svc.id ? { ...s, isOffer: nextOffer } : s)));
+    setEditBusy(true);
+    try {
+      await toggleServiceOffer(svc.id, nextOffer);
+      toast(svc.isOffer ? "Offer badge removed" : "Marked as Offer");
+    } catch {
+      setServices((prev) => (prev ?? []).map((s) => (s.id === svc.id ? { ...s, isOffer: svc.isOffer } : s)));
+      toast("Could not toggle offer — reverted");
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
   const save = async () => {
     if (!form.name.trim() || !form.price.trim() || !form.tagline.trim() || !form.description.trim()) {
       return toast("Name, tagline, price and description are required");
     }
     setBusy(true);
     try {
+      const uploadedImageUrl = addFile ? await uploadToStorage(addFile, "services") : "";
       await createService({
         slug: form.slug.trim() || form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
         name: form.name.trim(),
@@ -86,17 +146,21 @@ export default function AdminServices() {
         pricePaise: Math.round(parseFloat(form.price) * 100),
         durationMin: Math.max(5, parseInt(form.duration) || 60),
         modes: form.modes.filter(Boolean),
-        imageUrl: form.imageUrl.trim() || "/images/services/placeholder.jpg",
+        imageUrl: uploadedImageUrl || form.imageUrl.trim() || "/images/services/placeholder.jpg",
         description: form.description.trim(),
         includes: form.includes.filter(Boolean),
         benefits: form.benefits.filter(Boolean),
         checklist: form.checklist.filter(Boolean),
         badge: form.badge.trim() || null,
+        category: form.category,
+        isOffer: form.isOffer,
         active: true,
       });
       toast("Service added");
       setOpen(false);
       setForm(EMPTY_FORM);
+      setAddFile(null);
+      setAddPreview("");
       load();
     } catch (e) {
       toast(e instanceof Error ? e.message : "Save failed — try again");
@@ -121,8 +185,12 @@ export default function AdminServices() {
       benefits: svc.benefits,
       checklist: svc.checklist,
       badge: svc.badge ?? "",
+      category: svc.category ?? "Therapy",
+      isOffer: svc.isOffer ?? false,
       active: svc.active,
     });
+    setEditFile(null);
+    setEditPreview("");
   };
 
   const saveEdit = async () => {
@@ -132,6 +200,7 @@ export default function AdminServices() {
     }
     setEditBusy(true);
     try {
+      const uploadedImageUrl = editFile ? await uploadToStorage(editFile, "services") : null;
       await updateService(edit.id, {
         name: editForm.name.trim(),
         tagline: editForm.tagline.trim(),
@@ -139,12 +208,14 @@ export default function AdminServices() {
         pricePaise: Math.round(parseFloat(editForm.price) * 100),
         durationMin: Math.max(5, parseInt(editForm.duration) || 60),
         modes: editForm.modes.filter(Boolean),
-        imageUrl: editForm.imageUrl.trim() || undefined,
+        imageUrl: uploadedImageUrl ?? editForm.imageUrl.trim(),
         description: editForm.description.trim(),
         includes: editForm.includes.filter(Boolean),
         benefits: editForm.benefits.filter(Boolean),
         checklist: editForm.checklist.filter(Boolean),
         badge: editForm.badge.trim() || null,
+        category: editForm.category,
+        isOffer: editForm.isOffer,
         active: editForm.active,
       });
       toast("Service updated");
@@ -184,8 +255,10 @@ export default function AdminServices() {
             <tr>
               <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Service</th>
               <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Price</th>
+              <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Category</th>
               <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Modes</th>
-              <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Status</th>
+              <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Show on website</th>
+              <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant">Offer</th>
               <th className="px-5 py-3 text-right font-label-sm text-label-sm text-on-surface-variant">Actions</th>
             </tr>
           </thead>
@@ -204,34 +277,41 @@ export default function AdminServices() {
                 <td className="px-5 py-3 font-label-lg text-label-lg text-on-surface tabular-nums">
                   {inr(svc.pricePaise / 100)}
                 </td>
+                <td className="px-5 py-3">
+                  <span className={chip(true)}>{svc.category ?? "Therapy"}</span>
+                </td>
                 <td className="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">
                   {svc.modes.map((m) => <span key={m} className="inline-block mr-1">{MODE_LABEL[m]}</span>)}
                 </td>
                 <td className="px-5 py-3">
-                  <span className={chip(svc.active)}>{svc.active ? "Active" : "Inactive"}</span>
+                  <ToggleSwitch
+                    checked={svc.active}
+                    onChange={() => toggleActive(svc)}
+                    disabled={editBusy}
+                    label={svc.active ? "Hide on website" : "Show on website"}
+                  />
+                </td>
+                <td className="px-5 py-3">
+                  <ToggleSwitch
+                    checked={svc.isOffer ?? false}
+                    onChange={() => toggleOffer(svc)}
+                    disabled={editBusy}
+                    label={svc.isOffer ? "Remove Offer badge" : "Mark as Offer"}
+                  />
                 </td>
                 <td className="px-5 py-3 text-right">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-primary transition-colors hover:bg-surface-container-low"
-                      onClick={() => openEdit(svc)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className={cn("rounded-lg px-3 py-1.5 font-label-sm text-label-sm transition-colors", svc.active ? "bg-error-container text-on-error-container hover:bg-error" : "bg-tertiary-fixed text-on-tertiary-fixed-variant hover:bg-tertiary-fixed")}
-                      onClick={() => toggleActive(svc)}
-                      disabled={editBusy}
-                    >
-                      {svc.active ? "Deactivate" : "Activate"}
-                    </button>
-                  </div>
+                  <button
+                    className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-primary transition-colors hover:bg-surface-container-low"
+                    onClick={() => openEdit(svc)}
+                  >
+                    Edit
+                  </button>
                 </td>
               </tr>
             ))}
             {(services ?? []).length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">
+                <td colSpan={7} className="px-5 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">
                   No services yet — add your first one.
                 </td>
               </tr>
@@ -254,17 +334,24 @@ export default function AdminServices() {
               <div className="flex items-center gap-4">
                 <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-surface-container text-3xl">{form.emoji || "🌿"}</span>
                 <div>
+                  {addPreview && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={addPreview} alt="" className="mb-2 h-16 w-16 rounded-xl border border-outline-variant object-cover" />
+                  )}
                   <input
+                    id="svc-img-input"
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) setForm({ ...form, imageUrl: URL.createObjectURL(f) }); }}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) { setAddFile(f); setAddPreview(URL.createObjectURL(f)); }
+                    }}
                   />
                   <button className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => (document.getElementById("svc-img-input") as HTMLInputElement)?.click()}>
-                    <span className="material-symbols-outlined mr-1 align-middle text-[16px]">add_a_photo</span>Upload image
+                    <span className="material-symbols-outlined mr-1 align-middle text-[16px]">add_a_photo</span>{addFile ? "Replace image" : "Upload image"}
                   </button>
-                  <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Fallback: /images/services/placeholder.jpg if empty.</p>
-                  <input id="svc-img-input" type="file" accept="image/*" className="hidden" style={{ display: "none" }} />
+                  <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Uploaded to storage on save. Fallback: /images/services/placeholder.jpg if empty.</p>
                 </div>
               </div>
               <div><label className={label} htmlFor="svc-slug">Slug *</label><input id="svc-slug" className={input} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="e.g. home-massage" /></div>
@@ -293,6 +380,15 @@ export default function AdminServices() {
               <div><label className={label} htmlFor="svc-description">Description *</label><textarea id="svc-description" className={input} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} /></div>
               <div><label className={label} htmlFor="svc-emoji">Emoji</label><input id="svc-emoji" className={input} value={form.emoji} onChange={(e) => setForm({ ...form, emoji: e.target.value })} maxLength={8} /></div>
               <div><label className={label} htmlFor="svc-badge">Badge</label><input id="svc-badge" className={input} value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} placeholder="e.g. Most booked" /></div>
+              <div><label className={label} htmlFor="svc-category">Category *</label>
+                <select id="svc-category" className={input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                  {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="flex items-center gap-3">
+                <ToggleSwitch checked={form.isOffer} onChange={(v) => setForm({ ...form, isOffer: v })} label="Mark as Offer" />
+                <span className="font-label-lg text-label-lg text-on-surface">Mark as Offer (badge on website)</span>
+              </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="mb-1 block font-label-lg text-label-lg text-on-surface">Includes (comma-separated)</label>
@@ -334,27 +430,31 @@ export default function AdminServices() {
               <div className="flex items-center gap-4">
                 <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-surface-container text-3xl">{editForm.emoji}</span>
                 <div>
-                  {edit.imageUrl && (
+                  {(editPreview || editForm.imageUrl) && (
                     <>
-                      <img src={edit.imageUrl} alt="" className="h-16 w-16 rounded-xl border border-outline-variant object-cover" />
-                      <button className="mt-2 rounded-lg border border-error/40 px-3 py-1.5 font-label-sm text-label-sm text-error transition-colors hover:bg-error-container/40" onClick={() => setEditForm({ ...editForm, imageUrl: "" })}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={editPreview || editForm.imageUrl} alt="" className="h-16 w-16 rounded-xl border border-outline-variant object-cover" />
+                      <button className="mt-2 rounded-lg border border-error/40 px-3 py-1.5 font-label-sm text-label-sm text-error transition-colors hover:bg-error-container/40" onClick={() => { setEditForm({ ...editForm, imageUrl: "" }); setEditFile(null); setEditPreview(""); }}>
                         Remove image
                       </button>
                     </>
                   )}
                   <input
+                    id="svc-img-edit-input"
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) setEditForm({ ...editForm, imageUrl: URL.createObjectURL(f) }); }}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) { setEditFile(f); setEditPreview(URL.createObjectURL(f)); }
+                    }}
                   />
-                  <button className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => (document.getElementById("svc-img-edit-input") as HTMLInputElement)?.click()}>
-                    <span className="material-symbols-outlined mr-1 align-middle text-[16px]">add_a_photo</span>{edit.imageUrl ? "Replace image" : "Upload image"}
+                  <button className="mt-2 rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => (document.getElementById("svc-img-edit-input") as HTMLInputElement)?.click()}>
+                    <span className="material-symbols-outlined mr-1 align-middle text-[16px]">add_a_photo</span>{editForm.imageUrl || editFile ? "Replace image" : "Upload image"}
                   </button>
-                  <input id="svc-img-edit-input" type="file" accept="image/*" className="hidden" style={{ display: "none" }} />
                 </div>
               </div>
-              <div><label className={label} htmlFor="esv-slug">Slug</label><input id="esv-slug" className={input} value={editForm.slug} onChange={(e) => setEditForm({ ...editForm, slug: e.target.value })} /></div>
+              <div><label className={label} htmlFor="esv-slug">Slug (fixed — URLs and bookings depend on it)</label><input id="esv-slug" className={input} value={editForm.slug} readOnly disabled /></div>
               <div><label className={label} htmlFor="esv-name">Name *</label><input id="esv-name" className={input} value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
               <div><label className={label} htmlFor="esv-tagline">Tagline *</label><input id="esv-tagline" className={input} value={editForm.tagline} onChange={(e) => setEditForm({ ...editForm, tagline: e.target.value })} /></div>
               <div className="grid grid-cols-2 gap-4">
@@ -380,6 +480,11 @@ export default function AdminServices() {
               <div><label className={label} htmlFor="esv-description">Description *</label><textarea id="esv-description" className={input} value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} rows={3} /></div>
               <div><label className={label} htmlFor="esv-emoji">Emoji</label><input id="esv-emoji" className={input} value={editForm.emoji} onChange={(e) => setEditForm({ ...editForm, emoji: e.target.value })} maxLength={8} /></div>
               <div><label className={label} htmlFor="esv-badge">Badge</label><input id="esv-badge" className={input} value={editForm.badge} onChange={(e) => setEditForm({ ...editForm, badge: e.target.value })} /></div>
+              <div><label className={label} htmlFor="esv-category">Category *</label>
+                <select id="esv-category" className={input} value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}>
+                  {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="mb-1 block font-label-lg text-label-lg text-on-surface">Includes (comma-separated)</label>
@@ -394,16 +499,15 @@ export default function AdminServices() {
                   <input id="esv-checklist" className={input} value={editForm.checklist.join(",")} onChange={(e) => setEditForm({ ...editForm, checklist: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} />
                 </div>
               </div>
-              <div className="flex items-center gap-2 pt-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={editForm.active}
-                    onChange={(e) => setEditForm({ ...editForm, active: e.target.checked })}
-                    className="rounded border-primary-container text-primary-container bg-surface-container-low focus:ring-0"
-                  />
-                  Active on website
-                </label>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
+                <span className="flex items-center gap-3">
+                  <ToggleSwitch checked={editForm.active} onChange={(v) => setEditForm({ ...editForm, active: v })} label="Show on website" />
+                  <span className="font-label-lg text-label-lg text-on-surface">Show on website</span>
+                </span>
+                <span className="flex items-center gap-3">
+                  <ToggleSwitch checked={editForm.isOffer} onChange={(v) => setEditForm({ ...editForm, isOffer: v })} label="Mark as Offer" />
+                  <span className="font-label-lg text-label-lg text-on-surface">Mark as Offer</span>
+                </span>
               </div>
               <div className="flex gap-2 pt-2">
                 <button className="flex-1 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary disabled:opacity-45" disabled={editBusy} onClick={saveEdit}>

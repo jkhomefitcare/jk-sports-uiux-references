@@ -6,7 +6,7 @@ import ServiceRating from "@/components/ServiceRating";
 import { Avatar, Stars, VerifiedBadge } from "@/components/ui";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import { IconBolt } from "@/components/icons";
-import { MODE_LABEL, SERVICES } from "@/lib/data";
+import { MODE_LABEL } from "@/lib/data";
 import { getFAQsForService } from "@/lib/faq";
 import { inr } from "@/lib/utils";
 
@@ -14,29 +14,26 @@ import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600; // ISR: admin catalogue edits refresh hourly
 
-/** DB catalogue (active rows) wins; static list is the outage fallback. */
+/** DB catalogue is the single source of truth: only active rows resolve.
+ *  A service switched OFF in admin (or never created) 404s here. */
 async function resolveService(slug: string) {
   try {
     const { listCatalogServices } = await import("@/db/repo");
     const dbCatalog = await listCatalogServices();
-    // DB is source of truth when it has rows: a slug absent from the active
-    // catalogue stays absent (404) even if the static list still has it.
-    if (dbCatalog.length) return dbCatalog.find((x) => x.id === slug);
+    return dbCatalog.find((x) => x.id === slug);
   } catch {
-    /* fall through to static */
+    return undefined;
   }
-  return SERVICES.find((x) => x.id === slug);
 }
 
 export async function generateStaticParams() {
   try {
     const { listCatalogServices } = await import("@/db/repo");
     const dbCatalog = await listCatalogServices();
-    if (dbCatalog.length) return dbCatalog.map((s) => ({ slug: s.id }));
+    return dbCatalog.map((s) => ({ slug: s.id }));
   } catch {
-    /* static fallback below */
+    return [];
   }
-  return SERVICES.map((s) => ({ slug: s.id }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -44,20 +41,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const s = await resolveService(slug);
   if (!s) return {};
 
-  const META_DESCRIPTIONS: Record<string, string> = {
-    "home-massage": "Swedish & deep-tissue massage at your Rourkela doorstep — certified therapist, premium oils, fresh linen. ₹899 per 60-minute home session. Book now.",
-    "sports-massage": "Targeted sports recovery massage in Rourkela — deep tissue, trigger-point release and assisted stretching by sports-certified therapists. ₹1199 per 60 minutes.",
-    physiotherapy: "One-to-one physiotherapy in Rourkela at home, hospital or our JK centre — assessment, manual therapy and guided exercises. ₹799 per 45-minute session.",
-    "rehab-program": "Four-week rehabilitation program in Rourkela — 12 supervised sessions, weekly check-ins and a home-exercise plan for post-injury recovery. ₹4999.",
-    "sports-training": "Personal sports training in Rourkela — cricket, football, athletics coaching by certified trainers for kids, teens and adults. ₹599 per session.",
-    "strength-conditioning": "Strength & conditioning training in Rourkela — progressive programmes with equipment provided at your home or our centre. ₹699 per session. Book online.",
-    "steam-sauna": "Steam & sauna cabins at our Rourkela centre — private sessions with towels, herbal tea and an attendant. ₹499 for 30 minutes, post-workout recovery.",
-    "hospital-care": "Gentle hospital & elder-care physiotherapy in Rourkela — bed-side therapy and mobility work for patients and seniors at home or hospital. ₹999 per session.",
-  };
-
   return {
     title: `${s.name} in Rourkela | JK Home Fitcare`,
-    description: META_DESCRIPTIONS[s.id] ?? s.tagline,
+    description: `${s.name} in Rourkela — ${s.tagline} ₹${s.price.toLocaleString("en-IN")} for a ${s.duration}-minute session. Book a verified therapist at home, our JK Centre, or the hospital.`,
     alternates: { canonical: `${SITE_URL}/services/${s.id}` },
   };
 }
@@ -171,7 +157,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
       <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
           <Image src={s.image} alt={s.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
-          <h1 className="font-display mt-8 text-4xl font-semibold text-sage-900">{s.emoji} {s.name}</h1>
+          <h1 className="font-display mt-8 text-4xl font-semibold text-sage-900">{s.emoji} {s.name}{s.isOffer && <span className="ml-3 align-middle rounded-full bg-clay px-3 py-1 text-sm font-semibold text-white">Offer</span>}</h1>
           <p className="mt-2 text-lg text-sage-700/85">{s.tagline}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
             <ServiceRating slug={slug} />

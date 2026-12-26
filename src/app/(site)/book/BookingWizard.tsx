@@ -8,7 +8,7 @@ import RazorpayModal from "@/components/RazorpayModal";
 import { WhatsAppBubble, toast } from "@/components/ui";
 import { createBooking, verifyPayment } from "@/lib/api";
 import type { Booking } from "@/lib/api";
-import { AREAS, COUPONS, MODE_LABEL, Mode, PAIN_AREAS, SERVICES, TIME_SLOTS, type Service } from "@/lib/data";
+import { AREAS, COUPONS, MODE_LABEL, Mode, PAIN_AREAS, TIME_SLOTS, type Service } from "@/lib/data";
 import { useNow } from "@/lib/store";
 import { addDays, cn, fmtDate, fmtSlot, inr, ymd } from "@/lib/utils";
 import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/legal";
@@ -24,8 +24,9 @@ const GHOST_BTN =
 export default function BookingWizard({ initialServices }: { initialServices?: Service[] }) {
   const sp = useSearchParams();
   const now = useNow(60000);
-  // Admin-controlled DB catalogue (server-fetched) wins; static list is fallback.
-  const catalog = initialServices && initialServices.length ? initialServices : SERVICES;
+  // Admin-controlled DB catalogue (server-fetched) is the only source:
+  // services switched OFF in admin are not bookable and must not reappear.
+  const catalog = initialServices ?? [];
   const initialService = catalog.find((s) => s.id === sp.get("service"));
 
   const [step, setStep] = useState(initialService ? 1 : 0);
@@ -133,7 +134,7 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
   const forwardLabel = step < 4 ? `Continue to ${STEPS[step + 1]} →` : submitting ? "Placing booking…" : payOnline ? `Pay ${inr(total)} & request` : "Confirm booking";
   const forwardClick = () => {
     if (step < 4) setStep(step + 1);
-    else if (payOnline) setRzp(true);
+    else if (payOnline) void submit(true);
     else submit(false);
   };
 
@@ -311,6 +312,11 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
 
             <div className="pt-6">
               {/* STEP 0 — Service */}
+              {step === 0 && catalog.length === 0 && (
+                <p className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center font-body-md text-body-md text-on-surface-variant">
+                  No services are available to book right now. Please check back soon or call us.
+                </p>
+              )}
               {step === 0 && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {catalog.map((s) => (
@@ -518,6 +524,22 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
                     <button type="button" onClick={applyCoupon} className="rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-2.5 font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-200">Apply</button>
                   </div>
                   {applied && <p className="mt-2 font-body-sm text-body-sm text-primary">✓ {applied} applied — you save {inr(discount)}</p>}
+
+                  {/* Consent line — must be explicitly ticked before booking */}
+                  <label className="mt-6 flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={(e) => setAcceptedTerms(e.target.checked)}
+                      className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border border-primary-container text-primary-container bg-surface-container-low focus:ring-2 focus:ring-primary-container"
+                    />
+                    <span className="text-sm font-body-sm text-on-surface-variant leading-relaxed">
+                      <strong>I confirm my cancellation choice:</strong>
+                      I can cancel this booking free of charge only before a trainer is assigned and within
+                      24 hours of booking. Once a trainer is assigned, I will contact JK Admin to cancel — I
+                      cannot cancel this session myself.
+                    </span>
+                  </label>
 
                   <div className="mt-6">{payPills}</div>
                 </div>

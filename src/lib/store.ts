@@ -45,6 +45,8 @@ export interface Booking {
   source: "website" | "whatsapp" | "phone";
   status: BStatus;
   trainerId?: string;
+  /** Open-request pool only: this trainer's interest state. */
+  interestStatus?: string;
   otp: string;
   createdAt: number;
   timeline: { at: number; label: string }[];
@@ -225,9 +227,23 @@ export interface Like {
   createdAt: number;
 }
 
+export interface BookingInterest {
+  id: string;
+  /** Booking number (JK-…) in http mode. */
+  bookingId: string;
+  /** Trainer code (t1, T-…) in http mode. */
+  trainerId: string;
+  trainerName?: string;
+  status: string;
+  note?: string;
+  createdAt: number;
+  decidedAt?: number;
+}
+
 export interface State {
   ready: boolean;
   activeTrainerId: string;
+  interests?: BookingInterest[];
   customers: Customer[];
   bookings: Booking[];
   complaints: Complaint[];

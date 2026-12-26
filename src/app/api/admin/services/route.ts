@@ -1,16 +1,8 @@
 import { createService, listAllServices } from "@/db/repo";
 import { err, ok, readJson, requireRoleGate, unpackError } from "@/lib/api-server";
-import { revalidatePath } from "next/cache";
+import { revalidateCatalog } from "@/lib/catalog-revalidate";
+import { SERVICE_CATEGORIES } from "@/lib/data";
 import { z } from "zod";
-
-/** Public catalogue surfaces refresh immediately after admin edits. */
-function revalidateCatalog() {
-  try {
-    revalidatePath("/");
-    revalidatePath("/services");
-    revalidatePath("/book");
-  } catch { /* ISR hourly fallback still applies */ }
-}
 
 const serviceSchema = z.object({
   slug: z.string().min(2).max(80),
@@ -20,12 +12,14 @@ const serviceSchema = z.object({
   pricePaise: z.coerce.number().int().min(0),
   durationMin: z.coerce.number().int().min(5).max(480),
   modes: z.array(z.enum(["home", "centre", "hospital"])).min(1),
-  imageUrl: z.string().trim().max(600).optional().transform((v) => (v && v.startsWith("https://") ? v : "")),
+  imageUrl: z.string().trim().max(600).optional().transform((v) => (v && (v.startsWith("https://") || v.startsWith("/")) ? v : "")),
   description: z.string().min(10),
   includes: z.array(z.string()).min(1),
   benefits: z.array(z.string()).min(1),
   checklist: z.array(z.string()).min(1),
   badge: z.string().max(40).nullable().optional(),
+  category: z.enum(SERVICE_CATEGORIES as [string, ...string[]]).optional().default("Therapy"),
+  isOffer: z.boolean().optional().default(false),
   active: z.boolean().optional().default(true),
 });
 
