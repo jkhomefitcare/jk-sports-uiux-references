@@ -1,4 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap");
+/* Google Fonts (Inter + Bricolage Grotesque) now load via a <link> in the
+   document <head> (see src/app/layout.tsx). A remote @import at the top of
+   the app stylesheet chained requests (app CSS -> Google CSS -> fonts);
+   a parallel <link> removes that render-blocking chain. */
 @import "tailwindcss";
 
 @theme {

@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import MobileTabBar from "@/components/MobileTabBar";
@@ -49,8 +49,12 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                 <ArrowFillButton btnText="Book a session" href="/book" />
               </div>
             </div>
+            {/* Footer column headings use h3 (were h4): pages whose last main
+                content heading is an h2 previously skipped h3 -> h4 and tripped
+                Lighthouse's "heading-order" audit. h3 is sequential after
+                both h2 and h3 on every page. */}
             <div>
-              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Localities</h4>
+              <h3 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Localities</h3>
               <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
                 {SERVICE_AREAS.map((a) => (
                   <li key={a.slug}><Link href={`/areas/${a.slug}`} className="transition-colors duration-200 hover:text-primary">{a.name}</Link></li>
@@ -58,7 +62,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               </ul>
             </div>
             <div>
-              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Quick Links</h4>
+              <h3 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Quick Links</h3>
               <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
                 {QUICK_LINKS.map((l) => (
                   <li key={l.href}><Link href={l.href} className="transition-colors duration-200 hover:text-primary">{l.label}</Link></li>
@@ -66,7 +70,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               </ul>
             </div>
             <div>
-              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Accepted Payments</h4>
+              <h3 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Accepted Payments</h3>
               <div className="flex flex-wrap gap-2">
                 {["UPI", "Card", "Cash"].map((p) => (
                   <span key={p} className="rounded border border-outline-variant bg-surface-container-lowest px-3 py-1 font-label-sm text-label-sm text-on-surface">{p}</span>
@@ -74,7 +78,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div>
-              <h4 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Resources</h4>
+              <h3 className="mb-3 font-label-sm text-label-sm uppercase text-on-surface">Resources</h3>
               <ul className="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
                 <li key="services"><Link href="/services" className="transition-colors duration-200 hover:text-primary">Services</Link></li>
                 <li key="llms"><a href="/llms.txt" className="transition-colors duration-200 hover:text-primary">AI/LLM Summary</a></li>
