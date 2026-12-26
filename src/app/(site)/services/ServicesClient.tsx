@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
-import { getPublicServices, type AdminServiceRow } from "@/lib/api";
+import { type AdminServiceRow } from "@/lib/api";
 import { inr } from "@/lib/utils";
-import { CHART_GROUPS, type Mode, type ServiceCategory } from "@/lib/data";
+import { type Mode, type ServiceCategory } from "@/lib/data";
 
 const MODE_SHORT: Record<Mode, string> = {
   home: "Home",
@@ -44,46 +44,21 @@ const SORT_OPTIONS: { value: SortMode; label: string }[] = [
   { value: "price-asc", label: "Price: Low to High" },
 ];
 
-export default function ServicesClient() {
+interface Props {
+  initialServices: AdminServiceRow[];
+}
+
+export default function ServicesClient({ initialServices }: Props) {
   const [category, setCategory] = useState<"all" | ServiceCategory>("all");
   const [sort, setSort] = useState<SortMode>("recommended");
-  const [services, setServices] = useState<AdminServiceRow[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let alive = true;
-    getPublicServices()
-      .then((rows) => { if (alive) setServices(rows); })
-      .catch(() => { if (alive) setServices([]); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, []);
 
   const filtered = useMemo(() => {
-    return services.filter((s) => category === "all" || categoryFor(s.name) === category);
-  }, [services, category]);
+    return initialServices.filter((s) => category === "all" || categoryFor(s.name) === category);
+  }, [initialServices, category]);
 
   const sorted = useMemo(() => {
     return [...filtered].sort((a, b) => (sort === "price-asc" ? a.pricePaise - b.pricePaise : 0));
   }, [filtered, sort]);
-
-  if (loading) {
-    return (
-      <div className="w-full max-w-7xl mx-auto px-6 pt-10 pb-20">
-        <section className="mb-14 text-center">
-          <div className="max-w-3xl mx-auto">
-            <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">Services & Pricing</span>
-            <h1 className="mt-4 font-headline-lg text-headline-lg text-on-surface">All Services & Prices in Rourkela</h1>
-          </div>
-        </section>
-        <div className="flex justify-center py-20">
-          <div className="rounded-full border border-outline-variant bg-surface-container-lowest p-4 animate-pulse">
-            <span className="material-symbols-outlined text-[32px] text-on-surface-variant">hourglass_empty</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="w-full max-w-7xl mx-auto px-6 pt-10 pb-20">
