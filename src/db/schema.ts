@@ -33,6 +33,8 @@ export const services = pgTable("services", {
   benefits: text("benefits").array().notNull(),
   checklist: text("checklist").array().notNull(),
   badge: text("badge"),
+  category: text("category").notNull().default("Therapy"),
+  isOffer: boolean("is_offer").default(false).notNull(),
   active: boolean("active").default(true).notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 }, (t) => [
@@ -171,6 +173,23 @@ export const bookingTimeline = pgTable("booking_timeline", {
   actorRole: text("actor_role"),
 }, (t) => [
   index("booking_timeline_booking_at_idx").on(t.bookingId, t.at),
+]);
+
+/** Trainer "I'm available" interest in an open request. Admin picks one to assign. */
+export const bookingInterests = pgTable("booking_interests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  bookingId: uuid("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }),
+  trainerId: uuid("trainer_id").notNull().references(() => trainers.id, { onDelete: "cascade" }),
+  // interested | withdrawn | selected | declined
+  status: text("status").notNull().default("interested"),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decidedBy: text("decided_by"),
+}, (t) => [
+  unique("booking_interests_booking_trainer_unique").on(t.bookingId, t.trainerId),
+  index("booking_interests_booking_status_idx").on(t.bookingId, t.status),
+  index("booking_interests_trainer_created_idx").on(t.trainerId, t.createdAt),
 ]);
 
 export const reviews = pgTable("reviews", {
