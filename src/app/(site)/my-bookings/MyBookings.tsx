@@ -69,6 +69,7 @@ function StatusPill({ status }: { status: Booking["status"] }) {
     completed: { label: "Completed", cls: "bg-primary-fixed text-on-primary-fixed-variant", icon: "check" },
     departed: { label: "Completed", cls: "bg-primary-fixed text-on-primary-fixed-variant", icon: "check" },
     cancelled: { label: "Cancelled", cls: "bg-error-container text-on-error-container", icon: "close" },
+    pending_verification: { label: "Verifying your booking", cls: "bg-tertiary-fixed text-on-tertiary-fixed-variant", icon: "schedule" },
   };
   const m = P[status];
   return (
