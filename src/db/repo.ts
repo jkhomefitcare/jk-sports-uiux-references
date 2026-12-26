@@ -18,6 +18,8 @@ import {
   workoutAssignments as workoutAssignmentsTable,
   workoutErrors as workoutErrorsTable,
   workoutItems as workoutItemsTable,
+  workoutPlanTemplates as workoutPlanTemplatesTable,
+  workoutPlanItems as workoutPlanItemsTable,
   galleryItems as galleryItemsTable,
   likes as likesTable,
   offers as offersTable,
@@ -31,6 +33,7 @@ import {
   trainerApplications as trainerApplicationsTable,
   trainers as trainersTable,
   whatsappClicks as whatsappClicksTable,
+  whatsappReports as whatsappReportsTable,
   whatsappTemplates as whatsappTemplatesTable,
 } from "./schema";
 import { BUSINESS, COUPONS, SERVICE_CATEGORIES, type Service as CatalogService } from "@/lib/data";
@@ -1652,6 +1655,215 @@ export async function getWorkoutsByPhone(phone: string) {
   });
 }
 
+/* ------------------------------ workout plan templates ------------------------------ */
+
+export interface WorkoutPlanTemplateRow {
+  id: string;
+  name: string;
+  category: string;
+  description: string | null;
+  dayCount: number;
+  isActive: boolean;
+  coverImageUrl: string | null;
+  sourcePdfUrl: string | null;
+  createdBy: string | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+}
+
+export interface WorkoutPlanItemRow {
+  id: string;
+  templateId: string;
+  position: number;
+  exerciseId: string | null;
+  name: string;
+  category: string;
+  subcategory: string | null;
+  sets: number | null;
+  reps: number | null;
+  durationSec: number | null;
+  restSec: number | null;
+  cues: string | null;
+  targetAreas: string[];
+  mediaUrl: string | null;
+  dayOfWeek: number | null;
+  isWarmup: boolean;
+  isCoolDown: boolean;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+}
+
+/** All plan templates (active only unless includeInactive). */
+export async function listWorkoutPlanTemplates(includeInactive = false): Promise<WorkoutPlanTemplateRow[]> {
+  const rows = includeInactive
+    ? await db.select().from(workoutPlanTemplatesTable).orderBy(desc(workoutPlanTemplatesTable.createdAt))
+    : await db.select().from(workoutPlanTemplatesTable).where(eq(workoutPlanTemplatesTable.isActive, true)).orderBy(desc(workoutPlanTemplatesTable.createdAt));
+  return rows;
+}
+
+/** One template with its items. */
+export async function getWorkoutPlanTemplate(templateId: string): Promise<{ template: WorkoutPlanTemplateRow; items: WorkoutPlanItemRow[] } | null> {
+  const [template] = await db.select().from(workoutPlanTemplatesTable).where(eq(workoutPlanTemplatesTable.id, templateId)).limit(1);
+  if (!template) return null;
+  const items = await db.select().from(workoutPlanItemsTable).where(eq(workoutPlanItemsTable.templateId, templateId)).orderBy(asc(workoutPlanItemsTable.position));
+  return { template, items };
+}
+
+export async function createWorkoutPlanTemplate(input: {
+  name: string;
+  category?: string;
+  description?: string;
+  dayCount?: number;
+  isActive?: boolean;
+  coverImageUrl?: string | null;
+  sourcePdfUrl?: string | null;
+  createdBy?: string | null;
+}): Promise<WorkoutPlanTemplateRow> {
+  const [row] = await db.insert(workoutPlanTemplatesTable).values({
+    name: input.name.trim(),
+    category: input.category?.trim() || "General",
+    description: input.description?.trim() || null,
+    dayCount: input.dayCount ?? 1,
+    isActive: input.isActive ?? true,
+    coverImageUrl: input.coverImageUrl?.trim() || null,
+    sourcePdfUrl: input.sourcePdfUrl?.trim() || null,
+    createdBy: input.createdBy || null,
+  }).returning();
+  return row;
+}
+
+export async function updateWorkoutPlanTemplate(templateId: string, patch: Partial<{
+  name: string;
+  category: string;
+  description: string | null;
+  dayCount: number;
+  isActive: boolean;
+  coverImageUrl: string | null;
+  sourcePdfUrl: string | null;
+}>) {
+  const [row] = await db.update(workoutPlanTemplatesTable)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(workoutPlanTemplatesTable.id, templateId))
+    .returning();
+  if (!row) throw new Error("not_found");
+  return row;
+}
+
+export async function deleteWorkoutPlanTemplate(templateId: string): Promise<void> {
+  const [row] = await db.delete(workoutPlanTemplatesTable).where(eq(workoutPlanTemplatesTable.id, templateId)).returning({ id: workoutPlanTemplatesTable.id });
+  if (!row) throw new Error("not_found");
+}
+
+export async function upsertWorkoutPlanItems(templateId: string, items: {
+  name: string;
+  category?: string;
+  subcategory?: string;
+  exerciseId?: string | null;
+  sets?: number | null;
+  reps?: number | null;
+  durationSec?: number | null;
+  restSec?: number | null;
+  cues?: string | null;
+  targetAreas?: string[];
+  mediaUrl?: string | null;
+  dayOfWeek?: number | null;
+  isWarmup?: boolean;
+  isCoolDown?: boolean;
+}[]) {
+  // Replace all items for the template
+  await db.delete(workoutPlanItemsTable).where(eq(workoutPlanItemsTable.templateId, templateId));
+  if (!items.length) return [];
+  const out = await db.insert(workoutPlanItemsTable).values(items.map((it, i) => ({
+    templateId,
+    position: i,
+    exerciseId: it.exerciseId ?? null,
+    name: it.name.trim(),
+    category: it.category?.trim() || "General",
+    subcategory: it.subcategory?.trim() || null,
+    sets: it.sets ?? null,
+    reps: it.reps ?? null,
+    durationSec: it.durationSec ?? null,
+    restSec: it.restSec ?? null,
+    cues: it.cues?.trim() || null,
+    targetAreas: it.targetAreas ?? [],
+    mediaUrl: it.mediaUrl?.trim() || null,
+    dayOfWeek: it.dayOfWeek ?? null,
+    isWarmup: it.isWarmup ?? false,
+    isCoolDown: it.isCoolDown ?? false,
+  }))).returning();
+  return out;
+}
+
+/** Apply a template to a booking: creates/updates the workout assignment and copies items. */
+export async function applyPlanTemplateToBooking(bookingId: string, templateId: string) {
+  const b = await getBookingByNoOrId(bookingId);
+  if (!b) throw new Error("not_found");
+  const dto = await getWorkoutPlanTemplate(templateId);
+  if (!dto) throw new Error("template_not_found");
+  const { template, items } = dto;
+
+  const [existing] = await db.select().from(workoutAssignmentsTable).where(eq(workoutAssignmentsTable.bookingId, b.id)).limit(1);
+  let started = false;
+  let existingItems: { id: string; trainerDoneAt: Date | null; customerDoneAt: Date | null }[] = [];
+  if (existing) {
+    existingItems = await db.select({ id: workoutItemsTable.id, trainerDoneAt: workoutItemsTable.trainerDoneAt, customerDoneAt: workoutItemsTable.customerDoneAt })
+      .from(workoutItemsTable).where(eq(workoutItemsTable.assignmentId, existing.id));
+    started = existingItems.some((i) => i.trainerDoneAt || i.customerDoneAt);
+  }
+  if (existing && started) throw new Error("workout_locked");
+
+  let assignmentId: string;
+  let assignmentRow: typeof workoutAssignmentsTable.$inferSelect;
+  if (existing) {
+    if (existingItems.length) {
+      await db.delete(workoutItemsTable).where(eq(workoutItemsTable.assignmentId, existing.id));
+    }
+    [assignmentRow] = await db.update(workoutAssignmentsTable)
+      .set({
+        title: template.name,
+        trainerId: b.trainerId ?? existing.trainerId,
+        customerId: b.customerId ?? existing.customerId,
+        scheduledDate: existing.scheduledDate ?? b.date,
+        status: b.trainerId ? "assigned" : existing.status,
+        updatedAt: new Date(),
+      })
+      .where(eq(workoutAssignmentsTable.id, existing.id))
+      .returning();
+    assignmentId = assignmentRow.id;
+  } else {
+    const [a] = await db.insert(workoutAssignmentsTable).values({
+      bookingId: b.id,
+      customerId: b.customerId ?? null,
+      trainerId: b.trainerId ?? null,
+      title: template.name,
+      status: b.trainerId ? "assigned" : "draft",
+      scheduledDate: b.date,
+    }).returning();
+    assignmentId = a.id;
+  }
+
+  if (items.length) {
+    await db.insert(workoutItemsTable).values(items.map((it: WorkoutPlanItemRow, i: number) => ({
+      assignmentId,
+      position: i,
+      exerciseId: it.exerciseId,
+      name: it.name,
+      category: it.category,
+      subcategory: it.subcategory,
+      sets: it.sets,
+      reps: it.reps,
+      durationSec: it.durationSec,
+      restSec: it.restSec,
+      cues: it.cues,
+      targetAreas: it.targetAreas,
+      mediaUrl: it.mediaUrl,
+    })));
+  }
+  await addTimeline(b.id, `Workout plan applied: ${template.name} · ${items.length} exercises`, "owner");
+  return { assignmentId, template };
+}
+
+
 /* ------------------------------ exercise library ------------------------------ */
 
 export async function listExercises(opts: { category?: string; activeOnly?: boolean } = {}) {
@@ -3074,6 +3286,164 @@ export async function getWhatsAppClickStats() {
       .limit(20),
   ]);
   return { total: totalRows[0]?.n ?? 0, bySource };
+}
+
+/* ---------------------------------- WhatsApp session reports ---------------------------------- */
+
+export interface WhatsAppReportRow {
+  id: string;
+  bookingId: string;
+  customerName: string;
+  customerPhone: string;
+  trainerName: string;
+  serviceName: string;
+  sessionDate: string;
+  sessionTime: string;
+  checklist: string[];
+  trainerNotes: string;
+  trainerRating: number | null;
+  messageText: string;
+  status: "pending" | "sent" | "skipped";
+  sentAt: string | null;
+  createdAt: string;
+}
+
+export async function listWhatsAppReports(): Promise<WhatsAppReportRow[]> {
+  const rows = await db
+    .select()
+    .from(whatsappReportsTable)
+    .orderBy(desc(whatsappReportsTable.createdAt));
+  return rows.map((r) => ({
+    id: r.id,
+    bookingId: r.bookingId,
+    customerName: r.customerName,
+    customerPhone: r.customerPhone,
+    trainerName: r.trainerName,
+    serviceName: r.serviceName,
+    sessionDate: r.sessionDate,
+    sessionTime: r.sessionTime,
+    checklist: r.checklist ?? [],
+    trainerNotes: r.trainerNotes ?? "",
+    trainerRating: r.trainerRating ?? null,
+    messageText: r.messageText,
+    status: r.status as "pending" | "sent" | "skipped",
+    sentAt: r.sentAt ? new Date(r.sentAt).toISOString() : null,
+    createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : null,
+  }));
+}
+
+export async function getDueWhatsAppReports(cadence: "daily" | "weekly" | "monthly"): Promise<WhatsAppReportRow[]> {
+  const now = new Date();
+  let startOfPeriod: Date;
+  if (cadence === "daily") {
+    startOfPeriod = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  } else if (cadence === "weekly") {
+    const day = now.getDay(); // 0 = Sunday
+    startOfPeriod = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+  } else {
+    // monthly
+    startOfPeriod = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  const rows = await db
+    .select()
+    .from(whatsappReportsTable)
+    .where(
+      and(
+        eq(whatsappReportsTable.status, "pending"),
+        gte(whatsappReportsTable.createdAt, startOfPeriod),
+      ),
+    )
+    .orderBy(asc(whatsappReportsTable.createdAt));
+  return rows.map((r) => ({
+    id: r.id,
+    bookingId: r.bookingId,
+    customerName: r.customerName,
+    customerPhone: r.customerPhone,
+    trainerName: r.trainerName,
+    serviceName: r.serviceName,
+    sessionDate: r.sessionDate,
+    sessionTime: r.sessionTime,
+    checklist: r.checklist ?? [],
+    trainerNotes: r.trainerNotes ?? "",
+    trainerRating: r.trainerRating ?? null,
+    messageText: r.messageText,
+    status: r.status as "pending" | "sent" | "skipped",
+    sentAt: r.sentAt ? new Date(r.sentAt).toISOString() : null,
+    createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : null,
+  }));
+}
+
+export async function createWhatsAppReport(input: {
+  bookingId: string;
+  customerName: string;
+  customerPhone: string;
+  trainerName: string;
+  serviceName: string;
+  sessionDate: string;
+  sessionTime: string;
+  checklist: string[];
+  trainerNotes: string;
+  trainerRating: number | null;
+  messageText: string;
+}) {
+  const [row] = await db
+    .insert(whatsappReportsTable)
+    .values({
+      bookingId: input.bookingId,
+      customerName: input.customerName,
+      customerPhone: input.customerPhone,
+      trainerName: input.trainerName,
+      serviceName: input.serviceName,
+      sessionDate: input.sessionDate,
+      sessionTime: input.sessionTime,
+      checklist: input.checklist,
+      trainerNotes: input.trainerNotes,
+      trainerRating: input.trainerRating,
+      messageText: input.messageText,
+      status: "pending",
+    })
+    .returning();
+  return row;
+}
+
+export async function markWhatsAppReportSent(reportId: string) {
+  const [row] = await db
+    .update(whatsappReportsTable)
+    .set({ status: "sent", sentAt: new Date() })
+    .where(eq(whatsappReportsTable.id, reportId))
+    .returning();
+  return row ?? null;
+}
+
+export async function generateWhatsAppReportMessage(input: {
+  customerName: string;
+  trainerName: string;
+  serviceName: string;
+  sessionDate: string;
+  sessionTime: string;
+  checklist: string[];
+  trainerNotes: string;
+  trainerRating: number | null;
+  template?: string | null;
+}) {
+  const template = input.template ||
+    `Hi {customer_name}, your JK Home Fitcare session on {session_date} at {session_time} with {trainer_name} ({service_name}) is complete.\n\n✅ Trainer marked complete:\n{checklist}\n\n📝 Trainer notes: {trainer_notes}\n⭐ Rating: {trainer_rating}/5\n\nThank you for choosing JK Home Fitcare!`;
+
+  const checklistText = input.checklist.length
+    ? input.checklist.map((c) => `• ${c}`).join("\n")
+    : "General session completed";
+  const ratingText = input.trainerRating != null ? `${input.trainerRating}/5` : "Not rated";
+
+  return template
+    .replace(/{customer_name}/g, input.customerName)
+    .replace(/{trainer_name}/g, input.trainerName)
+    .replace(/{service_name}/g, input.serviceName)
+    .replace(/{session_date}/g, input.sessionDate)
+    .replace(/{session_time}/g, input.sessionTime)
+    .replace(/{checklist}/g, checklistText)
+    .replace(/{trainer_notes}/g, input.trainerNotes || "(none)")
+    .replace(/{trainer_rating}/g, ratingText);
 }
 
 /** Opted-in customers with their most recent booked service, for broadcast segmentation. */

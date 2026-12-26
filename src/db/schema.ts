@@ -488,6 +488,45 @@ export const workoutErrors = pgTable("workout_errors", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
+/* Reusable workout plan templates — admin builds once, applies to many bookings. */
+export const workoutPlanTemplates = pgTable("workout_plan_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  category: text("category").notNull().default("General"),
+  description: text("description"),
+  dayCount: integer("day_count").notNull().default(1),
+  isActive: boolean("is_active").notNull().default(true),
+  coverImageUrl: text("cover_image_url"),
+  sourcePdfUrl: text("source_pdf_url"),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const workoutPlanItems = pgTable("workout_plan_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  templateId: uuid("template_id").notNull().references(() => workoutPlanTemplates.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(0),
+  exerciseId: uuid("exercise_id").references(() => exercises.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  category: text("category").notNull().default("General"),
+  subcategory: text("subcategory"),
+  sets: integer("sets"),
+  reps: integer("reps"),
+  durationSec: integer("duration_sec"),
+  restSec: integer("rest_sec"),
+  cues: text("cues"),
+  targetAreas: text("target_areas").array().notNull().default(sql`'{}'::text[]`),
+  mediaUrl: text("media_url"),
+  dayOfWeek: integer("day_of_week"),
+  isWarmup: boolean("is_warmup").notNull().default(false),
+  isCoolDown: boolean("is_cooldown").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index("workout_plan_items_template_idx").on(t.templateId, t.position),
+]);
+
 /* App-level preferences (e.g. promo broadcast toggle). */
 export const appSettings = pgTable("app_settings", {
   key: text("key").primaryKey(),
@@ -512,6 +551,31 @@ export const whatsappClicks = pgTable("whatsapp_clicks", {
 }, (t) => [
   index("whatsapp_clicks_source_idx").on(t.source),
   index("whatsapp_clicks_created_idx").on(t.createdAt),
+]);
+
+/* WhatsApp session completion reports sent by the admin via wa.me click-to-chat.
+ * Tracks what was sent, to whom, when, and the message text — audit trail,
+ * no duplicates per booking while pending/sent. */
+export const whatsappReports = pgTable("whatsapp_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  bookingId: uuid("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }),
+  customerName: text("customer_name").notNull(),
+  customerPhone: text("customer_phone").notNull(),
+  trainerName: text("trainer_name").notNull(),
+  serviceName: text("service_name").notNull(),
+  sessionDate: text("session_date").notNull(),
+  sessionTime: text("session_time").notNull(),
+  checklist: text("checklist").array().notNull().default(sql`'{}'::text[]`),
+  trainerNotes: text("trainer_notes").notNull().default(""),
+  trainerRating: integer("trainer_rating"),
+  messageText: text("message_text").notNull(),
+  status: text("status").notNull().default("pending"), // pending | sent | skipped
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index("whatsapp_reports_status_idx").on(t.status),
+  index("whatsapp_reports_booking_idx").on(t.bookingId),
+  unique("whatsapp_reports_booking_unique").on(t.bookingId).where(sql`${t.status} IN ('pending', 'sent')`),
 ]);
 
 /* Distributed rate-limit buckets backed by Postgres (replaces in-memory Map
