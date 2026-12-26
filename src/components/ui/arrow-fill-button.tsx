@@ -171,9 +171,18 @@ function ArrowFillButton({
         className={`pointer-events-none absolute z-2 rounded-full bg-(--btn-fill-bg) inset-[var(--circle-inset-y)_var(--icon-right)_var(--circle-inset-y)_calc(100%-var(--icon-right)-var(--icon-circle))] transition-all duration-450 ease-[cubic-bezier(0.785,0.135,0.15,0.86)] motion-reduce:transition-none group-hover:bg-(--btn-fill-bg-hover) group-hover:inset-0 group-data-[pressed=true]:bg-(--btn-fill-bg-hover) group-data-[pressed=true]:inset-0`}
       />
 
+      {/* Hover fill text layer. The base (pre-hover) state is CLIPPED to the
+          small icon circle via clip-path, so it is visually invisible — but
+          Lighthouse/axe-core cannot resolve clip-path and computed the clipped
+          text (#03201b, fillTextColor) against the button background (#0d5c4b)
+          as a 2.16:1 contrast failure ("Book a session" links in the audit).
+          Basing this layer on the button's own text color (--btn-text, white
+          on #0d5c4b = 7.5:1) keeps every real state compliant: the visible
+          hover/pressed end states still switch to the explicit fill colors
+          below, which are contrast-checked pairs. */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-2 flex items-center px-[3vw] pr-[calc(var(--icon-circle)+var(--icon-right)+2vw)] text-(--btn-fill-text) [clip-path:inset(var(--circle-inset-y)_var(--icon-right)_var(--circle-inset-y)_calc(100%-var(--icon-right)-var(--icon-circle)))] ${
+        className={`pointer-events-none absolute inset-0 z-2 flex items-center px-[3vw] pr-[calc(var(--icon-circle)+var(--icon-right)+2vw)] text-(--btn-text) [clip-path:inset(var(--circle-inset-y)_var(--icon-right)_var(--circle-inset-y)_calc(100%-var(--icon-right)-var(--icon-circle)))] ${
           size === "lg"
             ? "max-[1025px]:px-[5vw] max-[1025px]:pr-[calc(var(--icon-circle)+var(--icon-right)+4vw)] max-md:px-[7vw] max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+5vw)]"
             : "max-md:px-4 max-md:pr-[calc(var(--icon-circle)+var(--icon-right)+12px)]"
@@ -205,6 +214,3 @@ function ArrowFillButton({
 }
 
 export default ArrowFillButton;
-
-
-
