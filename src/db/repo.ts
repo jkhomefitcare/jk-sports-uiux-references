@@ -690,11 +690,10 @@ export async function getBookingDto(bookingNo: string, opts: { includeSensitive?
     disputeFlag: b.disputeFlag ?? false,
     customerConfirmedAt: b.customerConfirmedAt ? b.customerConfirmedAt.toISOString() : undefined,
     refundFlag: b.refundFlag ?? false,
+    // terms_ip / terms_user_agent are audit-only and never leave the server.
     termsVersion: includeSensitive ? (b.termsVersion ?? undefined) : undefined,
     termsAcceptedAt: includeSensitive ? (b.termsAcceptedAt ? b.termsAcceptedAt.toISOString() : undefined) : undefined,
     privacyConsentAt: includeSensitive ? (b.privacyConsentAt ? b.privacyConsentAt.toISOString() : undefined) : undefined,
-    termsIp: includeSensitive ? (b.termsIp ?? undefined) : undefined,
-    termsUserAgent: includeSensitive ? (b.termsUserAgent ?? undefined) : undefined,
     privacyVersion: includeSensitive ? (b.privacyVersion ?? undefined) : undefined,
     timeline: timelines.map((t) => ({ at: t.at ? t.at.toISOString() : undefined, label: t.label })),
   };

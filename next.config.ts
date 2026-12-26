@@ -45,6 +45,27 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
+      // Sensitive API surfaces must never be stored (owner/trainer bundles,
+      // booking lookups). lib/api-server ok()/err() also set no-store; these
+      // rules cover responses produced outside those helpers.
+      {
+        source: "/api/admin/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      {
+        source: "/api/trainer/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      {
+        source: "/api/bookings/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       {
         source: "/:path*",
         headers: [
@@ -63,11 +84,14 @@ const nextConfig: NextConfig = {
           // • Added Sentry ingest + GA endpoints to connect-src (client error
           //   reporting was silently failing).
           // • Added https://clerk-telemetry.com (documented Clerk requirement).
+          // • Added https://checkout.razorpay.com to script-src: Razorpay
+          //   checkout.js is loaded from that origin (it was only present in
+          //   frame-src, so the inline checkout was blocked by CSP).
           {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://*.vercel.app https://*.posthog.com https://*.clerk.com https://*.clerk.accounts.dev https://www.google.com https://www.gstatic.com https://www.googletagmanager.com",
+              "script-src 'self' 'unsafe-inline' https://*.vercel.app https://*.posthog.com https://*.clerk.com https://*.clerk.accounts.dev https://checkout.razorpay.com https://www.google.com https://www.gstatic.com https://www.googletagmanager.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "img-src 'self' data: https:",
               "font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com",

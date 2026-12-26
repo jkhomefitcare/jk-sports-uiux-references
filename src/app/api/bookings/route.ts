@@ -54,20 +54,25 @@ export async function POST(request: Request) {
       payOnline: input.payOnline,
       source: booking.source ?? "website",
     });
-    let razorpayOrderId: string | undefined;
+    let razorpayOrderId: string | null = null;
     if (input.payOnline) {
       const rawAmountPaise = booking.pricePaise - (booking.discountPaise ?? 0);
-      if (rawAmountPaise < 100) {
-        return err("validation_error", "Minimum order amount is ₹1.00 (100 paise)", 400);
+      if (rawAmountPaise >= 100) {
+        const amountPaise = Math.max(100, rawAmountPaise);
+        razorpayOrderId = await mintRazorpayOrder(booking.bookingNo, amountPaise);
       }
-      const amountPaise = Math.max(100, rawAmountPaise);
-      razorpayOrderId = (await mintRazorpayOrder(booking.bookingNo, amountPaise)) ?? undefined;
       if (!razorpayOrderId) {
-        // Gateway not configured — fall back to pay-at-visit instead of failing.
+        // Gateway not configured (or below Razorpay's ₹1 minimum) — fall back
+        // to pay-at-visit so the client cleanly records unpaid_due_at_visit.
         await db.update(bookingsTable).set({ paymentMethod: "none" }).where(eq(bookingsTable.id, booking.id));
       }
     }
-    return ok({ booking, razorpayOrderId, keyId: process.env.RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '') }, 201);
+    // Return the sanitized DTO — never the raw DB row (otp_hash, visit_token,
+    // terms_ip, … must not leak). OTPs reach the customer only via their
+    // authenticated booking view / WhatsApp confirmation.
+    const dto = await getBookingDto(booking.bookingNo, { includeSensitive: false });
+    if (!dto) return err("internal_error", "Something went wrong. Please try again.", 500);
+    return ok({ booking: dto, razorpayOrderId, keyId: process.env.RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '') ?? null }, 201);
   } catch (e) {
     console.error("[bookings POST] error:", e);
     return unpackError(e);
@@ -84,26 +89,29 @@ export async function GET(request: Request) {
   if (digits.length !== 10) {
     return err("validation_error", "Enter a valid 10-digit mobile number");
   }
-  /* Fall back to in-memory filtering until the customer_phone_digits
-   * migration is applied to Supabase. */
-  const rows = await db.select().from(bookingsTable);
-  const matches = rows.filter((b) => b.customerPhone.replace(/\D/g, "").slice(-10) === digits);
-  // Unauthenticated lookup stays sanitized, EXCEPT the visit QR token for
-  // upcoming bookings (the customer needs it to show the trainer; scanning
-  // it still requires an authenticated trainer session). A signed-in session
-  // whose linked phone matches gets the full sensitive DTO (OTP, address…).
-  const me = await getCurrentUser().catch(() => null);
-  const authed = Boolean(me?.phone && me.phone.replace(/\D/g, "").slice(-10) === digits);
-  const list = await Promise.all(matches.map(async (b) => {
-    const dto = await getBookingDto(b.bookingNo, { includeSensitive: authed });
-    if (!dto) return null;
-    // visitToken is sensitive — only the authenticated owner may see it.
-    if (authed && ["new", "confirmed", "assigned", "arrived", "in_service"].includes(b.status ?? "")) {
-      return { ...dto, visitToken: b.visitToken ?? undefined };
-    }
-    return dto;
-  }));
-  return ok(list.filter(Boolean));
+  try {
+    /* Fall back to in-memory filtering until the customer_phone_digits
+     * migration is applied to Supabase. */
+    const rows = await db.select().from(bookingsTable);
+    const matches = rows.filter((b) => b.customerPhone.replace(/\D/g, "").slice(-10) === digits);
+    // Unauthenticated lookup stays sanitized. A signed-in session whose
+    // linked phone matches gets the owner DTO (address, visit QR for
+    // upcoming bookings); scanning still requires a trainer session.
+    const me = await getCurrentUser().catch(() => null);
+    const authed = Boolean(me?.phone && me.phone.replace(/\D/g, "").slice(-10) === digits);
+    const list = await Promise.all(matches.map(async (b) => {
+      const dto = await getBookingDto(b.bookingNo, { includeSensitive: authed });
+      if (!dto) return null;
+      if (authed && ["new", "confirmed", "assigned", "arrived", "in_service"].includes(b.status ?? "")) {
+        return { ...dto, visitToken: b.visitToken ?? undefined };
+      }
+      return dto;
+    }));
+    return ok(list.filter(Boolean));
+  } catch (e) {
+    console.error("[bookings GET] error:", e);
+    return unpackError(e);
+  }
 }
 
 

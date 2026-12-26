@@ -17,12 +17,14 @@ import { getCurrentUser } from "@/lib/auth-server";
 /* Responses                                                          */
 /* ------------------------------------------------------------------ */
 
+const NO_STORE = { "Cache-Control": "no-store" };
+
 export function ok<T>(data: T, status = 200) {
-  return NextResponse.json(data, { status });
+  return NextResponse.json(data, { status, headers: NO_STORE });
 }
 
 export function err(code: string, message: string, status = 400) {
-  return NextResponse.json({ error: { code, message } }, { status });
+  return NextResponse.json({ error: { code, message } }, { status, headers: NO_STORE });
 }
 
 /** Max request body size (1 MB) — prevents large-payload DoS on API routes. */
@@ -61,6 +63,10 @@ const STATUS_BY_CODE: Record<string, number> = {
   internal_error: 500,
   service_not_found: 404,
   mode_not_supported: 400,
+  forbidden: 403,
+  agreement_required: 403,
+  same_day_cutoff: 409,
+  locality_invalid: 400,
 };
 
 /** Domain-error messages that map to human-readable safe messages. */
@@ -77,17 +83,29 @@ const SAFE_MESSAGE_BY_CODE: Record<string, string> = {
   conflict: "This booking is already in progress",
   rate_limited: "Too many requests — try again in a minute",
   internal_error: "Something went wrong. Please try again.",
+  forbidden: "Forbidden",
+  agreement_required: "Please accept the current Trainer Partner Agreement to continue",
+  same_day_cutoff: "That time today is no longer bookable — pick a later slot or another day",
+  locality_invalid: "We don't serve that area yet — choose a Rourkela locality from the list",
 };
 
 export function unpackError(e: unknown) {
   const error = e instanceof Error ? e : new Error(String(e));
-  // Prefer a machine-readable .code (Postgres errors carry .code like "23505");
-  // fall back to the error message.
-  const code = (error as { code?: string }).code ? String((error as { code?: string }).code) : error.message;
-  const status = STATUS_BY_CODE[code] ?? 500;
-  // Never echo internal driver/stack details to clients.
-  const safeMessage = SAFE_MESSAGE_BY_CODE[code] ?? "Something went wrong. Please try again.";
-  return err(code, safeMessage, status);
+  // Log full detail server-side only (may contain SQL / bound parameters).
+  console.error("[api] internal error", error);
+  // Allowlist: only known domain codes may reach the client. Raw Postgres
+  // codes and error messages (which can embed SQL text and parameters) are
+  // mapped to a generic internal_error — never echoed in code or message.
+  const rawCode = (error as { code?: string }).code ? String((error as { code?: string }).code) : error.message;
+  const PG_CODE_MAP: Record<string, string> = {
+    "23505": "conflict", // unique violation
+    "23503": "conflict", // foreign key violation
+    "23514": "validation_error", // check violation
+    "22P02": "validation_error", // invalid input syntax
+  };
+  const known = rawCode in SAFE_MESSAGE_BY_CODE ? rawCode : PG_CODE_MAP[rawCode] ?? "internal_error";
+  const status = STATUS_BY_CODE[known] ?? 500;
+  return err(known, SAFE_MESSAGE_BY_CODE[known], status);
 }
 
 /**

@@ -168,8 +168,6 @@ export interface Booking {
   termsVersion?: string;
   termsAcceptedAt?: string;
   privacyConsentAt?: string;
-  termsIp?: string;
-  termsUserAgent?: string;
   privacyVersion?: string;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
@@ -262,8 +260,9 @@ export interface ActivityItem {
 /* ---------- Payments ---------- */
 
 export interface RazorpayOrder {
-  razorpayOrderId: string;
-  keyId: string;
+  /** Null when the gateway isn't configured — client must fall back to pay-at-visit. */
+  razorpayOrderId: string | null;
+  keyId: string | null;
   amountPaise: number;
   currency: "INR";
   prefill: { name: string; contact: string };
