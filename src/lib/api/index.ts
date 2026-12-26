@@ -5,7 +5,7 @@
  *   import { createBooking, getBookingsByPhone } from "@/lib/api";
  *
  * Switches between the demo store and the live HTTP API via
- * NEXT_PUBLIC_DATA_MODE (default "demo" until the backend ships).
+ * NEXT_PUBLIC_DATA_MODE (default "http"; demo only when explicitly set to "demo").
  */
 
 export * from "./types";

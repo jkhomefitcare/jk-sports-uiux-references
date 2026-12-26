@@ -798,7 +798,7 @@ export async function getBookingsByCustomerId(customerId: string) {
 
 /** Public/consumer booking DTO: nested timeline, payment, report, review + slug refs. */
 export async function getBookingDto(bookingNo: string, opts: { includeSensitive?: boolean } = {}) {
-  const includeSensitive = opts.includeSensitive ?? true;
+  const includeSensitive = opts.includeSensitive ?? false;
   const b = await getBookingByNoOrId(bookingNo);
   if (!b) return null;
 
