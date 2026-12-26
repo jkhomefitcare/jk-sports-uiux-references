@@ -1,5 +1,5 @@
 import { cancelBookingByCustomer, getBookingByNoOrId } from "@/db/repo";
-import { err, ok, readJson, unpackError } from "@/lib/api-server";
+import { apiSession, err, ok, readJson, unpackError } from "@/lib/api-server";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +24,14 @@ function mapCancelError(e: unknown) {
 /* POST /api/bookings/:id/customer-cancel — customer free-cancel within
  * 24h of booking and before any trainer is assigned. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  let session;
+  try {
+    session = await apiSession();
+  } catch (e) {
+    console.error("[bookings/[id]/customer-cancel] Clerk session lookup failed", e);
+    return err("internal_error", "Authentication service unavailable. Please try again later.", 500);
+  }
+  if (!session) return err("unauthorized", "Login required", 401);
   const { id } = await params;
   if (!(await getBookingByNoOrId(id))) return err("not_found", "Booking not found", 404);
   const parsed = bodySchema.safeParse(await readJson(request));
