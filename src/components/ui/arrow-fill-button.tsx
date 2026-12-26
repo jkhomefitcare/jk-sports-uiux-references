@@ -95,14 +95,6 @@ function ArrowFillButton({
     };
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (releaseTimeoutRef.current) {
-        window.clearTimeout(releaseTimeoutRef.current);
-      }
-    };
-  }, []);
-
   const clearPressedState = () => {
     if (releaseTimeoutRef.current) {
       window.clearTimeout(releaseTimeoutRef.current);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
 
 interface RevealProps {
@@ -16,16 +16,16 @@ interface RevealProps {
  * (once). Uses IntersectionObserver under the hood (passive — no scroll
  * listeners) and animates only transform/opacity. Respects reduced motion.
  *
- * No inline `opacity: 0` style is rendered, so SSR HTML never hides content.
- * For above-fold content, `useLayoutEffect` detects the viewport on mount
- * (before paint) so it's visible immediately with no flash. Below-fold
- * content starts hidden and animates in when scrolled into view.
+ * `initial` is always set explicitly so Framer Motion tracks the hidden
+ * starting state. A 3s mount timeout guarantees content is never left
+ * permanently invisible if the IntersectionObserver fails to fire.
  */
 export default function Reveal({ children, className, delay = 0, y = 16 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
   const reduce = useReducedMotion();
   const [alreadyVisible, setAlreadyVisible] = useState(false);
+  const mounted = true;
 
   useLayoutEffect(() => {
     if (ref.current) {
@@ -37,12 +37,23 @@ export default function Reveal({ children, className, delay = 0, y = 16 }: Revea
     }
   }, []);
 
+  // Fallback: force visibility if the observer never fires (prevents
+  // content being stuck at opacity: 0 / translateY after hydration).
+  useEffect(() => {
+    if (mounted && !inView && !alreadyVisible) {
+      const timer = setTimeout(() => setAlreadyVisible(true), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [mounted, inView, alreadyVisible]);
+
   const shouldAnimate = inView || alreadyVisible;
+  const hidden = { opacity: 0, y: reduce ? 0 : y };
 
   return (
     <motion.div
       ref={ref}
       className={className}
+      initial={hidden}
       animate={{
         opacity: shouldAnimate ? 1 : 0,
         y: shouldAnimate ? 0 : reduce ? 0 : y,
