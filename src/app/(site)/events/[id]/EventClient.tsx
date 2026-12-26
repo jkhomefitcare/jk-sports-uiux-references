@@ -6,6 +6,7 @@ import posthog from "posthog-js";
 import { useState } from "react";
 import FakeQR from "@/components/FakeQR";
 import RazorpayModal from "@/components/RazorpayModal";
+import Reveal from "@/components/Reveal";
 import { IconCalendar, IconMapPin, IconShield, IconTicket } from "@/components/icons";
 import { Modal, toast } from "@/components/ui";
 import { registerEvent, verifyPayment } from "@/lib/api";
@@ -62,11 +63,13 @@ export default function EventClient({ id }: { id: string }) {
       <Link href="/events" className="text-sm text-sage-600 hover:underline">← All events</Link>
       <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
-          <Image src={e.image} alt={e.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
-          <span className="mt-6 inline-block rounded-full bg-[#F4EBD6] px-3 py-1 text-xs font-semibold text-[#7A6222]">{e.type}</span>
-          <h1 className="font-display mt-3 text-4xl font-semibold text-sage-900">{e.name}</h1>
-          <p className="mt-2 flex items-center gap-1.5 text-sage-700"><IconCalendar className="h-4 w-4 text-sage-400" /> {fmtDate(e.date)} &nbsp;·&nbsp; <IconMapPin className="h-4 w-4 text-sage-400" /> {e.venue}</p>
-          <p className="mt-6 leading-relaxed text-sage-800">{e.description}</p>
+          <Reveal enter>
+            <Image src={e.image} alt={e.name} width={640} height={384} loading="lazy" className="h-72 w-full rounded-3xl object-cover sm:h-96" />
+            <span className="mt-6 inline-block rounded-full bg-[#F4EBD6] px-3 py-1 text-xs font-semibold text-[#7A6222]">{e.type}</span>
+            <h1 className="font-display mt-3 text-4xl font-semibold text-sage-900">{e.name}</h1>
+            <p className="mt-2 flex items-center gap-1.5 text-sage-700"><IconCalendar className="h-4 w-4 text-sage-400" /> {fmtDate(e.date)} &nbsp;·&nbsp; <IconMapPin className="h-4 w-4 text-sage-400" /> {e.venue}</p>
+            <p className="mt-6 leading-relaxed text-sage-800">{e.description}</p>
+          </Reveal>
           <div className="mt-8 grid gap-6 sm:grid-cols-2">
             <div className="card p-6">
               <h3 className="font-display text-lg font-semibold">Categories</h3>

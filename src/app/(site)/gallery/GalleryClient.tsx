@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { SectionTitle } from "@/components/ui";
+import Reveal from "@/components/Reveal";
 import { useApi, dataMode, httpGet } from "@/lib/api";
 import { getPublicPosts } from "@/lib/api";
 import { POSTS } from "@/lib/data";
@@ -22,7 +23,9 @@ export default function GalleryPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-      <SectionTitle as="h1" eyebrow="News & blog" title="Wellness tips & updates" sub="Articles by our physiotherapists and announcements from the JK team. Fully editable by the owner from the CRM." />
+      <Reveal enter>
+        <SectionTitle as="h1" eyebrow="News & blog" title="Wellness tips & updates" sub="Articles by our physiotherapists and announcements from the JK team. Fully editable by the owner from the CRM." />
+      </Reveal>
       <div className="grid gap-6 md:grid-cols-3">
         {posts.map((p) => (
           <article key={(p as { id: string }).id} className="card overflow-hidden">

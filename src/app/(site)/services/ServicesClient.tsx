@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import Reveal from "@/components/Reveal";
 import { type AdminServiceRow } from "@/lib/api";
 import { inr } from "@/lib/utils";
 import { type Mode, type ServiceCategory } from "@/lib/data";
@@ -67,17 +68,19 @@ export default function ServicesClient({ initialServices }: Props) {
       {/* Header */}
       <section className="mb-14 text-center">
         <div className="max-w-3xl mx-auto">
-          <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">
-            Services & Pricing
-          </span>
-          <h1 className="mt-4 font-headline-lg text-headline-lg text-on-surface">
-            All Services & Prices in Rourkela
-          </h1>
-          <p className="mt-4 font-body-lg text-body-lg text-on-surface-variant max-w-xl mx-auto">
-            Transparent INR pricing, no hidden fees. Pick a service, book your slot, and a verified
-            therapist comes to your home, our JK Centre, or the hospital. For multi-session
-            packages, our team schedules all sessions after booking.
-          </p>
+          <Reveal enter>
+            <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">
+              Services & Pricing
+            </span>
+            <h1 className="mt-4 font-headline-lg text-headline-lg text-on-surface">
+              All Services & Prices in Rourkela
+            </h1>
+            <p className="mt-4 font-body-lg text-body-lg text-on-surface-variant max-w-xl mx-auto">
+              Transparent INR pricing, no hidden fees. Pick a service, book your slot, and a verified
+              therapist comes to your home, our JK Centre, or the hospital. For multi-session
+              packages, our team schedules all sessions after booking.
+            </p>
+          </Reveal>
           <div
             aria-label="Service category filters"
             className="mt-6 flex flex-wrap justify-center gap-2.5"
@@ -88,7 +91,7 @@ export default function ServicesClient({ initialServices }: Props) {
                 key={pill.key}
                 type="button"
                 onClick={() => setCategory(pill.key)}
-                className={`font-label-lg text-label-lg px-4 py-2 rounded-full border transition-colors duration-200 ${
+                className={`font-label-lg text-label-lg px-4 py-2 rounded-full border ${
                   category === pill.key
                     ? "bg-primary-container text-on-primary border-primary"
                     : "bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container-low"
@@ -104,7 +107,7 @@ export default function ServicesClient({ initialServices }: Props) {
                 key={opt.value}
                 type="button"
                 onClick={() => setSort(opt.value)}
-                className={`font-label-lg text-label-lg px-4 py-2 rounded-full border transition-colors duration-200 ${
+                className={`font-label-lg text-label-lg px-4 py-2 rounded-full border ${
                   sort === opt.value
                     ? "bg-primary-container text-on-primary border-primary"
                     : "bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container-low"

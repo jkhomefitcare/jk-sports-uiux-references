@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import Reveal from "@/components/Reveal";
 import { FAQS, OWNER_PHONE, SERVICE_AREAS } from "@/lib/data";
 import { FAQ_DATA, getFAQsForCategory } from "@/lib/faq";
 import { TrackEvent } from "@/components/track-event";
@@ -41,15 +42,17 @@ export default function FAQPage() {
           }),
         }}
       />
-      <header className="mb-14 text-center">
-        <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">Help Center</span>
-        <h1 className="mt-2 font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
-          Frequently Asked Questions
-        </h1>
-        <p className="mt-4 font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto">
-          Verified answers about booking, pricing, service areas, and what to expect from JK Home Fitcare in Rourkela.
-        </p>
-      </header>
+      <Reveal enter>
+        <header className="mb-14 text-center">
+          <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">Help Center</span>
+          <h1 className="mt-2 font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
+            Frequently Asked Questions
+          </h1>
+          <p className="mt-4 font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto">
+            Verified answers about booking, pricing, service areas, and what to expect from JK Home Fitcare in Rourkela.
+          </p>
+        </header>
+      </Reveal>
 
       {/* General FAQs */}
       <section className="mb-16">
@@ -138,7 +141,7 @@ export default function FAQPage() {
             <Link
               key={a.slug}
               href={`/areas/${a.slug}`}
-              className="rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors"
+              className="rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary"
             >
               {a.name}
             </Link>
@@ -160,7 +163,7 @@ export default function FAQPage() {
             href={`https://wa.me/${OWNER_PHONE}?text=${encodeURIComponent("Hi JK Home Fitcare, I have a question about your services.")}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#25d366] text-white font-label-lg text-label-lg hover:bg-[#128c7e] transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#25d366] text-white font-label-lg text-label-lg hover:bg-[#128c7e]"
           >
             <span>WhatsApp</span>
           </a>

@@ -17,9 +17,9 @@ const STEPS = ["Service", "Place", "Time", "Details", "Confirm"];
 const TITLES = ["What do you need?", "Where should we come?", "Select a date & time", "Your details", "Review & confirm"];
 
 const PRIMARY_BTN =
-  "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg transition-all duration-200 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed";
 const GHOST_BTN =
-  "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors duration-200 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed";
 
 export default function BookingWizard({ initialServices }: { initialServices?: Service[] }) {
   const sp = useSearchParams();
@@ -293,7 +293,7 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
                   <button
                     type="button"
                     onClick={() => { setSameDay(true); setTime(""); }}
-                    className={cn("rounded-md px-3.5 py-1.5 font-label-lg text-label-lg transition-colors",
+                    className={cn("rounded-md px-3.5 py-1.5 font-label-lg text-label-lg",
                       sameDay ? "border border-outline-variant bg-surface-container-lowest text-on-surface" : "text-on-surface-variant hover:text-on-surface")}
                   >
                     Same-day
@@ -328,7 +328,7 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
                         setMode(s.modes[0]);
                         setTime("");
                       }}
-                      className={cn("flex items-center gap-3 rounded-xl border p-3 text-left transition-colors",
+                      className={cn("flex items-center gap-3 rounded-xl border p-3 text-left",
                         serviceId === s.id ? "border-primary-container bg-primary-fixed text-on-primary-fixed ring-2 ring-primary-fixed-dim" : "border-outline-variant bg-surface-container-lowest hover:border-primary")}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -521,7 +521,7 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
                   <label className="label mt-6">Have a coupon?</label>
                   <div className="flex gap-2">
                     <input className="input uppercase" value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="Try JK10" />
-                    <button type="button" onClick={applyCoupon} className="rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-2.5 font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-200">Apply</button>
+                    <button type="button" onClick={applyCoupon} className="rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-2.5 font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low">Apply</button>
                   </div>
                   {applied && <p className="mt-2 font-body-sm text-body-sm text-primary">✓ {applied} applied — you save {inr(discount)}</p>}
 

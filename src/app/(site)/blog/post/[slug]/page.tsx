@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getBlogPost, getBlogPosts, getRelatedBlogPosts, BLOG_CATEGORIES } from "@/lib/blog";
 import { SITE_URL } from "@/lib/site";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import Reveal from "@/components/Reveal";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -146,43 +147,46 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         }}
       />
 
-      <article className="mx-auto max-w-3xl px-6 py-10 sm:px-6 lg:py-16 lg:px-8">
-        <header className="mb-12">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="font-label-xs text-label-xs text-primary uppercase tracking-wider">
-              {categoryLabel}
-            </span>
-            {post.mainService && (
-              <Link
-                href={`/services/${post.mainService}`}
-                className="font-label-xs text-label-xs text-primary hover:underline"
-              >
-                → {post.mainService.replace("-", " ").replace(/\b\w/g, (c) => c.toUpperCase())} service
-              </Link>
-            )}
-          </div>
-          <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-sage-900 mb-4">
-            {post.title}
-          </h1>
-          <div className="flex flex-wrap items-center gap-4 text-sm font-body-sm text-sage-700">
-            <span>By {post.author}</span>
-            {post.reviewer && <span>· Reviewed by {post.reviewer}</span>}
-            <span>· {new Date(post.publishedDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span>
-            {post.updatedDate && <span>· Updated {new Date(post.updatedDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span>}
-            <span>· {post.readingTime} min read</span>
-          </div>
-        </header>
+      <Reveal enter>
+        <article className="mx-auto max-w-3xl px-6 py-10 sm:px-6 lg:py-16 lg:px-8">
+          <header className="mb-12">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="font-label-xs text-label-xs text-primary uppercase tracking-wider">
+                {categoryLabel}
+              </span>
+              {post.mainService && (
+                <Link
+                  href={`/services/${post.mainService}`}
+                  className="font-label-xs text-label-xs text-primary hover:underline"
+                >
+                  → {post.mainService.replace("-", " ").replace(/\b\w/g, (c) => c.toUpperCase())} service
+                </Link>
+              )}
+            </div>
+            <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-sage-900 mb-4">
+              {post.title}
+            </h1>
+            <div className="flex flex-wrap items-center gap-4 text-sm font-body-sm text-sage-700">
+              <span>By {post.author}</span>
+              {post.reviewer && <span>· Reviewed by {post.reviewer}</span>}
+              <span>· {new Date(post.publishedDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span>
+              {post.updatedDate && <span>· Updated {new Date(post.updatedDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span>}
+              <span>· {post.readingTime} min read</span>
+            </div>
+          </header>
 
-        <div className="mb-10 rounded-xl border border-outline-variant overflow-hidden">
-          <Image
-            src={post.featuredImage}
-            alt={post.title}
-            width={800}
-            height={533}
-            className="w-full h-auto object-cover"
-            loading="lazy"
-          />
-        </div>
+          <div className="mb-10 rounded-xl border border-outline-variant overflow-hidden">
+            <Image
+              src={post.featuredImage}
+              alt={post.title}
+              width={800}
+              height={533}
+              className="w-full h-auto object-cover"
+              loading="lazy"
+            />
+          </div>
+        </article>
+      </Reveal>
 
         <nav className="mb-10 p-4 rounded-lg border border-outline-variant bg-surface-container-lowest">
           <h3 className="font-label-sm text-label-sm text-sage-900 mb-3">In this article</h3>
@@ -308,15 +312,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 href={`https://wa.me/919776414450?text=${encodeURIComponent(`Hi JK Home Fitcare, I'm interested in booking ${post.title.toLowerCase()}.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#25d366] text-white font-label-lg text-label-lg hover:bg-[#128c7e] transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#25d366] text-white font-label-lg text-label-lg hover:bg-[#128c7e]"
               >
                 <span>WhatsApp</span>
               </a>
             </div>
           </div>
         </section>
-      </article>
-
       <nav className="mx-auto max-w-3xl px-6 py-4 sm:px-6 lg:px-8" aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1 text-xs font-label-xs text-sage-600">
           <li>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getLatestBlogPosts, getFeaturedBlogPosts, BLOG_CATEGORIES, type BlogCategory } from "@/lib/blog";
 import { SITE_URL } from "@/lib/site";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import Reveal from "@/components/Reveal";
 
 export const metadata: Metadata = {
   title: "Blog — Physiotherapy, Massage & Wellness in Rourkela | JK Home Fitcare",
@@ -28,15 +29,17 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 sm:px-6 lg:py-20 lg:px-8">
-      <header className="mb-12 text-center">
-        <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">Journal</span>
-        <h1 className="mt-2 font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
-          Expert guides for your wellness journey
-        </h1>
-        <p className="mt-4 font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto">
-          Verified advice on physiotherapy, massage, sports recovery, fitness, and local health — written for Rourkela.
-        </p>
-      </header>
+      <Reveal enter>
+        <header className="mb-12 text-center">
+          <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">Journal</span>
+          <h1 className="mt-2 font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
+            Expert guides for your wellness journey
+          </h1>
+          <p className="mt-4 font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto">
+            Verified advice on physiotherapy, massage, sports recovery, fitness, and local health — written for Rourkela.
+          </p>
+        </header>
+      </Reveal>
 
       {/* Category navigation */}
       <nav className="mb-10 flex flex-wrap justify-center gap-2">
@@ -44,7 +47,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
           <Link
             key={key}
             href={`/blog/category/${key}`}
-            className={`rounded-full border px-4 py-1.5 font-label-sm text-label-sm transition-colors ${
+            className={`rounded-full border px-4 py-1.5 font-label-sm text-label-sm ${
               category === key
                 ? "border-primary-container bg-primary-container text-on-primary-container"
                 : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"

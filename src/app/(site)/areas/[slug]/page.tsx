@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import Reveal from "@/components/Reveal";
 import { SITE_URL } from "@/lib/site";
 import { SERVICES } from "@/lib/data";
 import { BLOG_POSTS, getBlogPosts } from "@/lib/blog";
@@ -194,16 +195,18 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
         }}
       />
       <div className="mx-auto max-w-7xl px-6 py-10 sm:px-6 lg:py-20 lg:px-8">
-      <header className="mb-12">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="font-label-xs text-label-xs text-primary uppercase tracking-wider">Local Service Area</span>
-          <Link href="/services" className="font-label-xs text-label-xs text-primary hover:underline">→ All services</Link>
-        </div>
-        <h1 className="font-display-xl-mobile text-display-xl-mobile md:font-display-xl md:text-display-xl text-on-surface mb-4">
-          Home Wellness Services in {area.name}, Rourkela
-        </h1>
-        <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">{area.description}</p>
-      </header>
+      <Reveal enter>
+        <header className="mb-12">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="font-label-xs text-label-xs text-primary uppercase tracking-wider">Local Service Area</span>
+            <Link href="/services" className="font-label-xs text-label-xs text-primary hover:underline">→ All services</Link>
+          </div>
+          <h1 className="font-display-xl-mobile text-display-xl-mobile md:font-display-xl md:text-display-xl text-on-surface mb-4">
+            Home Wellness Services in {area.name}, Rourkela
+          </h1>
+          <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">{area.description}</p>
+        </header>
+      </Reveal>
 
       {/* Service availability */}
       <section className="mb-14">

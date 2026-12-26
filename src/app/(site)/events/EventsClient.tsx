@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import Reveal from "@/components/Reveal";
 import { EVENTS } from "@/lib/data";
 import { fmtDate, inr } from "@/lib/utils";
 
@@ -84,30 +85,32 @@ export default function EventsClient() {
       <section className="w-full max-w-7xl mx-auto px-6 pt-12 pb-16 lg:pt-16 lg:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">
-              <span className="w-2 h-2 rounded-full bg-secondary"></span>
-              <span>Rourkela Community &amp; Workshops</span>
-            </div>
-            <h1 className="font-display-xl text-display-xl text-on-surface">Move together, recover with intention.</h1>
-            <p className="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
-              From Sunday morning recovery camps in Sector 5 to social pace runs at Ispat Park, our community gatherings
-              bring Rourkela’s runners, lifters, and desk-workers together for sustainable, guided movement.
-            </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <a
-                href="#calendar"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
-              >
-                <span>Explore upcoming events</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_downward</span>
-              </a>
-              <a
-                href="#corporate"
-                className="inline-flex items-center justify-center px-6 py-3.5 rounded-lg border border-outline-variant bg-transparent text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-200 active:scale-95"
-              >
-                Corporate &amp; club programs
-              </a>
-            </div>
+            <Reveal enter>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">
+                <span className="w-2 h-2 rounded-full bg-secondary"></span>
+                <span>Rourkela Community &amp; Workshops</span>
+              </div>
+              <h1 className="font-display-xl text-display-xl text-on-surface">Move together, recover with intention.</h1>
+              <p className="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
+                From Sunday morning recovery camps in Sector 5 to social pace runs at Ispat Park, our community gatherings
+                bring Rourkela’s runners, lifters, and desk-workers together for sustainable, guided movement.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <a
+                  href="#calendar"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary active:scale-95"
+                >
+                  <span>Explore upcoming events</span>
+                  <span className="material-symbols-outlined text-[18px]">arrow_downward</span>
+                </a>
+                <a
+                  href="#corporate"
+                  className="inline-flex items-center justify-center px-6 py-3.5 rounded-lg border border-outline-variant bg-transparent text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-95"
+                >
+                  Corporate &amp; club programs
+                </a>
+              </div>
+            </Reveal>
           </div>
           <div className="lg:col-span-6">
             <div className="relative rounded-xl overflow-hidden border border-outline-variant bg-surface-container-lowest">
@@ -193,7 +196,7 @@ export default function EventsClient() {
                 </div>
                 <Link
                   href="/events/e1"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary  active:scale-95"
                 >
                   <span>Reserve Spot</span>
                   <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -218,7 +221,7 @@ export default function EventsClient() {
                 key={f.key}
                 type="button"
                 onClick={() => setFilter(f.key)}
-                className={`px-4 py-2 rounded-full font-label-lg text-label-lg transition-all duration-200 ${pillClass(filter === f.key)}`}
+                className={`px-4 py-2 rounded-full font-label-lg text-label-lg ${pillClass(filter === f.key)}`}
               >
                 {f.label}
               </button>
@@ -230,7 +233,7 @@ export default function EventsClient() {
           {visible.map((e) => (
             <article
               key={e.title}
-              className="rounded-xl bg-surface-container-lowest border border-outline-variant p-6 flex flex-col justify-between gap-6 transition-all duration-200 hover:border-primary"
+              className="rounded-xl bg-surface-container-lowest border border-outline-variant p-6 flex flex-col justify-between gap-6  hover:border-primary"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -246,7 +249,7 @@ export default function EventsClient() {
                   <button
                     type="button"
                     onClick={e.action.run}
-                    className="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
+                    className="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary  active:scale-95"
                   >
                     {e.action.label}
                   </button>
@@ -369,7 +372,7 @@ export default function EventsClient() {
                     )}
                     <button
                       type="submit"
-                      className="ml-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
+                      className="ml-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary  active:scale-95"
                     >
                       <span>Request a Group Session</span>
                       <span className="material-symbols-outlined text-[18px]">send</span>

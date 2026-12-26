@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import Reveal from "@/components/Reveal";
 
 import { SITE_URL } from "@/lib/site";
 import { SERVICES, TRAINERS } from "@/lib/data";
@@ -54,33 +55,35 @@ export default function AboutPage() {
       <section className="w-full max-w-7xl mx-auto px-6 pt-12 pb-16 md:pt-20 md:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant">
-              <span className="w-2 h-2 rounded-full bg-secondary"></span>
-              <span className="font-label-sm text-label-sm text-on-surface-variant">Our Story · Rourkela, Odisha</span>
-            </div>
-            <h1 className="font-display-xl-mobile text-display-xl-mobile md:font-display-xl md:text-display-xl text-on-surface">
-              Clinical-grade sports physiotherapy, rooted in Rourkela.
-            </h1>
-            <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
-              JK Home Fitcare was founded with a quiet conviction: recovery shouldn’t require traveling to a
-              metro city or navigating rushed, impersonal clinics. We bring evidence-based sports rehabilitation and
-              unhurried home-visit physiotherapy directly to athletes, families, and active adults across Rourkela.
-            </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <a
-                href="#studio"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95"
-              >
-                <span>Visit Sector 5 Studio</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </a>
-              <a
-                href="#philosophy"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-200 active:scale-95"
-              >
-                <span>Our Philosophy</span>
-              </a>
-            </div>
+            <Reveal enter>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant">
+                <span className="w-2 h-2 rounded-full bg-secondary"></span>
+                <span className="font-label-sm text-label-sm text-on-surface-variant">Our Story · Rourkela, Odisha</span>
+              </div>
+              <h1 className="font-display-xl-mobile text-display-xl-mobile md:font-display-xl md:text-display-xl text-on-surface">
+                Clinical-grade sports physiotherapy, rooted in Rourkela.
+              </h1>
+              <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
+                JK Home Fitcare was founded with a quiet conviction: recovery shouldn’t require traveling to a
+                metro city or navigating rushed, impersonal clinics. We bring evidence-based sports rehabilitation and
+                unhurried home-visit physiotherapy directly to athletes, families, and active adults across Rourkela.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <a
+                  href="#studio"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary active:scale-95"
+                >
+                  <span>Visit Sector 5 Studio</span>
+                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </a>
+                <a
+                  href="#philosophy"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-95"
+                >
+                  <span>Our Philosophy</span>
+                </a>
+              </div>
+            </Reveal>
           </div>
           <div className="lg:col-span-5">
             <div className="relative rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant p-2">
@@ -157,7 +160,7 @@ export default function AboutPage() {
               {VALUES.map((v) => (
                 <div
                   key={v.title}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex items-start gap-4 hover:bg-surface-container-low transition-colors duration-200"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex items-start gap-4 hover:bg-surface-container-low"
                 >
                   <div className="w-11 h-11 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined">{v.icon}</span>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { LikeButton } from "@/components/LikeButton";
 import { Avatar, VerifiedBadge } from "@/components/ui";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import Reveal from "@/components/Reveal";
 import { getPublicTrainers, useApi, type Trainer } from "@/lib/api";
 import { useMemo, useState } from "react";
 
@@ -88,7 +89,8 @@ export default function CareTeamClient() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">
+              <Reveal enter>
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">
                 <span className="w-2 h-2 rounded-full bg-secondary"></span>
                 <span>Rourkela&apos;s Multidisciplinary Care Collective</span>
               </div>
@@ -120,6 +122,7 @@ export default function CareTeamClient() {
                   </div>
                 </div>
               </div>
+            </Reveal>
             </div>
             <div className="lg:col-span-5">
               <div className="relative h-80 md:h-[420px] rounded-xl overflow-hidden bg-surface-container-low border border-outline-variant">
@@ -149,7 +152,7 @@ export default function CareTeamClient() {
                     key={s}
                     type="button"
                     onClick={() => setSpecialty(s)}
-                    className={`px-4 py-2 rounded-lg font-label-lg text-label-lg transition-all duration-200 active:scale-[0.98] ${specialtyBtnClass(specialty === s)}`}
+                    className={`px-4 py-2 rounded-lg font-label-lg text-label-lg active:scale-[0.98] ${specialtyBtnClass(specialty === s)}`}
                   >
                     {s}
                   </button>
@@ -165,7 +168,7 @@ export default function CareTeamClient() {
                     key={a}
                     type="button"
                     onClick={() => setAvailability(a)}
-                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-label-lg text-label-lg transition-all duration-200 active:scale-[0.98] ${availabilityBtnClass(availability === a)}`}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-label-lg text-label-lg active:scale-[0.98] ${availabilityBtnClass(availability === a)}`}
                   >
                     {a === "Home Visit" && <span className="material-symbols-outlined text-[18px]">home</span>}
                     {a === "Studio" && <span className="material-symbols-outlined text-[18px]">apartment</span>}
@@ -202,7 +205,7 @@ export default function CareTeamClient() {
             {visible.map((person) => (
               <article
                 key={person.id}
-                className="flex flex-col justify-between bg-surface-container-lowest rounded-xl border border-outline-variant p-6 transition-all duration-200 hover:shadow-md"
+                className="flex flex-col justify-between bg-surface-container-lowest rounded-xl border border-outline-variant p-6 hover:shadow-md"
               >
                 <div>
                   <div className="relative mb-5 h-64 rounded-lg overflow-hidden bg-surface-container-low">
@@ -259,7 +262,7 @@ export default function CareTeamClient() {
               <button
                 type="button"
                 onClick={reset}
-                className="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors"
+                className="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary"
               >
                 Reset Filters
               </button>

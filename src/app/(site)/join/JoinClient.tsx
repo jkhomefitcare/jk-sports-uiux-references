@@ -11,6 +11,7 @@ import { AREAS } from "@/lib/data";
 import { uploadToStorage } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import TrainerAgreementContent from "@/components/legal/TrainerAgreementContent";
+import Reveal from "@/components/Reveal";
 import { TRAINER_AGREEMENT_VERSION } from "@/lib/legal";
 
 const ROLES = [
@@ -147,15 +148,17 @@ export function JoinClient() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
-      <div className="mb-8">
-        <span className="inline-flex items-center gap-2 rounded-full bg-surface-container px-3.5 py-1.5 font-label-sm text-label-sm text-primary">
-          <span className="h-2 w-2 rounded-full bg-secondary" /> Trainer onboarding
-        </span>
-        <h1 className="mt-3 font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Join the JK care team</h1>
-        <p className="mt-2 max-w-2xl font-body-lg text-body-lg text-on-surface-variant">
-          Verified professionals across Rourkela — massage therapists, physiotherapists, coaches and yoga practitioners. Tell us about yourself, upload a photo, and we&apos;ll be in touch.
-        </p>
-      </div>
+      <Reveal enter>
+        <div className="mb-8">
+          <span className="inline-flex items-center gap-2 rounded-full bg-surface-container px-3.5 py-1.5 font-label-sm text-label-sm text-primary">
+            <span className="h-2 w-2 rounded-full bg-secondary" /> Trainer onboarding
+          </span>
+          <h1 className="mt-3 font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Join the JK care team</h1>
+          <p className="mt-2 max-w-2xl font-body-lg text-body-lg text-on-surface-variant">
+            Verified professionals across Rourkela — massage therapists, physiotherapists, coaches and yoga practitioners. Tell us about yourself, upload a photo, and we&apos;ll be in touch.
+          </p>
+        </div>
+      </Reveal>
 
       <div className="space-y-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6 md:p-8">
         {/* photo */}
