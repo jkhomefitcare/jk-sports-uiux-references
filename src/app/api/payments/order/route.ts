@@ -22,9 +22,6 @@ export async function POST(request: Request) {
   // otherwise corrupt the Basic auth header sent to Razorpay.
   const keyId = process.env.RAZORPAY_KEY_ID?.replace(/^\uFEFF/, '');
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.replace(/^\uFEFF/, '');
-  if (!keyId || !keySecret) {
-    return err("not_implemented", "Online payment gateway is not configured yet — pay at the visit (cash / UPI).", 501);
-  }
 
   const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success) return err("validation_error", "Invalid request");
@@ -32,6 +29,13 @@ export async function POST(request: Request) {
   try {
     const b = await getBookingByNoOrId(parsed.data.bookingNo);
     if (!b) return err("not_found", "Booking not found", 404);
+
+    // Gateway not configured: return an explicit null order (with the DB
+    // total) so the client cleanly falls back to pay-at-visit.
+    const payablePaise = b.pricePaise - (b.discountPaise ?? 0);
+    if (!keyId || !keySecret) {
+      return ok({ razorpayOrderId: null, keyId: null, amountPaise: payablePaise, currency: "INR", payAtVisit: true });
+    }
 
     // Idempotency: if a Razorpay order already exists for this booking, return it
     // instead of creating a duplicate order on Razorpay's side.
@@ -67,9 +71,10 @@ export async function POST(request: Request) {
       }),
     });
 
-    const data = (await res.json()) as { id?: string; error?: { description?: string } };
+    const data = (await res.json()) as { id?: string };
     if (!res.ok || !data.id) {
-      return err("internal_error", `Payment gateway error: ${data.error?.description ?? "could not create order"}`, 502);
+      console.error("[payments/order] Razorpay order creation failed", res.status);
+      return err("internal_error", "Payment gateway error — pay at the visit (cash / UPI)", 502);
     }
 
     await storeRazorpayOrder(b.bookingNo, data.id);

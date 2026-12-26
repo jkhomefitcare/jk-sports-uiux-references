@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { Metric, PageHeader } from "@/components/admin";
-import { useAdminData } from "@/lib/api";
+import { toast } from "@/components/ui";
+import { markPaid, useAdminData } from "@/lib/api";
 import { bookingTotal, serviceOf } from "@/lib/store";
-import { cn, inr } from "@/lib/utils";
+import { cn, inr, ymd } from "@/lib/utils";
 
 const FILTERS = ["all", "Paid", "Pending"] as const;
 
@@ -41,6 +42,37 @@ export default function PaymentsPage() {
   const allPending = allRows.filter((r) => !r.paid).reduce((a, r) => a + r.amount, 0);
   const allOnline = allRows.filter((r) => r.paid && ["UPI", "CARD", "ONLINE", "NETBANKING"].includes((r.method ?? "").toUpperCase())).reduce((a, r) => a + r.amount, 0);
 
+  // On-site collections recorded by trainers, awaiting owner UTR verification.
+  const pendingVerification = s.bookings.filter(
+    (b) =>
+      ["completed", "departed"].includes(b.status) &&
+      ((b.payment as { status: string }).status === "pending_owner_verification" ||
+        (b.payment.status !== "paid" && (b.payment.mode === "cash" || b.payment.mode === "upi"))),
+  );
+  const trainerName = (id?: string) => s.trainers.find((t) => t.id === id)?.name ?? id ?? "Unassigned";
+  const todayStr = ymd(new Date());
+  const dailyByTrainer = pendingVerification
+    .filter((b) => b.date === todayStr)
+    .reduce<{ trainer: string; amount: number; count: number }[]>((acc, b) => {
+      const name = trainerName(b.trainerId);
+      const row = acc.find((r) => r.trainer === name) ?? { trainer: name, amount: 0, count: 0 };
+      row.amount += bookingTotal(b);
+      row.count += 1;
+      if (!acc.includes(row)) acc.push(row);
+      return acc;
+    }, [])
+    .sort((a, b) => b.amount - a.amount);
+
+  const verifyCollection = async (bookingId: string, method: "cash" | "upi") => {
+    try {
+      await markPaid(bookingId, method);
+      toast("Payment verified — marked paid");
+      void s.refresh?.();
+    } catch {
+      toast("Could not verify payment — try again");
+    }
+  };
+
   const pill = (active: boolean) =>
     cn("whitespace-nowrap rounded-full px-4 py-2 font-label-lg text-label-lg transition-colors", active ? "bg-primary text-on-primary" : "border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low");
 
@@ -57,6 +89,33 @@ export default function PaymentsPage() {
         <Metric icon={<span className="material-symbols-outlined text-[18px]">qr_code_2</span>} label="Online share" value={inr(allOnline)} hint="Razorpay-verified" />
         <Metric icon={<span className="material-symbols-outlined text-[18px]">receipt_long</span>} label="Transactions" value={allRows.length} />
       </div>
+
+      {pendingVerification.length > 0 && (
+        <section className="mb-6 rounded-xl border border-tertiary-fixed-variant/40 bg-tertiary-fixed/30 p-5">
+          <h3 className="font-headline-sm text-headline-sm text-on-surface">Awaiting owner verification ({pendingVerification.length})</h3>
+          <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Trainers logged these cash/UPI collections at the visit. Verify the UTR/reference, then mark paid.</p>
+          {dailyByTrainer.length > 0 && (
+            <p className="mt-2 font-body-sm text-body-sm text-on-surface">
+              Today by trainer: {dailyByTrainer.map((r) => `${r.trainer} · ${inr(r.amount)} (${r.count})`).join(" · ")}
+            </p>
+          )}
+          <div className="mt-3 divide-y divide-outline-variant/60">
+            {pendingVerification.map((b) => (
+              <div key={b.id} className="flex flex-wrap items-center gap-3 py-3">
+                <span className="font-label-lg text-label-lg text-primary tabular-nums">{b.id}</span>
+                <span className="font-body-md text-body-md text-on-surface">{b.name} · {serviceOf(b.service).name}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{trainerName(b.trainerId)} · {(b.payment.mode ?? "").toUpperCase()} · {inr(bookingTotal(b))}</span>
+                <button
+                  className="ml-auto rounded-lg bg-primary-container px-3 py-1.5 font-label-lg text-label-lg text-on-primary hover:bg-primary"
+                  onClick={() => void verifyCollection(b.id, b.payment.mode === "cash" ? "cash" : "upi")}
+                >
+                  Verify &amp; mark paid
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {FILTERS.map((f) => <button key={f} className={pill(filter === f)} onClick={() => setFilter(f)}>{f === "all" ? "All" : f}</button>)}

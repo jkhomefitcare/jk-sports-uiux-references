@@ -240,7 +240,7 @@ export interface CreateBookingInput {
 
 
 
-export async function createBooking(input: CreateBookingInput): Promise<{ booking: Booking; razorpayOrderId?: string; keyId?: string }> {
+export async function createBooking(input: CreateBookingInput): Promise<{ booking: Booking; razorpayOrderId?: string | null; keyId?: string | null }> {
 
   if (dataMode() === "demo") {
 
@@ -250,7 +250,7 @@ export async function createBooking(input: CreateBookingInput): Promise<{ bookin
 
   }
 
-  return httpPost<{ booking: Booking; razorpayOrderId?: string; keyId?: string }>("/api/bookings", input);
+  return httpPost<{ booking: Booking; razorpayOrderId?: string | null; keyId?: string | null }>("/api/bookings", input);
 
 }
 

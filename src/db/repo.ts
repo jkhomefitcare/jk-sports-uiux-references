@@ -938,7 +938,12 @@ export async function completeService(
     payoutHold,
   };
   if (input.collected && b.paymentStatus !== "paid") {
-    patch.paymentStatus = "paid";
+    // On-site cash/UPI is only *recorded* here — it becomes paid only after
+    // the owner verifies the collection (see verifyCollection).
+    patch.paymentStatus =
+      (await enumLabelExists("payment_status", "pending_owner_verification"))
+        ? "pending_owner_verification"
+        : "pending";
     patch.paymentMethod = input.collected;
   }
   await updateBooking(b.id, patch);
@@ -1062,13 +1067,34 @@ export async function settleOnlinePayment(orderId: string, paymentId: string, op
   return b;
 }
 
-export async function markPaid(id: string, method: "cash" | "upi") {
+/** Trainer records cash/UPI collected at the visit. Stays unpaid until the owner verifies. */
+export async function recordCollection(id: string, method: "cash" | "upi") {
   const b = await getBookingByNoOrId(id);
   if (!b) return false;
-  await updateBooking(b.id, { paymentStatus: "paid", paymentMethod: method });
-  await addTimeline(b.id, `Payment received · ${method.toUpperCase()}`, "owner");
-  await pushActivity(`${b.bookingNo} · paid via ${method.toUpperCase()}`, "payment");
+  const status =
+    (await enumLabelExists("payment_status", "pending_owner_verification"))
+      ? "pending_owner_verification"
+      : "pending";
+  await updateBooking(b.id, { paymentStatus: status, paymentMethod: method });
+  await addTimeline(b.id, `Cash/UPI collected by trainer · ${method.toUpperCase()} · pending owner verification`, "trainer");
+  await pushActivity(`${b.bookingNo} · ${method.toUpperCase()} collected · pending owner verification`, "payment");
   return true;
+}
+
+/** Owner verifies a recorded collection (UTR/reference checked) and marks paid. */
+export async function verifyCollection(id: string, method?: "cash" | "upi") {
+  const b = await getBookingByNoOrId(id);
+  if (!b) return false;
+  const effective: "cash" | "upi" | "online" | "none" =
+    method ?? (b.paymentMethod === "cash" || b.paymentMethod === "upi" ? b.paymentMethod : "upi");
+  await updateBooking(b.id, { paymentStatus: "paid", paymentMethod: effective, paymentSettledAt: new Date() });
+  await addTimeline(b.id, `Payment verified by owner · ${String(effective).toUpperCase()}`, "owner");
+  await pushActivity(`${b.bookingNo} · payment verified · ${String(effective).toUpperCase()}`, "payment");
+  return true;
+}
+
+export async function markPaid(id: string, method: "cash" | "upi") {
+  return verifyCollection(id, method);
 }
 
 /* ---------------------------------- QR sessions ---------------------------------- */
@@ -2711,7 +2737,7 @@ export async function markTrainerPaid(code: string) {
   // Payout lock: never pay held/disputed sessions, and wait for the
   // customer's receipt confirmation (or the 24h auto-release window).
   const payable = rows.filter((b) => {
-    if (b.paymentStatus === "paid" || b.payoutHold || b.disputeFlag) return false;
+    if (b.paymentStatus === "paid" || b.paymentStatus === "pending_owner_verification" || b.payoutHold || b.disputeFlag) return false;
     if (b.customerConfirmedAt) return true;
     return b.departedAt != null && Date.now() - new Date(b.departedAt).getTime() > PAYOUT_CONFIRM_WINDOW_MS;
   });
