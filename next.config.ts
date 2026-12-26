@@ -67,6 +67,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/api/customer/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

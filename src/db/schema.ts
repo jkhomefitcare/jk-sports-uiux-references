@@ -34,7 +34,10 @@ export const services = pgTable("services", {
   checklist: text("checklist").array().notNull(),
   badge: text("badge"),
   active: boolean("active").default(true).notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+  // NOTE: `updated_at` is added to the DB by drizzle/0022 but intentionally
+  // NOT mapped here yet: Drizzle select() would reference the column and
+  // 500 every services read until the migration is applied. Re-add
+  // `updatedAt: timestamp("updated_at", ...)` after 0022 is run.
 }, (t) => [
   check("services_price_nonneg", sql`${t.pricePaise} >= 0`),
 ]);
