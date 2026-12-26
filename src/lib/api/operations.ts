@@ -274,6 +274,15 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
 
 }
 
+/** Customer free-cancel: only while unassigned AND within 24h of booking creation. */
+export async function cancelBookingByCustomer(bookingId: string, input: { reason?: string }): Promise<void> {
+
+  if (dataMode() === "demo") return demoCancelBooking(bookingId);
+
+  return httpPost("/api/bookings/" + encodeURIComponent(bookingId) + "/customer-cancel", input);
+
+}
+
 
 
 export async function assignTrainer(bookingId: string, trainerId: string): Promise<void> {

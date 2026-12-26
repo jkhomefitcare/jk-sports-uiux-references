@@ -1,7 +1,9 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useRouter, useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
 import { Avatar, toast } from "@/components/ui";
 import VisitQr from "@/components/VisitQr";
 import type { Booking } from "@/lib/api";
@@ -111,14 +113,11 @@ function BookingCard({ b }: { b: Booking }) {
   const [disputeBusy, setDisputeBusy] = useState(false);
   const [verifiedChecklist, setVerifiedChecklist] = useState<string[]>([]);
   const [cancelBusy, setCancelBusy] = useState(false);
-  const cancelDisabled = b.trainerId || b.status === "cancelled" || b.status === "completed";
-  const cancelLockedAfterWindow = b.createdAt && Date.now() - new Date(b.createdAt).getTime() > 24 * 60 * 60 * 1000;
+  const cancelDisabled = Boolean(b.trainerId) || b.status === "cancelled" || b.status === "completed";
   const cancelDisabledReason = b.trainerId
     ? "A trainer has been assigned — contact JK Admin to cancel."
-    : cancelLockedAfterWindow
-      ? "Free cancellation expired 24h after booking — contact JK Admin to cancel."
-      : null;
-  const isCancelDisabled = cancelDisabled || cancelLockedAfterWindow || b.status === "cancelled";
+    : "Free cancellation expired 24h after booking — contact JK Admin to cancel.";
+  const isCancelDisabled = cancelDisabled || b.status === "cancelled";
 
   const handleDispute = async () => {
     if (!disputeReason.trim()) return;
