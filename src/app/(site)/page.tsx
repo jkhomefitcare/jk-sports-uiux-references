@@ -155,7 +155,16 @@ function FAQSkeleton() {
 }
 
 export default async function HomePage() {
-  const userRole = await getCurrentUserRole();
+  // Clerk's currentUser() throws when keys are missing/invalid (e.g. this
+  // repo deployed without CLERK_SECRET_KEY), which 500s the entire page —
+  // the "content is not loading" report. Degrade to the public
+  // (signed-out) view instead of failing the whole render.
+  let userRole: Awaited<ReturnType<typeof getCurrentUserRole>> = null;
+  try {
+    userRole = await getCurrentUserRole();
+  } catch (err) {
+    console.error("[home] auth lookup failed; rendering public page", err);
+  }
 
   return (
     <>
