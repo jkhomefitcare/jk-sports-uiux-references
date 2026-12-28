@@ -12,6 +12,8 @@ import { DynamicReviewsSection, DynamicServiceRating, DynamicTestimonialCarousel
 import Testimonial2 from "@/components/ui/testimonial-section-2";
 export const revalidate = 3600; // ISR: DB catalogue refreshes hourly (admin edits also revalidate on save)
 
+const HERO_IMG = "/carewell-home-physiotherapy-session.webp";
+
 const STEPS = [
   { icon: "smartphone", title: "Book (phone only)", desc: "Pick your service and preferred time. No app download or account required." },
   { icon: "support_agent", title: "We confirm & assign", desc: "Our Rourkela care coordinator calls personally to match you with a specialist." },
@@ -179,6 +181,14 @@ export default async function HomePage() {
       {/* 1. Cinematic Editorial Hero — always eager (above fold) */}
       <section className="relative w-full overflow-hidden bg-inverse-surface">
         <div className="relative flex min-h-[calc(100svh-140px)] items-center lg:min-h-[760px]">
+          <Image
+            fill
+            priority
+            sizes="100vw"
+            src={HERO_IMG}
+            alt="Physiotherapist guiding a client through an in-home session"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:py-24">
             <Reveal enter className="space-y-6 text-inverse-on-surface lg:col-span-6 bg-surface-container-lowest/20 backdrop-blur-sm rounded-2xl p-8 lg:p-12" data-enter>
               <p className="font-label-sm text-label-sm uppercase tracking-widest text-primary-fixed">Home · Hospital · JK Centre — Rourkela</p>
