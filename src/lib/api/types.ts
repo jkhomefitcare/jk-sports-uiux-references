@@ -186,6 +186,19 @@ export interface Booking {
   payoutHold?: boolean;
   /** Customer raised a concern during/just after the session. */
   disputeFlag?: boolean;
+  /** Clerk user ID (user_…), populated after the guest signs up and their
+   *  pre-sign-up bookings are linked to their account. */
+  clerkUserId?: string;
+  /** Guest identifier set at booking time for account-less bookings; stored
+   *  in localStorage (jk-guest-id) so the same device can later link the
+   *  booking to a new Clerk account. */
+  guestId?: string;
+  /** True while the booking has no linked Clerk account. Flipped to false
+   *  after post-sign-up linking. */
+  isGuest?: boolean;
+  /** Email captured at booking time, used as a fallback matching key when
+   *  linking a guest booking to a newly created Clerk account. */
+  email?: string;
 }
 
 export interface Customer {

@@ -9,8 +9,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useSignUp } from "@clerk/nextjs";
+import { useSignUp, useAuth } from "@clerk/nextjs";
 import { toast } from "@/components/ui";
+import { linkGuestBookings } from "@/lib/api";
 
 function clerkErrorMessage(error: unknown): string {
   if (error && typeof error === "object") {
@@ -21,11 +22,29 @@ function clerkErrorMessage(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
+/** After a Clerk account is created, link any guest bookings made on this
+ *  device (by guestId or email) to the new Clerk user so the dashboard
+ *  shows their pre-sign-up sessions. */
+async function linkGuestBookingsAfterSignUp(userId: string, email: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  let guestId: string | null = null;
+  try { guestId = window.localStorage.getItem("jk-guest-id"); } catch { /* ignore */ }
+  try {
+    const { linked } = await linkGuestBookings({ clerkUserId: userId, guestId, email });
+    if (linked > 0) {
+      toast(`Welcome! ${linked} session(s) from before your account are now linked.`);
+    }
+  } catch {
+    // Linking is best-effort; the user can still track by phone on the dashboard.
+  }
+}
+
 type Mode = "sign-up" | "verify" | "continue";
 
 export function useSignUpFlow() {
   const router = useRouter();
   const { signUp, fetchStatus } = useSignUp();
+  const { userId } = useAuth();
   const [mode, setMode] = useState<Mode>("sign-up");
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
@@ -81,6 +100,7 @@ export function useSignUpFlow() {
     }
 
     if (signUp.status === "complete") {
+      if (userId) await linkGuestBookingsAfterSignUp(userId, signUp.emailAddress ?? email.trim());
       await finalizeToLand();
       return;
     }
@@ -117,6 +137,7 @@ export function useSignUpFlow() {
       return;
     }
     if (signUp.status === "complete") {
+      if (userId) await linkGuestBookingsAfterSignUp(userId, signUp.emailAddress ?? email.trim());
       toast("Account created — welcome to JK Home Fitcare!");
       await finalizeToLand();
       return;
@@ -147,6 +168,7 @@ export function useSignUpFlow() {
       return;
     }
     if (signUp.status === "complete") {
+      if (userId) await linkGuestBookingsAfterSignUp(userId, signUp.emailAddress ?? email.trim());
       toast("Account created — welcome to JK Home Fitcare!");
       await finalizeToLand();
       return;

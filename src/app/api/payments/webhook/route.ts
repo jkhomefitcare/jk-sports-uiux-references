@@ -42,7 +42,9 @@ export async function POST(request: Request) {
   const signature = request.headers.get("x-razorpay-signature") ?? "";
 
   const expected = createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
-  if (!timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(signature, "hex"))) {
+  const expectedBuf = Buffer.from(expected, "hex");
+  const sigBuf = Buffer.from(signature, "hex");
+  if (expectedBuf.length !== sigBuf.length || !timingSafeEqual(expectedBuf, sigBuf)) {
     return err("unauthorized", "Invalid webhook signature", 401);
   }
 
@@ -53,7 +55,7 @@ export async function POST(request: Request) {
   const payment = payload.payment.entity;
 
   // Only act on successful payments.
-  if (event !== "payment.captured" && payment.status !== "captured") {
+  if (event !== "payment.captured" || payment.status !== "captured") {
     return ok({ ok: true, skipped: true, reason: `event ${event} not actionable` });
   }
 

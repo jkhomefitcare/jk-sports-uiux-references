@@ -156,6 +156,15 @@ export const bookings = pgTable("bookings", {
   termsIp: text("terms_ip"),
   termsUserAgent: text("terms_user_agent"),
   privacyVersion: text("privacy_version"),
+  // Guest → account linking. guest_id is set at booking time for account-less
+  // bookings and stored in localStorage (jk-guest-id). After the user signs up
+  // with Clerk, clerk_user_id is populated and is_guest is flipped to false,
+  // so the dashboard shows their pre-sign-up sessions too. email is captured
+  // at booking time as a fallback matching key.
+  clerkUserId: text("clerk_user_id"),
+  guestId: text("guest_id"),
+  isGuest: boolean("is_guest").default(true).notNull(),
+  email: text("email"),
 }, (t) => [
   check("bookings_discount_lte_price", sql`${t.discountPaise} <= ${t.pricePaise}`),
   index("bookings_customer_phone_idx").on(t.customerPhone),
@@ -163,6 +172,9 @@ export const bookings = pgTable("bookings", {
   index("bookings_status_idx").on(t.status),
   index("bookings_date_time_idx").on(t.date, t.time),
   index("bookings_trainer_status_idx").on(t.trainerId, t.status),
+  index("bookings_clerk_user_id_idx").on(t.clerkUserId),
+  index("bookings_guest_id_idx").on(t.guestId),
+  index("bookings_email_idx").on(t.email),
 ]);
 
 export const bookingTimeline = pgTable("booking_timeline", {

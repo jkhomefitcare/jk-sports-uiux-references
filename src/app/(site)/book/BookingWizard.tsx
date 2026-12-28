@@ -38,6 +38,7 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
   const [pref, setPref] = useState<"any" | "male" | "female">("any");
   const [name, setName] = useState(sp.get("name") ?? "");
   const [phone, setPhone] = useState(sp.get("phone") ?? "");
+  const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
   const [area, setArea] = useState("");
   const [notes, setNotes] = useState("");
@@ -50,6 +51,22 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
   const [rzp, setRzp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<Booking | null>(null);
+
+  /** Anonymous guest id for this device. Generated once per booking session
+   *  and stored in localStorage so the same device can later link the booking
+   *  to a new Clerk account after sign-up. */
+  const [guestId] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      const existing = window.localStorage.getItem("jk-guest-id");
+      if (existing) return existing;
+      const id = "guest_" + crypto.randomUUID();
+      window.localStorage.setItem("jk-guest-id", id);
+      return id;
+    } catch {
+      return "guest_" + crypto.randomUUID();
+    }
+  });
 
   const service = catalog.find((s) => s.id === serviceId);
   const discount = service && applied ? Math.round(service.price * COUPONS[applied]) : 0;
@@ -87,9 +104,10 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
     try {
       const { booking, razorpayOrderId, keyId } = await createBooking({
         serviceSlug: service.id, mode, date: effectiveDate, time, sameDay, therapistPref: pref,
-        name: name.trim(), phone, address: address.trim(), area,
+        name: name.trim(), phone, address: address.trim(), area, email,
         notes: notes || undefined, painAreas: pain.length ? pain : undefined, coupon: applied || undefined, payOnline: paid,
         acceptedTerms: acceptedTerms as true, termsVersion: TERMS_VERSION,
+        guestId,
       });
       posthog.capture("booking_created", {
         service_id: service.id,
@@ -243,6 +261,9 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href={`/my-bookings?phone=${encodeURIComponent(done.customerPhone)}`} className={PRIMARY_BTN}>Track my booking</Link>
+          {done.email && (
+            <Link href="/sign-up" className={PRIMARY_BTN}>Create account — track this session</Link>
+          )}
           <Link href="/admin/bookings" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-secondary-container text-on-primary font-label-lg text-label-lg hover:bg-secondary transition-all duration-200 active:scale-[0.98]">See it in the Owner CRM</Link>
           <Link href="/" className={GHOST_BTN}>Back to home</Link>
         </div>
@@ -463,6 +484,11 @@ export default function BookingWizard({ initialServices }: { initialServices?: S
                   <div>
                     <label className="label">Full name</label>
                     <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sneha Patra" />
+                  </div>
+                  <div>
+                    <label className="label">Email address (optional)</label>
+                    <input className="input" autoComplete="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+                    <p className="mt-1 font-body-xs text-body-xs text-on-surface-variant">Used to link this session to your account if you sign up later.</p>
                   </div>
                   <div>
                     <label className="label">Mobile number (WhatsApp)</label>

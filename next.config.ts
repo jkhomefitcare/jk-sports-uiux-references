@@ -97,11 +97,11 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://*.vercel.app https://*.posthog.com https://*.clerk.com https://*.clerk.accounts.dev https://checkout.razorpay.com https://www.google.com https://www.gstatic.com https://www.googletagmanager.com",
+              "script-src 'self' 'unsafe-inline' https://*.vercel.app https://*.posthog.com https://*.clerk.com https://*.clerk.accounts.dev https://checkout.razorpay.com https://www.google.com https://www.gstatic.com https://www.googletagmanager.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "img-src 'self' data: https:",
               "font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com",
-              "connect-src 'self' https://api.razorpay.com https://*.posthog.com https://api.clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://*.supabase.co https://us.i.posthog.com https://eu.i.posthog.com https://*.ingest.sentry.io https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com",
+              "connect-src 'self' https://api.razorpay.com https://*.posthog.com https://api.clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://*.supabase.co https://us.i.posthog.com https://eu.i.posthog.com https://*.ingest.sentry.io https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
               "frame-src 'self' https://*.clerk.com https://*.clerk.accounts.dev https://*.razorpay.com https://www.googletagmanager.com",
               "base-uri 'self'",
               "form-action 'self'",

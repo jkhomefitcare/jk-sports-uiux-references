@@ -7,7 +7,7 @@ import { AuthGate } from "@/components/AuthGate";
 import VisitQr from "@/components/VisitQr";
 import { ExerciseVisual } from "@/components/ExerciseVisual";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
-import { completeWorkoutItem, dataMode, getBookingsByPhone, getCustomerWorkouts, type Booking, type CustomerWorkout } from "@/lib/api";
+import { completeWorkoutItem, dataMode, getBookingsByClerkUserId, getBookingsByPhone, getCustomerWorkouts, type Booking, type CustomerWorkout } from "@/lib/api";
 import { EVENTS, PRODUCTS, SERVICES, TRAINERS } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
@@ -115,13 +115,18 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
   useEffect(() => {
     let mounted = true;
     (async () => {
-      if (!phone) {
-        if (mounted) setBookings([]);
-        return;
-      }
       try {
-        const rows = await getBookingsByPhone(phone);
-        if (mounted) setBookings(rows);
+        // Bookings linked to this Clerk account (includes pre-sign-up guest
+        // bookings linked after account creation).
+        const clerkRows = user.id ? await getBookingsByClerkUserId(user.id).catch(() => [] as Booking[]) : [];
+        // Bookings saved on this device by phone (guest bookings not yet linked,
+        // or bookings made with a different number than the profile phone).
+        const phoneRows = phone ? await getBookingsByPhone(phone).catch(() => [] as Booking[]) : [];
+        // Merge, deduplicating by booking id (clerk-linked bookings take
+        // precedence so phone-based duplicates don't shadow them).
+        const byId = new Map<string, Booking>();
+        for (const b of [...phoneRows, ...clerkRows]) byId.set(b.id, b);
+        if (mounted) setBookings(Array.from(byId.values()));
       } catch {
         if (mounted) setBookings([]);
       }
@@ -129,7 +134,7 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
     return () => {
       mounted = false;
     };
-  }, [phone]);
+  }, [phone, user.id]);
 
   const d = useMemo(() => {
     const list = bookings ?? [];

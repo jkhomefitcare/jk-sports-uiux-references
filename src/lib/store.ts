@@ -81,6 +81,11 @@ export interface Booking {
   plan?: { title: string; detail?: string }[];
   visitToken?: string;
   workout?: WorkoutDto | null;
+  /** Guest → account linking fields (populated at booking time / post-sign-up). */
+  guestId?: string;
+  email?: string;
+  clerkUserId?: string;
+  isGuest?: boolean;
 }
 
 export interface WorkoutItemRow {
@@ -537,6 +542,30 @@ export function getBookingsForPhone(phone: string): Booking[] {
   return snapshot().bookings.filter((b) => b.phone.replace(/\D/g, "").slice(-10) === digits);
 }
 
+/** Link all guest bookings (by guestId or email) to a newly created Clerk account. */
+export function linkGuestBookings(clerkUserId: string, guestId: string | null, email: string | null): { linked: number } {
+  const s = snapshot();
+  let linked = 0;
+  const mutated = s.bookings.map((b) => {
+    const matchByGuest = guestId && b.guestId && b.guestId === guestId;
+    const matchByEmail = email && b.email && b.email.toLowerCase() === email.toLowerCase();
+    if (!b.clerkUserId && (matchByGuest || matchByEmail)) {
+      linked += 1;
+      return { ...b, clerkUserId, isGuest: false };
+    }
+    return b;
+  });
+  if (linked > 0) {
+    mutate((st) => ({ ...st, bookings: mutated }));
+  }
+  return { linked };
+}
+
+/** All bookings linked to a Clerk user (includes pre-sign-up guest bookings). */
+export function getBookingsForClerkUserId(clerkUserId: string): Booking[] {
+  return snapshot().bookings.filter((b) => b.clerkUserId === clerkUserId);
+}
+
 /** Onboarded trainers (approved) merged with the static roster. */
 export function getAllTrainers(): { static: Trainer[]; onboarded: TrainerProfile[] } {
   const s = snapshot();
@@ -577,6 +606,10 @@ export interface NewBooking {
   termsIp?: string;
   termsUserAgent?: string;
   privacyVersion?: string;
+  /** Guest identifier for account-less bookings. */
+  guestId?: string;
+  /** Email captured at booking time for post-sign-up account linking. */
+  email?: string;
 }
 
 export function createBooking(input: NewBooking): Booking {
@@ -605,6 +638,9 @@ export function createBooking(input: NewBooking): Booking {
     termsUserAgent: input.acceptedTerms ? input.termsUserAgent : undefined,
     privacyVersion: input.acceptedTerms ? input.privacyVersion : undefined,
     payment: input.payOnline ? { status: "paid", mode: "online" } : { status: "pending", mode: "none" },
+    guestId: input.guestId ?? undefined,
+    email: input.email ?? undefined,
+    isGuest: true,
   };
   const cust = customer;
   mutate((st) => ({

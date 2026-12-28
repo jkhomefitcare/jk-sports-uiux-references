@@ -13,11 +13,6 @@ import Testimonial2 from "@/components/ui/testimonial-section-2";
 export const revalidate = 3600; // ISR: DB catalogue refreshes hourly (admin edits also revalidate on save)
 
 const HERO_IMG = "/carewell-home-physiotherapy-session.webp";
-const TESTIMONIAL_IMG =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuBaCdXwGDzhFZmHPpR6JwnRgdwtqF0lDwWW0mqNWzp6p8BnJinZQJvuBFumBqevbt6WzVjPqs6uJh3oc3W4kYswHIjKsxZHnZpUBkgH_lW-pEB0QAv2bYsgG3M6WykuTW73-Ht0ferTnJr05TQ4qwbvfUnZKH864YM6vW4dqO2ga-hrp-Qo5Z9uc-WvU69vdFC0iujPidRAv99-KAAmJf8S4uyhXbeK5n4Dg1tvoxM";
-const VIDEO_IMG =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDPP_K78aSqvxPvjXKBSZaeKk_N33g_w7A61hROav-HB6TrdKVuZzf8hdDjv6pXZov_T0MKS2BEeM_7j5XjGSYdXl43L6i8X1zwm_FurXlOSdea6Fh7DhXrczg3NvEHUIRAncCtbjeqPRsY-6UK9-W08vv1C0sviYTJOfi91oBY6eu-HqnMY2yXy5edYMToygH1s6q3sJYSGY2VZ7b57YK_-9GgNjDmh0Lx107yfMQ";
-
 const STEPS = [
   { icon: "smartphone", title: "Book (phone only)", desc: "Pick your service and preferred time. No app download or account required." },
   { icon: "support_agent", title: "We confirm & assign", desc: "Our Rourkela care coordinator calls personally to match you with a specialist." },
@@ -235,38 +230,6 @@ export default async function HomePage() {
                   <p className="font-body-sm text-body-sm text-on-surface-variant">Confirm your slot in under a minute</p>
                 </div>
                 <ArrowFillButton btnText="Book" href="/book" size="sm" />
-              </div>
-              <div className="grid w-full max-w-sm grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface">
-                  <div className="flex items-center gap-2.5">
-                    <Image className="h-9 w-9 rounded-full object-cover" src={TESTIMONIAL_IMG} alt="Verified client testimonial photo" width={36} height={36} />
-                    <div className="flex text-tertiary">
-                      {[0, 1, 2, 3, 4].map((i) => (
-                        <span key={i} className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="font-body-sm text-body-sm italic text-on-surface">&ldquo;Punctual, gentle, and genuinely attentive.&rdquo;</p>
-                  <div className="flex items-center justify-between border-t border-outline-variant/60 pt-2 font-label-sm text-label-sm text-on-surface-variant">
-                    <span>Verified Review</span>
-                    <span className="font-bold tabular-nums text-primary">4.8 / 5</span>
-                  </div>
-                </div>
-                <div className="group relative min-h-[140px] cursor-pointer overflow-hidden rounded-xl border border-outline-variant bg-inverse-surface">
-                  <Image
-                    fill
-                    sizes="(max-width: 640px) 100vw, 340px"
-                    src={VIDEO_IMG}
-                    alt="How a verified visit works — explainer video thumbnail"
-                    className="h-full w-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-inverse-surface/40 p-3 text-center">
-                    <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-surface-container-lowest text-primary">
-                      <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
-                    </span>
-                    <span className="font-label-sm text-label-sm text-on-primary">How a verified visit works</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>

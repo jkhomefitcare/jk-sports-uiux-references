@@ -179,6 +179,14 @@ function bookingToDto(b: import("@/lib/store").Booking): Booking {
 
     privacyConsentAt: b.privacyConsentAt ? new Date(b.privacyConsentAt).toISOString() : undefined,
 
+    clerkUserId: b.clerkUserId ?? undefined,
+
+    guestId: b.guestId ?? undefined,
+
+    isGuest: b.isGuest ?? true,
+
+    email: b.email ?? undefined,
+
   };
 
 }
@@ -235,6 +243,12 @@ export interface CreateBookingInput {
 
   /** Owner-only same-day cutoff override (ignored server-side for others). */
   sameDayOverride?: boolean;
+
+  /** Guest identifier for account-less bookings. */
+  guestId?: string;
+
+  /** Email captured at booking time for post-sign-up account linking. */
+  email?: string;
 
 }
 
@@ -491,6 +505,37 @@ export async function getBookingsByPhone(phone: string): Promise<Booking[]> {
   }
 
   return httpGet<Booking[]>("/api/bookings?phone=" + encodeURIComponent(phone));
+
+}
+
+
+export interface LinkGuestBookingsResult {
+  linked: number;
+}
+
+export async function linkGuestBookings(input: {
+  clerkUserId: string;
+  guestId: string | null;
+  email: string | null;
+}): Promise<LinkGuestBookingsResult> {
+
+  if (dataMode() === "demo") {
+    const { linkGuestBookings: demoLink } = await import("@/lib/store");
+    return demoLink(input.clerkUserId, input.guestId, input.email);
+  }
+
+  return httpPost<LinkGuestBookingsResult>("/api/bookings/link-guest", input);
+
+}
+
+export async function getBookingsByClerkUserId(clerkUserId: string): Promise<Booking[]> {
+
+  if (dataMode() === "demo") {
+    const { getBookingsForClerkUserId } = await import("@/lib/store");
+    return getBookingsForClerkUserId(clerkUserId).map(bookingToDto);
+  }
+
+  return httpGet<Booking[]>("/api/bookings?clerkUserId=" + encodeURIComponent(clerkUserId));
 
 }
 
