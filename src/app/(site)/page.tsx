@@ -190,12 +190,12 @@ export default async function HomePage() {
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:py-24">
-            <Reveal enter className="space-y-6 text-inverse-on-surface lg:col-span-6 bg-surface-container-lowest/20 backdrop-blur-sm rounded-2xl p-8 lg:p-12" data-enter>
-              <p className="font-label-sm text-label-sm uppercase tracking-widest text-primary-fixed">Home · Hospital · JK Centre — Rourkela</p>
+            <Reveal enter className="space-y-6 text-inverse-on-surface lg:col-span-6 rounded-2xl p-8 lg:p-12" data-enter style={{ backgroundColor: "transparent", backgroundImage: "linear-gradient(to right, rgba(25, 53, 47, 0.95) 0%, rgba(25, 53, 47, 0.6) 50%, rgba(25, 53, 47, 0) 100%)" }}>
+              <p className="font-label-sm text-label-sm uppercase tracking-widest text-white">Home · Hospital · JK Centre — Rourkela</p>
               <h1 className="font-display-xl-mobile text-display-xl-mobile text-on-primary md:font-display-xl md:text-display-xl">
-                Care that <span className="italic text-secondary-fixed-dim">comes to you.</span>
+                Care that <span className="italic text-white">comes to you.</span>
               </h1>
-              <p className="max-w-xl font-body-lg text-body-lg text-on-primary md:text-on-primary/80">Wellness that comes to you. Sports massage, physiotherapy and personal training at home, hospital or JK Centre — verified professionals, transparent prices, OTP-secured visits in Rourkela.</p>
+              <p className="max-w-xl font-body-lg text-body-lg text-white font-semibold">Wellness that comes to you. Sports massage, physiotherapy and personal training at home, hospital or JK Centre — verified professionals, transparent prices, OTP-secured visits in Rourkela.</p>
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 {userRole ? (
                   <ArrowFillButton
