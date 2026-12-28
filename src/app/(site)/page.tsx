@@ -415,7 +415,6 @@ export default async function HomePage() {
               {PRODUCTS.map((p) => (
                 <article key={p.name} className="flex flex-col justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
                   <div>
-                    <Image className="mb-4 aspect-square w-full rounded-lg object-cover" src={p.img} alt={p.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw" />
                     <span className={`font-label-sm text-label-sm ${p.stock === "Low stock" ? "text-tertiary" : "text-primary"}`}>{p.stock}</span>
                     <h3 className="mt-1 font-headline-sm text-headline-sm text-on-surface">{p.name}</h3>
                     <p className="mt-1 font-price-tabular text-price-tabular tabular-nums text-on-surface">{p.price}</p>
