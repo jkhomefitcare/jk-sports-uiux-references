@@ -190,7 +190,7 @@ export default async function HomePage() {
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:py-24">
-            <Reveal enter className="space-y-6 text-inverse-on-surface lg:col-span-6 rounded-2xl p-8 lg:p-12" data-enter style={{ backgroundColor: "transparent", backgroundImage: "linear-gradient(to right, rgba(25, 53, 47, 0.95) 0%, rgba(25, 53, 47, 0.6) 50%, rgba(25, 53, 47, 0) 100%)" }}>
+            <Reveal enter className="space-y-6 text-inverse-on-surface lg:col-span-6 rounded-2xl p-8 lg:p-12 backdrop-blur-md" data-enter style={{ backgroundColor: "transparent", backgroundImage: "linear-gradient(to right, rgba(25, 53, 47, 0.95) 0%, rgba(25, 53, 47, 0.6) 50%, rgba(25, 53, 47, 0) 100%)" }}>
               <p className="font-label-sm text-label-sm uppercase tracking-widest text-white">Home · Hospital · JK Centre — Rourkela</p>
               <h1 className="font-display-xl-mobile text-display-xl-mobile text-on-primary md:font-display-xl md:text-display-xl">
                 Care that <span className="italic text-white">comes to you.</span>
