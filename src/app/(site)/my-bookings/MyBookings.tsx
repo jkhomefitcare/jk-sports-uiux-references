@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Avatar, toast } from "@/components/ui";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import VisitQr from "@/components/VisitQr";
 import type { Booking } from "@/lib/api";
 import { MODE_LABEL, serviceOf } from "@/lib/data";
@@ -570,7 +571,11 @@ function BookingCard({ b }: { b: Booking }) {
 
 /** Full detail view for a single booking (used by /my-bookings/[bookingNo]). */
 export function BookingDetailView({ b }: { b: Booking }) {
-  return <BookingCard b={b} />;
+  return (
+    <ErrorBoundary key={b.id}>
+      <BookingCard b={b} />
+    </ErrorBoundary>
+  );
 }
 
 interface MyBookingsProps {
@@ -780,7 +785,9 @@ export default function MyBookings({ bookings, user, customer, dbError }: MyBook
             </div>
             <div className="space-y-4">
               {bookings.slice(0, 5).map((b) => (
-                <BookingCard key={b.id} b={b} />
+                <ErrorBoundary key={b.id}>
+                  <BookingCard key={b.id} b={b} />
+                </ErrorBoundary>
               ))}
             </div>
           </div>
