@@ -2586,6 +2586,46 @@ export async function createTrainerApplication(input: {
   return app;
 }
 
+type TrainerApplicationRow = typeof trainerApplicationsTable.$inferSelect;
+
+/**
+ * Promote an approved application to a trainers row (idempotent).
+ * Self-heal path: some approved applications never got their row (e.g. the
+ * decide-time insert ran against a stale deployment), which left the trainer
+ * app permanently empty — resolveTrainerRowForClerk returned null and
+ * /api/trainer/state 404'd. Re-running promotion here repairs those rows on
+ * the trainer's next sign-in instead of requiring a manual DB fix.
+ */
+async function promoteApprovedApplication(app: TrainerApplicationRow, clerkUserId?: string | null) {
+  if (!app.code) return null;
+  const [existing] = await db.select().from(trainersTable)
+    .where(sql`${trainersTable.code} = ${app.code}`).limit(1);
+  if (existing) return existing;
+  const [row] = await db.insert(trainersTable).values({
+    code: app.code,
+    name: app.name,
+    gender: app.gender,
+    role: app.role,
+    specialties: app.specialties,
+    serviceSlugs: app.serviceSlugs,
+    experienceYears: app.experienceYears,
+    languages: app.languages,
+    area: (app.areas ?? [])[0] ?? null,
+    phone: app.phone,
+    color: "#2f7563",
+    bio: app.bio,
+    photo: app.photo ?? null,
+    areas: app.areas ?? [],
+    listed: true,
+    clerkUserId: clerkUserId ?? app.clerkUserId ?? null,
+    agreementVersion: app.agreementVersion ?? null,
+    agreementAcceptedAt: app.agreementAcceptedAt ?? null,
+    agreementAcceptedIp: app.agreementAcceptedIp ?? null,
+    agreementUserAgent: app.agreementUserAgent ?? null,
+  }).returning();
+  return row ?? null;
+}
+
 export async function decideTrainerApplication(id: string, status: "approved" | "rejected", notice?: string) {
   const [app] = await db.update(trainerApplicationsTable)
     .set({ status, notice: status === "rejected" ? (notice ?? null) : null })
@@ -2595,31 +2635,7 @@ export async function decideTrainerApplication(id: string, status: "approved" | 
   await pushActivity(`Trainer application ${id} ${status}${notice ? ` · ${notice}` : ""}`, "gallery");
   if (status === "approved") {
     // promote to a real trainer row so bookings can be assigned
-    const exists = await db.select().from(trainersTable).where(sql`${trainersTable.code} = ${app.code}`).limit(1);
-    if (!exists[0]) {
-      await db.insert(trainersTable).values({
-        code: app.code,
-        name: app.name,
-        gender: app.gender,
-        role: app.role,
-        specialties: app.specialties,
-        serviceSlugs: app.serviceSlugs,
-        experienceYears: app.experienceYears,
-        languages: app.languages,
-        area: (app.areas ?? [])[0] ?? null,
-        phone: app.phone,
-        color: "#2f7563",
-        bio: app.bio,
-        photo: app.photo ?? null,
-        areas: app.areas ?? [],
-        listed: true,
-        clerkUserId: app.clerkUserId ?? null,
-        agreementVersion: app.agreementVersion ?? null,
-        agreementAcceptedAt: app.agreementAcceptedAt ?? null,
-        agreementAcceptedIp: app.agreementAcceptedIp ?? null,
-        agreementUserAgent: app.agreementUserAgent ?? null,
-      });
-    }
+    await promoteApprovedApplication(app);
   } else if (status === "rejected") {
     await db.delete(trainersTable).where(sql`${trainersTable.code} = ${app.code}`);
   }
@@ -2997,7 +3013,8 @@ export async function listPublicTrainers() {
 /**
  * Resolve the trainers-table row for a signed-in Clerk user.
  * Chain: trainers.clerk_user_id → approved application link → application
- * email match (self-heals the link for post-approval sign-ups).
+ * email match (self-heals the link for post-approval sign-ups). An approved
+ * application with no trainers row yet is promoted on the spot.
  */
 export async function resolveTrainerRowForClerk(clerkUserId: string, email?: string | null) {
   const [byClerk] = await db.select().from(trainersTable)
@@ -3011,11 +3028,14 @@ export async function resolveTrainerRowForClerk(clerkUserId: string, email?: str
     const [row] = await db.select().from(trainersTable)
       .where(sql`${trainersTable.code} = ${appByClerk.code}`).limit(1);
     if (row) return row;
+    // Approved but never promoted to a trainers row (decide-time insert
+    // missed): create it now, linked to this Clerk user, instead of 404ing.
+    return promoteApprovedApplication(appByClerk, clerkUserId);
   }
 
   if (email) {
     const [appByEmail] = await db.select().from(trainerApplicationsTable)
-      .where(and(eq(trainerApplicationsTable.email, email), eq(trainerApplicationsTable.status, "approved")))
+      .where(and(sql`lower(${trainerApplicationsTable.email}) = lower(${email})`, eq(trainerApplicationsTable.status, "approved")))
       .limit(1);
     if (appByEmail?.code) {
       const [row] = await db.update(trainersTable)
@@ -3023,9 +3043,9 @@ export async function resolveTrainerRowForClerk(clerkUserId: string, email?: str
         .where(sql`${trainersTable.code} = ${appByEmail.code}`)
         .returning();
       if (row) return row;
-      const [fresh] = await db.select().from(trainersTable)
-        .where(sql`${trainersTable.code} = ${appByEmail.code}`).limit(1);
-      return fresh ?? null;
+      // No trainers row to relink — promote the approved application,
+      // linked to this Clerk user (post-approval sign-up with a new account).
+      return promoteApprovedApplication(appByEmail, clerkUserId);
     }
   }
   return null;
