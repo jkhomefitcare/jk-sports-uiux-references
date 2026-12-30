@@ -14,16 +14,36 @@ export default function WhatsAppFloat() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/whatsapp/public-config", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data && typeof data === "object" && "enabled" in data) {
-          setEnabled(Boolean((data as { enabled?: unknown }).enabled));
-        }
-      })
-      .catch(() => {});
+    const isIdleSupported = typeof requestIdleCallback === "function";
+    const handle = isIdleSupported
+      ? requestIdleCallback(() => {
+          fetch("/api/whatsapp/public-config", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              if (!cancelled && data && typeof data === "object" && "enabled" in data) {
+                setEnabled(Boolean((data as { enabled?: unknown }).enabled));
+              }
+            })
+            .catch(() => {});
+        }, { timeout: 3000 })
+      : setTimeout(() => {
+          fetch("/api/whatsapp/public-config", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              if (!cancelled && data && typeof data === "object" && "enabled" in data) {
+                setEnabled(Boolean((data as { enabled?: unknown }).enabled));
+              }
+            })
+            .catch(() => {});
+        }, 100);
+
     return () => {
       cancelled = true;
+      if (isIdleSupported && typeof handle === "number") {
+        cancelIdleCallback(handle);
+      } else {
+        clearTimeout(handle as ReturnType<typeof setTimeout>);
+      }
     };
   }, []);
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getPublicOffers } from "@/lib/api";
+import { usePublicOffers } from "@/lib/public-offers";
 import { cn } from "@/lib/utils";
 
 interface OfferShape {
@@ -23,15 +23,34 @@ export default function OfferBar() {
 
   useEffect(() => {
     let alive = true;
-    getPublicOffers()
-      .then((offers) => {
-        if (!alive) return;
-        const bar = (Array.isArray(offers) ? offers : []).find((o) => (o as OfferShape).style === "bar");
-        setOffer((bar as OfferShape) ?? null);
-      })
-      .catch(() => {});
+    const isIdleSupported = typeof requestIdleCallback === "function";
+    const handle = isIdleSupported
+      ? requestIdleCallback(() => {
+          usePublicOffers().then((offers) => {
+            if (!alive) return;
+            const bar = (Array.isArray(offers) ? offers : []).find(
+              (o) => (o as OfferShape).style === "bar",
+            );
+            setOffer((bar as OfferShape) ?? null);
+          });
+        }, { timeout: 3000 })
+      : setTimeout(() => {
+          usePublicOffers().then((offers) => {
+            if (!alive) return;
+            const bar = (Array.isArray(offers) ? offers : []).find(
+              (o) => (o as OfferShape).style === "bar",
+            );
+            setOffer((bar as OfferShape) ?? null);
+          });
+        }, 100);
+
     return () => {
       alive = false;
+      if (isIdleSupported && typeof handle === "number") {
+        cancelIdleCallback(handle);
+      } else {
+        clearTimeout(handle as ReturnType<typeof setTimeout>);
+      }
     };
   }, []);
 
@@ -64,7 +83,7 @@ export default function OfferBar() {
             onClick={copy}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border border-on-primary/30 bg-surface-container-lowest/15 px-3 py-0.5 font-label-sm text-label-sm transition-colors hover:bg-surface-container-lowest/25",
-              copied && "bg-surface-container-lowest text-primary"
+              copied && "bg-surface-container-lowest text-primary",
             )}
           >
             {copied ? (

@@ -346,10 +346,6 @@ button.rounded-full {
 }
 
 /* ---- Live indicator (sky = in progress) ---- */
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(1.5); }
-}
 .live-dot {
   width: 8px;
   height: 8px;
@@ -357,6 +353,10 @@ button.rounded-full {
   background: var(--color-primary);
   display: inline-block;
   animation: pulse-dot 1.4s infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.5); }
 }
 
 @keyframes slide-in {
@@ -366,6 +366,7 @@ button.rounded-full {
 .slide-in {
   animation: slide-in 0.25s ease-out;
 }
+
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -390,14 +391,27 @@ button.rounded-full {
 /* ---- App-style bottom tab bar (frosted material) ---- */
 .material-tabbar {
   background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
 }
 @media (prefers-reduced-transparency: reduce) {
   .material-tabbar {
     background: var(--color-surface-container-lowest);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .slide-in,
+  .fade-up {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .shimmer {
+    animation: none !important;
+    background: var(--color-surface-container-low) !important;
   }
 }
 

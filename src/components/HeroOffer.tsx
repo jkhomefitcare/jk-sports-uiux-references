@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getPublicOffers } from "@/lib/api";
+import { usePublicOffers } from "@/lib/public-offers";
 
 interface OfferShape {
   id: string;
@@ -21,15 +21,36 @@ export default function HeroOffer() {
 
   useEffect(() => {
     let alive = true;
-    getPublicOffers()
-      .then((offers) => {
-        if (!alive) return;
-        const hero = (Array.isArray(offers) ? offers : []).find((o) => (o as OfferShape).style === "hero");
-        setOffer((hero as OfferShape) ?? null);
-      })
-      .catch(() => {});
+    // Defer the fetch until after the browser is idle so it doesn't block
+    // the critical render path.
+    const isIdleSupported = typeof requestIdleCallback === "function";
+    const handle = isIdleSupported
+      ? requestIdleCallback(() => {
+          usePublicOffers().then((offers) => {
+            if (!alive) return;
+            const hero = (Array.isArray(offers) ? offers : []).find(
+              (o) => (o as OfferShape).style === "hero",
+            );
+            setOffer((hero as OfferShape) ?? null);
+          });
+        }, { timeout: 3000 })
+      : setTimeout(() => {
+          usePublicOffers().then((offers) => {
+            if (!alive) return;
+            const hero = (Array.isArray(offers) ? offers : []).find(
+              (o) => (o as OfferShape).style === "hero",
+            );
+            setOffer((hero as OfferShape) ?? null);
+          });
+        }, 100);
+
     return () => {
       alive = false;
+      if (isIdleSupported && typeof handle === "number") {
+        cancelIdleCallback(handle);
+      } else {
+        clearTimeout(handle as ReturnType<typeof setTimeout>);
+      }
     };
   }, []);
 

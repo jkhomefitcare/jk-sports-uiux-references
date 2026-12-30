@@ -16,6 +16,22 @@ export function PHProvider({ children }: { children: ReactNode }) {
     if (!POSTHOG_KEY) return;
     if (posthog.__loaded) return;
 
+    const isIdleSupported = typeof requestIdleCallback === "function";
+    const handle = isIdleSupported
+      ? requestIdleCallback(() => initPostHog(), { timeout: 3000 })
+      : setTimeout(() => initPostHog(), 100);
+
+    return () => {
+      if (isIdleSupported && typeof handle === "number") {
+        cancelIdleCallback(handle);
+      } else {
+        clearTimeout(handle as ReturnType<typeof setTimeout>);
+      }
+    };
+  }, []);
+
+  const initPostHog = () => {
+    if (!POSTHOG_KEY) return;
     posthog.init(POSTHOG_KEY, {
       api_host: POSTHOG_HOST,
       // Only create person profiles for users we explicitly identify (e.g. after auth).
@@ -24,7 +40,7 @@ export function PHProvider({ children }: { children: ReactNode }) {
       // on navigation), so disable the SDK's one-time automatic pageview.
       capture_pageview: false,
     });
-  }, []);
+  };
 
   // Autocapture covers clicks, but route changes in the App Router are not
   // reflected automatically — send a pageview manually on navigation.

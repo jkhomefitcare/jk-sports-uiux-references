@@ -62,10 +62,25 @@ export default function PromoPopup() {
       }
     };
 
-    void tick();
-    timer = setInterval(tick, POLL_MS);
+    // Defer the first poll until after the browser is idle so it doesn't
+    // compete with the critical render path.
+    const isIdleSupported = typeof requestIdleCallback === "function";
+    const handle = isIdleSupported
+      ? requestIdleCallback(() => {
+          void tick();
+          timer = setInterval(tick, POLL_MS);
+        }, { timeout: 3000 })
+      : setTimeout(() => {
+          void tick();
+          timer = setInterval(tick, POLL_MS);
+        }, 100);
     return () => {
       alive = false;
+      if (isIdleSupported && typeof handle === "number") {
+        cancelIdleCallback(handle);
+      } else {
+        clearTimeout(handle as ReturnType<typeof setTimeout>);
+      }
       if (timer) clearInterval(timer);
     };
   }, []);

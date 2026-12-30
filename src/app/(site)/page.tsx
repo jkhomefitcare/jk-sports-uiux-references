@@ -263,6 +263,7 @@ export default async function HomePage() {
                         src={s.image}
                         alt={`${s.name} service — ${s.description}`}
                         className="h-full w-full object-cover"
+                        loading="lazy"
                       />
                       <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                         {s.modes.map((m) => (
@@ -353,7 +354,7 @@ export default async function HomePage() {
                 <article key={c.name} className="flex flex-col justify-between gap-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
                   <div>
                     <div className="flex items-start justify-between gap-4">
-                      <Image className="h-20 w-20 rounded-xl object-cover" src={c.img} alt={c.name} width={80} height={80} />
+                      <Image className="h-20 w-20 rounded-xl object-cover" src={c.img} alt={c.name} width={80} height={80} loading="lazy" />
                       <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-low px-2.5 py-1 font-label-sm text-label-sm text-primary">
                         <span className="material-symbols-outlined text-[14px]">verified</span> ID-verified
                       </span>
