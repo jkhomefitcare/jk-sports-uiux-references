@@ -22,11 +22,13 @@ export async function GET() {
 }
 
 /* PATCH /api/admin/reviews/:id — feature/unfeature a review or set display name (owner) */
-export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(request: Request) {
   const gate = await requireRoleGate("owner");
   if (gate.response) return gate.response;
-  const { id } = await params;
-  const parsed = patchSchema.safeParse(await readJson(request));
+  const body = (await readJson(request)) as { id?: string };
+  const { id, ...updateData } = body;
+  if (!id) return err("validation_error", "Missing review id");
+  const parsed = patchSchema.safeParse(updateData);
   if (!parsed.success) return err("validation_error", parsed.error.issues[0]?.message ?? "Invalid update");
   try {
     const { updateReview } = await import("@/db/repo");
@@ -38,10 +40,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 /* DELETE /api/admin/reviews/:id — delete a review (owner) */
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request) {
   const gate = await requireRoleGate("owner");
   if (gate.response) return gate.response;
-  const { id } = await params;
+  const { id } = (await readJson(request)) as { id: string };
   try {
     const { deleteReview } = await import("@/db/repo");
     await deleteReview(id);
