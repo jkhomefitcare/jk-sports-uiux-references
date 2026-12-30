@@ -43,12 +43,16 @@ export default async function MyBookingsPage({ searchParams }: { searchParams: P
       // indexed lookup instead of right(customerPhone, 10) which can't use
       // an index and does a full table scan (the likely cause of the 2.4s
       // timeout / 500 after Clerk handshake).
+      // includeSensitive: true so the owner sees their QR code, OTP, address
+      // and other booking details they need to track their session.
       const rows = await db
         .select()
         .from(bookingsTable)
         .where(eq(bookingsTable.customerPhoneDigits, digits))
         .orderBy(desc(bookingsTable.createdAt));
-      const dtos = await Promise.all(rows.map((r) => getBookingDto(r.bookingNo)));
+      const dtos = await Promise.all(
+        rows.map((r) => getBookingDto(r.bookingNo, { includeSensitive: true })),
+      );
       bookings = dtos.filter(Boolean);
     } catch (e) {
       console.error("[my-bookings] DB lookup failed:", e);
