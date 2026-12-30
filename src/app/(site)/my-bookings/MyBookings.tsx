@@ -577,9 +577,10 @@ interface MyBookingsProps {
   bookings: Booking[];
   user: { id: string; email: string | null; phone: string | null; name?: string | null };
   customer: { id: string; name: string; phoneE164: string; area: string; address: string; joinedAt: Date | null } | null;
+  dbError?: string | null;
 }
 
-export default function MyBookings({ bookings, user, customer }: MyBookingsProps) {
+export default function MyBookings({ bookings, user, customer, dbError }: MyBookingsProps) {
   const upcoming = bookings.find((b) => ["new", "confirmed", "assigned", "arrived", "in_service"].includes(b.status));
   const completed = bookings.filter((b) => b.status === "completed" || b.status === "departed");
   const pending = bookings.filter((b) => b.status === "new" || b.status === "confirmed");
@@ -619,6 +620,33 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
           </Link>
         </div>
       </section>
+
+      {/* DB error banner */}
+      {dbError && (
+        <section className="rounded-xl border border-error bg-error-container/20 p-6 text-center">
+          <span className="material-symbols-outlined text-[48px] text-error mb-4">error</span>
+          <h2 className="font-headline-md text-headline-md text-error">Unable to load bookings</h2>
+          <p className="mt-2 font-body-md text-body-md text-error/70">{dbError}</p>
+          <form method="get" action="/my-bookings" className="mx-auto mt-6 flex max-w-md gap-2">
+            <input
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              required
+              aria-label="Mobile number used for booking"
+              placeholder="98XXX XXXXX"
+              className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container"
+            />
+            <button type="submit" className="shrink-0 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
+              Try again
+            </button>
+          </form>
+          <Link href="/book" className={PRIMARY_BTN + " mt-4 inline-block"}>
+            <span className="material-symbols-outlined text-[18px]">add_circle</span>
+            <span>Book a new session</span>
+          </Link>
+        </section>
+      )}
 
       {/* Next upcoming session */}
       {upcoming && (
@@ -760,7 +788,7 @@ export default function MyBookings({ bookings, user, customer }: MyBookingsProps
       )}
 
       {/* Empty state */}
-      {bookings.length === 0 && (
+      {bookings.length === 0 && !dbError && (
         <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-16 text-center">
           <span className="material-symbols-outlined text-[64px] text-on-surface-variant mb-4">
             event_note
