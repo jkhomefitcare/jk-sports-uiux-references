@@ -27,7 +27,7 @@ export default async function BookingDetailPage({
 
   const booking = await getBookingDto(bookingNo);
   if (!booking || digits.length !== 10) notFound();
-  const bookingDigits = booking.customerPhone.replace(/\D/g, "").slice(-10);
+  const bookingDigits = booking.customerPhone?.replace(/\D/g, "").slice(-10);
   if (bookingDigits !== digits) notFound();
 
   return (

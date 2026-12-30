@@ -38,7 +38,7 @@ function progressOf(status: Booking["status"]): { done: number; current: number 
 
 function stepTime(b: Booking, i: number): string | undefined {
   for (const e of b.timeline) {
-    const l = e.label.toLowerCase();
+    const l = (e.label ?? "").toLowerCase();
     const hit =
       (i === 0 && /request|received|enquiry/.test(l)) ||
       (i === 1 && /confirm/.test(l)) ||
@@ -51,8 +51,10 @@ function stepTime(b: Booking, i: number): string | undefined {
   return undefined;
 }
 
-function fmtEnd(t: string, mins: number) {
+function fmtEnd(t: string | null | undefined, mins: number) {
+  if (!t) return "--:--";
   const [h, m] = t.split(":").map(Number);
+  if (h == null || m == null) return "--:--";
   const total = h * 60 + m + mins;
   const hh = Math.floor(total / 60) % 24;
   const mm = total % 60;

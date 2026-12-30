@@ -51,14 +51,17 @@ export function fmtTime(ms: number) {
   return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
 }
 
-export function fmtSlot(t: string) {
+export function fmtSlot(t: string | null | undefined) {
+  if (!t) return "--:--";
   const [h, m] = t.split(":").map(Number);
+  if (h == null || m == null) return "--:--";
   const ap = h >= 12 ? "PM" : "AM";
   const hh = h % 12 === 0 ? 12 : h % 12;
   return `${hh}:${String(m).padStart(2, "0")} ${ap}`;
 }
 
-export function fmtDate(s: string) {
+export function fmtDate(s: string | null | undefined) {
+  if (!s) return "--";
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 }
