@@ -173,7 +173,7 @@ function BookingCard({ b }: { b: Booking }) {
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1 font-label-sm text-label-sm tabular-nums text-on-surface">
-            #{b.bookingNo.replace("JK-", "")}
+            #{b.bookingNo ? b.bookingNo.replace("JK-", "") : "—"}
           </span>
           <StatusPill status={b.status} />
         </div>
@@ -456,7 +456,7 @@ function BookingCard({ b }: { b: Booking }) {
                 </button>
               )}
               <Link
-                href={`/book?service=${b.serviceId}&name=${encodeURIComponent(b.customerName)}&phone=${encodeURIComponent(b.customerPhone.replace("+91 ", ""))}`}
+                href={`/book?service=${b.serviceId}&name=${encodeURIComponent(b.customerName ?? "")}&phone=${encodeURIComponent(b.customerPhone ? b.customerPhone.replace("+91 ", "") : "")}`}
                 className={OUTLINE_BTN + " w-full"}
               >
                 Rebook

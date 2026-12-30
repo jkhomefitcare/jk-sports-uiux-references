@@ -48,7 +48,9 @@ export function addDays(d: Date, n: number) {
 }
 
 export function fmtTime(ms: number) {
-  return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+  const d = new Date(ms);
+  if (isNaN(d.getTime())) return "--:--";
+  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
 }
 
 export function fmtSlot(t: string | null | undefined) {
