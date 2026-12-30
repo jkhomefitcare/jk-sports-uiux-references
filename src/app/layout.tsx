@@ -2,7 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Bricolage_Grotesque, Inter, Poppins } from "next/font/google";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { Defer } from "@/components/Defer";
@@ -42,6 +42,13 @@ const bricolage = Bricolage_Grotesque({
 // next/font/google — fonts are downloaded at build time and served with
 // the app, removing the render-blocking Google CSS fetch. Material Symbols
 // below loads non-blocking so it never delays first paint.
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0d5c4b",
+};
 
 export const metadata: Metadata = {
   title: "Physiotherapy at Home in Rourkela | Massage, Physio, Sports Training",

@@ -126,15 +126,15 @@ export default function TrainerProfile() {
   };
 
   const chip = (active: boolean) =>
-    cn("rounded-full px-4 py-2 font-label-sm text-label-sm transition-colors", active ? "bg-primary-container text-on-primary" : "border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low");
+    cn("inline-flex min-h-11 items-center rounded-full px-4 font-label-sm text-label-sm transition-colors", active ? "bg-primary-container text-on-primary" : "border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low");
   const fieldInput = "w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container";
 
   return (
-    <div className="flex flex-col pb-24">
+    <div className="flex flex-col">
       {/* header */}
-      <header className="sticky top-0 z-40 flex items-center justify-between bg-surface-container-low/95 px-5 py-4 backdrop-blur-sm">
+      <header className="flex items-center justify-between pb-4 pt-2">
         <h1 className="font-headline-lg-mobile text-headline-lg-mobile font-bold tracking-tight text-on-surface">{t("profile")}</h1>
-        <button onClick={() => openEdit()} className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-lg text-label-lg text-primary transition-colors duration-200 hover:bg-surface-container active:scale-95">
+        <button onClick={() => openEdit()} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 font-label-lg text-label-lg text-primary transition-colors duration-200 hover:bg-surface-container active:scale-95">
           <span className="material-symbols-outlined text-[18px]">edit</span>
           <span>{t("edit")}</span>
         </button>
@@ -193,7 +193,7 @@ export default function TrainerProfile() {
           ) : (
             <p className="mt-2.5 font-body-sm text-body-sm text-primary">Profile complete — great work!</p>
           )}
-          <button onClick={() => openEdit()} className="mt-3 rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm hover:bg-surface-container-low">Complete profile</button>
+          <button onClick={() => openEdit()} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-outline-variant px-3.5 font-label-sm text-label-sm hover:bg-surface-container-low active:scale-[0.98]">Complete profile</button>
         </section>
 
         {/* referral */}

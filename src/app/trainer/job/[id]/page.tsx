@@ -72,7 +72,7 @@ function BackBar({ title, step }: { title: string; step?: string }) {
   return (
     <header className="flex items-center justify-between px-1 py-4">
       <div className="flex items-center gap-3">
-        <Link href="/trainer/jobs" aria-label="Go back" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-on-surface transition-colors hover:bg-surface-container active:scale-95">
+        <Link href="/trainer/jobs" aria-label="Go back" className="-ml-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-on-surface transition-colors hover:bg-surface-container active:scale-95">
           <span className="material-symbols-outlined">arrow_back</span>
         </Link>
         <h1 className="font-headline-sm text-headline-sm tracking-tight text-on-surface">{title}</h1>
@@ -187,8 +187,8 @@ export default function JobPage() {
   const pendingPay = b.payment.status === "pending" && !["new", "cancelled"].includes(b.status);
   const payPct = (s.trainers.find((x) => x.id === s.activeTrainerId) as { commissionPct?: number } | undefined)?.commissionPct ?? 60;
 
-  /* ---------- claimable preview (confirmed, unassigned) ---------- */
-  if (b.status === "confirmed" && !b.trainerId) {
+  /* ---------- claimable preview (new/confirmed, unassigned) ---------- */
+  if ((b.status === "new" || b.status === "confirmed") && !b.trainerId) {
     return (
       <div className="pb-4">
         <BackBar title={t("previewTitle")} step={t("availableToClaim")} />
@@ -200,24 +200,30 @@ export default function JobPage() {
                 <h2 className="mt-1 font-headline-md text-headline-md text-on-surface">{sv.name} ({b.duration} min)</h2>
                 <p className="mt-1 font-body-md text-body-md text-on-surface-variant">{fmtDate(b.date)} · {fmtSlot(b.time)} · {MODE_LABEL[b.mode]}</p>
               </div>
-              <span className="rounded-full bg-tertiary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-tertiary-fixed-variant">{t("availableToClaim")}</span>
+              <span className="inline-flex min-h-7 items-center rounded-full bg-tertiary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-tertiary-fixed-variant">{b.interestStatus === "interested" ? t("waitingForAdmin") : t("availableToClaim")}</span>
             </div>
             <div className="mt-4 space-y-2 border-t border-outline-variant/60 pt-3.5 font-body-sm text-body-sm text-on-surface-variant">
               <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[18px] text-primary">person</span>{b.name}</p>
-              <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[18px] text-primary">location_on</span>{b.area}, Rourkela — exact address revealed after you claim</p>
+              <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[18px] text-primary">location_on</span>{b.area}, Rourkela — exact address is revealed after the admin assigns you</p>
               <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[18px] text-primary">payments</span>Your payout if completed: <strong className="text-on-surface">{inr(b.price - b.discount)}</strong> billed</p>
             </div>
             <button
-              disabled={busy}
+              disabled={busy || b.interestStatus === "interested"}
               onClick={async () => {
                 setBusy(true);
                 try {
-                  if (dataMode() === "demo") await assignTrainer(b.id, s.activeTrainerId);
-                  else await claimJob(b.id, s.activeTrainerId);
-                  toast("Job claimed — details unlocked");
+                  if (dataMode() === "demo") {
+                    await assignTrainer(b.id, s.activeTrainerId);
+                    toast("Job accepted and moved to Assigned");
+                  } else {
+                    // HTTP claim records interest only — assignment remains
+                    // the owner's decision, so don't promise unlocked details.
+                    await claimJob(b.id, s.activeTrainerId);
+                    toast(t("interestSent"));
+                  }
                   await s.refresh?.();
                 } catch (e) {
-                  toast(e instanceof Error ? e.message : "Could not claim this job");
+                  toast(e instanceof Error ? e.message : "Could not send availability right now");
                 } finally {
                   setBusy(false);
                 }
@@ -225,8 +231,11 @@ export default function JobPage() {
               className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary active:scale-[0.98] disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[20px]">check_circle</span>
-              {busy ? "Claiming…" : t("claimJob")}
+              {busy ? t("loading") : b.interestStatus === "interested" ? t("interested") : t("expressInterest")}
             </button>
+            {b.interestStatus === "interested" && (
+              <p className="mt-3 text-center font-body-sm text-body-sm text-on-surface-variant">{t("waitingForAdmin")}</p>
+            )}
           </section>
         </main>
       </div>
@@ -240,10 +249,29 @@ export default function JobPage() {
         <BackBar title={t("arrivalVerification")} />
         <main className="flex flex-col gap-5">
           <div className="flex justify-center">
-            <div className="inline-flex items-center gap-2 rounded-full bg-surface-container px-4 py-2 text-on-surface">
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-surface-container px-4 py-2 text-on-surface">
               <span className="h-2 w-2 shrink-0 rounded-full bg-primary-container" />
-              <span className="font-label-lg text-label-lg text-on-surface">{b.name} · {b.area} · {sv.name}</span>
+              <span className="min-w-0 truncate font-label-lg text-label-lg text-on-surface">{b.name} · {b.area} · {sv.name}</span>
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.address}, ${b.area}, Rourkela`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex h-14 min-w-0 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]"
+            >
+              <span className="material-symbols-outlined shrink-0 text-[20px] text-primary">directions</span>
+              <span className="truncate">{t("navigate")}</span>
+            </a>
+            <a
+              href={`tel:${b.phone.replace(/\s/g, "")}`}
+              className="flex h-14 min-w-0 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]"
+            >
+              <span className="material-symbols-outlined shrink-0 text-[20px] text-primary">call</span>
+              <span className="truncate">{t("call")}</span>
+            </a>
           </div>
 
           <section className="flex flex-col items-center rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center">
@@ -329,7 +357,7 @@ export default function JobPage() {
   /* ---------- t4: session timer (arrived / in_service) ---------- */
   if ((b.status === "arrived" || b.status === "in_service") && stage === "flow") {
     return (
-      <div className="pb-4">
+      <div className="pb-44 sm:pb-28">
         <BackBar title={t("sessionInProgress")} step={t("inProgress")} />
         <main className="space-y-5">
           <section aria-label="Session Timer" className="flex flex-col items-center rounded-xl bg-inverse-surface px-5 py-6 text-center text-inverse-on-surface">
@@ -383,7 +411,7 @@ export default function JobPage() {
                             setBusy(false);
                           }
                         }}
-                        className="rounded-lg border border-primary-container bg-primary-fixed px-4 py-2.5 font-label-lg text-label-lg text-on-primary-fixed-variant transition-colors hover:bg-primary-container hover:text-on-primary active:scale-[0.98] disabled:opacity-45"
+                        className="inline-flex min-h-11 items-center rounded-lg border border-primary-container bg-primary-fixed px-4 font-label-lg text-label-lg text-on-primary-fixed-variant transition-colors hover:bg-primary-container hover:text-on-primary active:scale-[0.98] disabled:opacity-45"
                       >
                         +{mins} min · +{inr(amt)}
                       </button>
@@ -454,7 +482,7 @@ export default function JobPage() {
                               toast(e instanceof Error ? e.message : "Could not mark done");
                             }
                           }}
-                          className={cn("shrink-0 rounded-lg px-3 py-2 font-label-sm text-label-sm transition-colors", trainerDone ? "bg-primary-container text-on-primary" : "border border-outline-variant text-on-surface hover:bg-surface-container-low")}
+                          className={cn("inline-flex min-h-11 shrink-0 items-center rounded-lg px-3.5 font-label-sm text-label-sm transition-colors", trainerDone ? "bg-primary-container text-on-primary" : "border border-outline-variant text-on-surface hover:bg-surface-container-low")}
                         >
                           {trainerDone ? t("done") + " ✓" : t("markDone")}
                         </button>
@@ -468,7 +496,7 @@ export default function JobPage() {
                               <button
                                 key={tag}
                                 onClick={() => setErrTags((m) => ({ ...m, [item.id]: on ? (m[item.id] ?? []).filter((x) => x !== tag) : [...(m[item.id] ?? []), tag] }))}
-                                className={cn("rounded-full px-2.5 py-1 font-label-sm text-label-sm transition-colors", on ? "bg-tertiary-fixed text-on-tertiary-fixed-variant" : "border border-outline-variant text-on-surface-variant hover:bg-surface-container-low")}
+                                className={cn("inline-flex min-h-11 items-center rounded-full px-3.5 font-label-sm text-label-sm transition-colors", on ? "bg-tertiary-fixed text-on-tertiary-fixed-variant" : "border border-outline-variant text-on-surface-variant hover:bg-surface-container-low")}
                               >
                                 {tag}
                               </button>
@@ -487,7 +515,7 @@ export default function JobPage() {
                             <option value="major">Major −{SEVERITY_POINTS.major}</option>
                           </select>
                           <button
-                            className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm hover:bg-surface-container-low disabled:opacity-45"
+                            className="inline-flex min-h-11 items-center rounded-lg border border-outline-variant px-3.5 font-label-sm text-label-sm hover:bg-surface-container-low disabled:opacity-45"
                             disabled={!(errTags[item.id]?.length)}
                             onClick={async () => {
                               const severity = (errSev[item.id] ?? "minor") as "minor" | "moderate" | "major";
@@ -567,7 +595,7 @@ export default function JobPage() {
                 <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[16px] text-primary">schedule</span>{fmtDate(b.date)} · {fmtSlot(b.time)}</p>
                 <p className="flex items-center gap-2"><span className="material-symbols-outlined text-[16px] text-primary">payments</span>{b.payment.status === "paid" ? "Online Paid (UPI)" : "Pay after service"}</p>
               </div>
-              <a href={`tel:${b.phone.replace(/\s/g, "")}`} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low">
+              <a href={`tel:${b.phone.replace(/\s/g, "")}`} className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-outline-variant px-3.5 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]">
                 <span className="material-symbols-outlined text-[16px] text-primary">call</span>Call customer
               </a>
             </section>
@@ -605,7 +633,7 @@ export default function JobPage() {
                     <span key={`${url}-${i}`} className="relative">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={url} alt="" className="h-16 w-16 rounded-lg border border-outline-variant object-cover" />
-                      <button aria-label="Remove photo" className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-inverse-surface text-[11px] text-inverse-on-surface" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>✕</button>
+                      <button aria-label="Remove photo" className="absolute -right-2 -top-2 flex h-11 w-11 items-center justify-center rounded-full bg-inverse-surface text-sm text-inverse-on-surface shadow" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>✕</button>
                     </span>
                   ))}
                 </div>
@@ -615,11 +643,11 @@ export default function JobPage() {
           </div>
           </div>
         </main>
-        <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-inverse-primary/15 bg-inverse-surface/95 px-5 py-3 backdrop-blur-sm">
+        <div className="fixed bottom-0 left-0 right-0 z-[60] border-t border-inverse-primary/15 bg-inverse-surface/95 px-4 py-3 backdrop-blur-sm sm:px-5" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
           <div className="mx-auto max-w-[1400px]">
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
               <button
-                className="flex-1 flex h-14 items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98]"
+                className="col-span-2 flex h-14 min-w-0 items-center justify-center gap-2 rounded-lg bg-primary-container px-3 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:scale-[0.98] sm:col-span-1 sm:flex-1"
                 disabled={busy}
                 onClick={async () => {
                   // Starting (from "arrived") mints the customer's end OTP
@@ -636,18 +664,18 @@ export default function JobPage() {
                 <span>{t("completeSession")} →</span>
               </button>
               <button
-                className="flex-1 flex h-14 items-center justify-center gap-2 rounded-lg border border-error bg-error-container/10 font-label-lg text-label-lg text-on-error-container hover:bg-error-container/20 active:scale-[0.98]"
+                className="flex h-14 min-w-0 items-center justify-center gap-2 rounded-lg border border-error bg-error-container/10 px-2 font-label-lg text-label-lg text-on-error-container hover:bg-error-container/20 active:scale-[0.98] sm:flex-1"
                 onClick={() => setCancelOpen(true)}
               >
-                <span className="material-symbols-outlined text-[18px]">warning</span>
-                <span>Emergency Cancel</span>
+                <span className="material-symbols-outlined shrink-0 text-[18px]">warning</span>
+                <span className="min-w-0 truncate">Emergency Cancel</span>
               </button>
               <button
-                className="flex-1 flex h-14 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low active:scale-[0.98]"
+                className="flex h-14 min-w-0 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-2 font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low active:scale-[0.98] sm:flex-1"
                 onClick={() => setNoShowOpen(true)}
               >
-                <span className="material-symbols-outlined text-[18px]">report</span>
-                <span>No-show</span>
+                <span className="material-symbols-outlined shrink-0 text-[18px]">report</span>
+                <span className="min-w-0 truncate">No-show</span>
               </button>
             </div>
           </div>
@@ -658,7 +686,7 @@ export default function JobPage() {
             <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="font-headline-sm text-headline-sm text-on-surface">Emergency Cancel</h3>
-                <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setCancelOpen(false)} aria-label="Close">
+                <button className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setCancelOpen(false)} aria-label="Close">
                   <span className="material-symbols-outlined">close</span>
                 </button>
               </div>
@@ -698,7 +726,7 @@ export default function JobPage() {
             <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="font-headline-sm text-headline-sm text-on-surface">Mark No-show</h3>
-                <button className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setNoShowOpen(false)} aria-label="Close">
+                <button className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low" onClick={() => setNoShowOpen(false)} aria-label="Close">
                   <span className="material-symbols-outlined">close</span>
                 </button>
               </div>
@@ -816,7 +844,7 @@ export default function JobPage() {
                     <span key={`${url}-${i}`} className="relative">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={url} alt="" className="h-16 w-16 rounded-lg border border-outline-variant object-cover" />
-                      <button aria-label="Remove photo" className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-inverse-surface text-[11px] text-inverse-on-surface" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>✕</button>
+                      <button aria-label="Remove photo" className="absolute -right-2 -top-2 flex h-11 w-11 items-center justify-center rounded-full bg-inverse-surface text-sm text-inverse-on-surface shadow" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>✕</button>
                     </span>
                   ))}
                 </div>
@@ -824,7 +852,7 @@ export default function JobPage() {
             </div>
           </section>
         </main>
-        <div className="fixed bottom-0 left-0 right-0 z-40 mx-auto max-w-[1400px] bg-surface/95 px-5 py-3.5 backdrop-blur-sm">
+        <div className="fixed bottom-0 left-0 right-0 z-[60] mx-auto max-w-[1400px] bg-surface/95 px-5 py-3.5 backdrop-blur-sm" style={{ paddingBottom: "calc(0.875rem + env(safe-area-inset-bottom))" }}>
           <button
             disabled={otp2.length !== 4 || checked.length === 0 || busy}
             onClick={async () => {
@@ -910,7 +938,7 @@ export default function JobPage() {
                       <button
                         key={m}
                         onClick={(e) => { e.stopPropagation(); setPayMethod(m); }}
-                        className={cn("rounded-lg px-4 py-2 font-label-lg text-label-lg transition-colors", payMethod === m ? "bg-primary-container text-on-primary" : "border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container")}
+                        className={cn("inline-flex min-h-11 items-center rounded-lg px-4 font-label-lg text-label-lg transition-colors", payMethod === m ? "bg-primary-container text-on-primary" : "border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container")}
                       >
                         {m.toUpperCase()}
                       </button>
@@ -934,7 +962,7 @@ export default function JobPage() {
             </div>
           </section>
         </main>
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 px-5 py-4 backdrop-blur-sm">
+        <div className="fixed bottom-0 left-0 right-0 z-[60] bg-surface/95 px-5 py-4 backdrop-blur-sm" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
           <div className="mx-auto max-w-[1400px]">
             <button
               disabled={busy}
@@ -988,10 +1016,10 @@ export default function JobPage() {
           <p className="mt-4 rounded-xl bg-surface-container-low p-3 text-left text-sm text-on-surface">“{b.report.notes}”</p>
         )}
         <div className="mt-4 flex gap-2">
-          <Link href={`/review/${b.id}`} className="flex flex-1 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low">
+          <Link href={`/review/${b.id}`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-4 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]">
             Preview feedback
           </Link>
-          <Link href="/trainer/earnings" className="flex flex-1 items-center justify-center rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
+          <Link href="/trainer/earnings" className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary-container px-4 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary active:scale-[0.98]">
             View earnings
           </Link>
         </div>

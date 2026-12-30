@@ -212,7 +212,19 @@ body {
 
 /* ---- Round pill buttons: comfortable tap targets on mobile ---- */
 button.rounded-full {
-  min-height: 40px;
+  min-height: 44px;
+}
+
+/* Landscape phones have little vertical room: keep the trainer tab bar
+   compact and icon+label on one row instead of a tall portrait stack. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .trainer-tabbar {
+    min-height: 3.25rem !important;
+  }
+  .trainer-tabbar a {
+    flex-direction: row !important;
+    gap: 0.375rem;
+  }
 }
 
 /* ---- Tabular numerals (pricing, durations, schedules) ---- */
@@ -295,7 +307,7 @@ button.rounded-full {
   background: var(--color-secondary);
 }
 .btn-sm {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0.4rem 1rem;
   font-size: 0.8125rem;
 }
@@ -307,7 +319,8 @@ button.rounded-full {
   border: 1px solid var(--color-outline-variant);
   background: var(--color-surface-container-lowest);
   padding: 0.65rem 0.875rem;
-  font-size: 0.9375rem;
+  /* 16px prevents iOS Safari from auto-zooming focused form fields. */
+  font-size: 1rem;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -327,6 +340,7 @@ button.rounded-full {
 /* ---- Chips: pills for filters/tags/OTP states ---- */
 .chip {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   border-radius: 9999px;
   border: 1px solid var(--color-outline-variant);

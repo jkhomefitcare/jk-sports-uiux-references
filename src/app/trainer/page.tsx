@@ -35,7 +35,7 @@ function NextVisitCard({ b }: { b: Booking }) {
         </div>
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-[18px] text-primary">schedule</span>
-          <span className="font-body-md text-body-md tabular-nums text-on-surface">{fmtSlot(b.time)} · {fmtDate(b.date)}</span>
+          <span className="font-body-sm text-body-sm tabular-nums text-on-surface">{fmtSlot(b.time)} · {fmtDate(b.date)}</span>
         </div>
         <div className="pt-1">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-surface-container-high px-2.5 py-1 font-label-sm text-label-sm text-primary">
@@ -47,7 +47,7 @@ function NextVisitCard({ b }: { b: Booking }) {
       <div className="space-y-2.5">
         <div className="grid grid-cols-2 gap-2.5">
           <a
-            className="flex h-14 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]"
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]"
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.address}, ${b.area}, Rourkela`)}`}
             target="_blank"
             rel="noreferrer"
@@ -55,7 +55,7 @@ function NextVisitCard({ b }: { b: Booking }) {
             <span className="material-symbols-outlined text-[20px] text-primary">directions</span>
             {t("navigate")}
           </a>
-          <a className="flex h-14 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]" href={`tel:${b.phone.replace(/\s/g, "")}`}>
+          <a className="flex h-14 w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low active:scale-[0.98]" href={`tel:${b.phone.replace(/\s/g, "")}`}>
             <span className="material-symbols-outlined text-[20px] text-primary">call</span>
             {t("call")}
           </a>
@@ -69,34 +69,21 @@ function NextVisitCard({ b }: { b: Booking }) {
   );
 }
 
-function JobRow({ b }: { b: Booking }) {
-  const sv = serviceOf(b.service);
-  return (
-    <Link href={`/trainer/job/${b.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition hover:bg-surface-container-low">
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
-          <span className="font-label-sm text-label-sm tabular-nums text-primary">{fmtDate(b.date)} · {fmtSlot(b.time)}</span>
-        </div>
-        <p className="font-body-sm text-body-sm text-on-surface-variant">{b.name} · {b.area} · {sv.name} ({b.duration} min)</p>
-      </div>
-      <span className="material-symbols-outlined text-[20px] text-on-surface-variant">chevron_right</span>
-    </Link>
-  );
-}
-
 export default function TrainerHome() {
   const { t } = useTrainerLang();
   const s = useAdminData();
   const today = ymd(new Date());
-  const prof = s.trainers.find((x) => x.id === s.activeTrainerId) ?? getTrainer(s.activeTrainerId);
+  const activeTrainerId = s.activeTrainerId;
+  const prof = s.trainers.find((x) => x.id === activeTrainerId) ?? getTrainer(activeTrainerId);
   const pct = (prof as { commissionPct?: number } | undefined)?.commissionPct ?? 60;
 
-  const mine = s.bookings.filter((b) => b.trainerId === s.activeTrainerId);
+  const mine = s.bookings.filter((b) => b.trainerId === activeTrainerId);
   const active = mine.filter((b) => ["arrived", "in_service", "completed"].includes(b.status));
-  // Next upcoming assigned jobs: today onward (not only today), soonest first.
-  const queued = mine.filter((b) => b.status === "assigned" && b.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const queued = mine.filter((b) => b.status === "assigned" && b.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + a.time));
   const next = active[0] ?? queued[0];
-  const rest = queued.filter((b) => b.id !== next?.id);
+  const orderedMine = [...mine].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const moreMine = orderedMine.filter((b) => b.id !== next?.id);
+  const isOffDuty = !activeTrainerId || (prof?.offDuty ?? s.offTrainers.includes(activeTrainerId ?? ""));
 
   const todayJobs = mine.filter((b) => b.date === today && b.status !== "cancelled");
   const doneToday = todayJobs.filter((b) => ["completed", "departed"].includes(b.status));
@@ -107,49 +94,128 @@ export default function TrainerHome() {
       {/* header */}
       <div>
         <p className="font-label-sm text-label-sm text-on-surface-variant">Today · {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</p>
-        <h1 className="mt-0.5 font-headline-lg-mobile text-headline-lg-mobile tracking-tight text-on-surface md:font-headline-lg">{prof?.name ?? getTrainer(s.activeTrainerId)?.name ?? "Trainer"}</h1>
+        <h1 className="mt-0.5 font-headline-lg-mobile text-headline-lg-mobile tracking-tight text-on-surface md:font-headline-lg">{activeTrainerId ? (prof?.name ?? getTrainer(activeTrainerId)?.name ?? "Trainer") : t("noTrainerSelected")}</h1>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          {next ? (
-            <NextVisitCard b={next} />
-          ) : (
-            <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
-              <span className="material-symbols-outlined text-[40px] text-surface-variant">event_available</span>
-              <p className="mt-2 font-headline-sm text-headline-sm text-on-surface">{t("noJobsYet")}</p>
-              <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{t("noJobsSub")}</p>
-            </div>
+      {/* Availability banner */}
+      <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="font-label-sm text-label-sm text-on-surface-variant">Availability</p>
+            <h2 className="font-headline-sm text-headline-sm text-on-surface">{isOffDuty ? t("offline") : t("available")}</h2>
+          </div>
+          {activeTrainerId && (
+            <button
+              type="button"
+              onClick={() => void s.refresh?.()}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-label-sm text-label-sm transition-colors active:scale-95",
+                isOffDuty
+                  ? "bg-surface-container-high text-on-surface-variant"
+                  : "bg-primary-container text-on-primary"
+              )}
+            >
+              <span className="material-symbols-outlined text-[16px]">refresh</span>
+              {t("refresh")}
+            </button>
           )}
+        </div>
+        <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{activeTrainerId ? t("availabilityNote") : t("noTrainerSub")}</p>
+      </section>
+
+      <div className={cn("grid items-start gap-5", activeTrainerId && "lg:grid-cols-12")}>
+        {/* Main card area */}
+        <div className={activeTrainerId ? "lg:col-span-7" : undefined}>
+          {activeTrainerId ? (
+            <div>
+              {next ? (
+                <NextVisitCard b={next} />
+              ) : (
+                <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
+                  <span className="material-symbols-outlined text-[40px] text-surface-variant">event_available</span>
+                  <p className="mt-2 font-headline-sm text-headline-sm text-on-surface">{t("noJobsYet")}</p>
+                  <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{t("noJobsSub")}</p>
+                  <div className="mt-4 flex flex-col sm:flex-row gap-3">
+                    <Link href="/trainer/jobs" className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
+                      <span className="material-symbols-outlined text-[18px]">work_outline</span>
+                      {t("browseJobs")}
+                    </Link>
+                    <button onClick={() => void s.refresh?.()} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low">
+                      <span className="material-symbols-outlined text-[18px]">refresh</span>
+                      {t("refresh")}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {/* Every other assigned job — the featured card above is only
+                  the next one, so the rest must remain visible here. */}
+              {moreMine.length > 0 && (
+                <section aria-label="Assigned Jobs" className="mt-6">
+                  <div className="flex items-center justify-between px-0.5 mb-3">
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface">{t("allJobs")}</h3>
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">{mine.length} job{mine.length !== 1 ? "s" : ""}</span>
+                  </div>
+                  <div className="space-y-2.5">
+                    {moreMine.map((b) => {
+                      const sv = serviceOf(b.service);
+                      return (
+                        <Link key={b.id} href={`/trainer/job/${b.id}`} className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition hover:bg-surface-container-low">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-label-sm text-label-sm tabular-nums text-primary">{fmtDate(b.date)} · {fmtSlot(b.time)}</span>
+                              <StatusBadge status={b.status} />
+                            </div>
+                            <p className="truncate font-body-sm text-body-sm text-on-surface-variant">{b.name} · {b.area}</p>
+                            <p className="mt-0.5 truncate font-label-sm text-label-sm text-on-surface-variant">{sv.name} ({b.duration} min) · {MODE_LABEL[b.mode]}</p>
+                          </div>
+                          <span className="material-symbols-outlined shrink-0 text-[20px] text-on-surface-variant">chevron_right</span>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </section>
+              )}
+            </div>
+          ) : null}
         </div>
 
         <div className="space-y-5 lg:col-span-5">
-          <section aria-label="Today Summary" className="grid grid-cols-3 divide-x divide-outline-variant rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
-            <div className="pr-2">
-              <p className="font-label-sm text-label-sm text-on-surface-variant">{t("today")}</p>
-              <p className="mt-0.5 font-headline-sm text-headline-sm tabular-nums text-on-surface">{todayJobs.length}</p>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">jobs</p>
-            </div>
-            <div className="px-2.5">
-              <p className="font-label-sm text-label-sm text-on-surface-variant">{t("completed")}</p>
-              <p className="mt-0.5 font-headline-sm text-headline-sm tabular-nums text-on-surface">{doneToday.length}</p>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">done</p>
-            </div>
-            <div className="pl-2.5">
-              <p className="font-label-sm text-label-sm text-on-surface-variant">{t("earnings")}</p>
-              <p className="mt-0.5 font-headline-sm text-headline-sm tabular-nums text-primary">{inr(earnedToday)}</p>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">{pct}% share</p>
-            </div>
-          </section>
-
-          {rest.length > 0 && (
-            <section aria-label="Upcoming Visits" className="space-y-3">
-              <div className="flex items-center justify-between px-0.5">
-                <h3 className="font-headline-sm text-headline-sm text-on-surface">{next?.date === today ? t("upcomingToday") : t("comingUp")}</h3>
-                <span className="font-label-sm text-label-sm text-on-surface-variant">{rest.length} visit{rest.length > 1 ? "s" : ""} left</span>
+          {activeTrainerId ? (
+            <>
+              <section aria-label="Today Summary" className="grid grid-cols-3 divide-x divide-outline-variant rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+                <div className="pr-2">
+                  <p className="font-label-sm text-label-sm text-on-surface-variant">{t("today")}</p>
+                  <p className="mt-0.5 font-headline-sm text-headline-sm tabular-nums text-on-surface">{todayJobs.length}</p>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">jobs</p>
+                </div>
+                <div className="px-2.5">
+                  <p className="font-label-sm text-label-sm text-on-surface-variant">{t("completed")}</p>
+                  <p className="mt-0.5 font-headline-sm text-headline-sm tabular-nums text-on-surface">{doneToday.length}</p>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">done</p>
+                </div>
+                <div className="pl-2.5">
+                  <p className="font-label-sm text-label-sm text-on-surface-variant">{t("earnings")}</p>
+                  <p className="mt-0.5 font-headline-sm text-headline-sm tabular-nums text-primary">{inr(earnedToday)}</p>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">{pct}% share</p>
+                </div>
+              </section>
+            </>
+          ) : (
+            <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-12 text-center">
+              <span className="material-symbols-outlined text-[40px] text-surface-variant">person_off</span>
+              <h2 className="mt-2 font-headline-sm text-headline-sm text-on-surface">{t("noTrainerSelected")}</h2>
+              <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{t("noTrainerSub")}</p>
+              <div className="mt-4 flex flex-col sm:flex-row gap-3">
+                <button onClick={() => void s.refresh?.()} className="flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-primary-container font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary">
+                  <span className="material-symbols-outlined text-[18px]">refresh</span>
+                  {t("refresh")}
+                </button>
+                <Link href="/trainer/jobs" className="flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low">
+                  <span className="material-symbols-outlined text-[18px]">work_outline</span>
+                  {t("browseJobs")}
+                </Link>
               </div>
-              <div className="space-y-3">{rest.map((b) => <JobRow key={b.id} b={b} />)}</div>
-            </section>
+            </div>
           )}
         </div>
       </div>

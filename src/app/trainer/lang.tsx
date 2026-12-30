@@ -23,6 +23,11 @@ const DICT: Record<TrainerLang, Record<string, string>> = {
     addPhoto: "Add Photo", previewTitle: "New job request",
     arrivalVerification: "Arrival Verification", sessionInProgress: "Session in Progress", inProgress: "In progress",
     completeReport: "Complete & Report", paymentCollection: "Payment Collection",
+    trainerApp: "Trainer App", refresh: "Refresh", browseJobs: "Browse available jobs",
+    allJobs: "All assigned jobs", availabilityNote: "When you are available, the owner can assign you new jobs.",
+    noTrainerSelected: "No trainer profile selected", noTrainerSub: "Your bookings will appear here once your trainer profile is linked. Refresh after the owner links your account.",
+    expressInterest: "I'm available", waitingForAdmin: "Waiting for admin", interested: "Interest sent",
+    interestSent: "Availability sent — waiting for admin to assign you.",
   },
   od: {
     today: "ଆଜି", jobs: "କାମ", earnings: "ରୋଜଗାର", profile: "ପ୍ରୋଫାଇଲ",
@@ -42,6 +47,11 @@ const DICT: Record<TrainerLang, Record<string, string>> = {
     addPhoto: "ଫଟୋ ଯୋଡନ୍ତୁ", previewTitle: "ନୂଆ କାମ ଅନୁରୋଧ",
     arrivalVerification: "ପହଞ୍ଚିବା ଯାଞ୍ଚ", sessionInProgress: "ସେସନ୍ ଚାଲିଛି", inProgress: "ଚାଲିଛି",
     completeReport: "ଶେଷ ଓ ରିପୋର୍ଟ", paymentCollection: "ପେମେଣ୍ଟ ସଂଗ୍ରହ",
+    trainerApp: "ଟ୍ରେନର୍ ଆପ୍", refresh: "ରିଫ୍ରେସ୍", browseJobs: "ଉପଲବ୍ଧ କାମ ଦେଖନ୍ତୁ",
+    allJobs: "ସମସ୍ତ ଦିଆଯାଇଥିବା କାମ", availabilityNote: "ଆପଣ ଉପଲବ୍ଧ ଥିଲେ ମାଲିକ ଆପଣଙ୍କୁ ନୂଆ କାମ ଦେଈପାରିବେ।",
+    noTrainerSelected: "କୌଣସି ଟ୍ରେନର୍ ପ୍ରୋଫାଇଲ୍ ବାଛାଯାଇନାହିଁ", noTrainerSub: "ଆପଣଙ୍କ ଟ୍ରେନର୍ ପ୍ରୋଫାଇଲ୍ ଲିଙ୍କ୍ ହେଲେ ବୁକିଂ ଏଠାରେ ଦେଖାଯିବ। ମାଲିକ ଲିଙ୍କ୍ କରିବା ପରେ ରିଫ୍ରେସ୍ କରନ୍ତୁ।",
+    expressInterest: "ମୁଁ ଉପଲବ୍ଧ", waitingForAdmin: "ଆଡମିନ୍ ପାଇଁ ଅପେକ୍ଷା", interested: "ଆଗ୍ରହ ପଠାଯାଇଛି",
+    interestSent: "ଉପଲବ୍ଧତା ପଠାଯାଇଛି — ଆଡମିନ୍ ଆପଣଙ୍କୁ ଦାୟିତ୍ୱ ଦେବାକୁ ଅପେକ୍ଷା।",
   },
   hi: {
     today: "आज", jobs: "काम", earnings: "कमाई", profile: "प्रोफ़ाइल",
@@ -61,6 +71,11 @@ const DICT: Record<TrainerLang, Record<string, string>> = {
     addPhoto: "फोटो जोड़ें", previewTitle: "नया काम अनुरोध",
     arrivalVerification: "आगमन सत्यापन", sessionInProgress: "सेशन प्रगति पर", inProgress: "प्रगति पर",
     completeReport: "पूर्ण करें और रिपोर्ट", paymentCollection: "भुगतान संग्रह",
+    trainerApp: "ट्रेनर ऐप", refresh: "रीफ़्रेश", browseJobs: "उपलब्ध काम देखें",
+    allJobs: "सभी सौंपे गए काम", availabilityNote: "जब आप उपलब्ध होंगे, मालिक आपको नए काम सौंप सकेंगे।",
+    noTrainerSelected: "कोई ट्रेनर प्रोफ़ाइल चयनित नहीं है", noTrainerSub: "आपकी ट्रेनर प्रोफ़ाइल लिंक होते ही आपकी बुकिंग यहाँ दिखेगी। मालिक के लिंक करने के बाद रीफ़्रेश करें।",
+    expressInterest: "मैं उपलब्ध हूँ", waitingForAdmin: "एडमिन की प्रतीक्षा", interested: "रुचि भेजी गई",
+    interestSent: "उपलब्धता भेजी गई — एडमिन के आपको काम सौंपने की प्रतीक्षा है।",
   },
 };
 

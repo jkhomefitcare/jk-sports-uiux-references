@@ -71,15 +71,15 @@ export default function Earnings() {
   };
 
   return (
-    <div className="flex flex-col pb-24 md:pb-6">
+    <div className="flex flex-col">
       {/* header */}
-      <div className="px-5 pb-4 pt-6">
+      <div className="pb-4 pt-2">
         <div className="flex items-start justify-between">
           <div>
             <h1 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{tr("earnings")}</h1>
             <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{t.name} · {pct}% commission</p>
           </div>
-          <button aria-label="Download statement" onClick={downloadCsv} className="flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface transition-transform active:scale-95">
+          <button aria-label="Download statement" onClick={downloadCsv} className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface transition-transform active:scale-95">
             <span className="material-symbols-outlined text-[20px] text-on-surface">download</span>
           </button>
         </div>
@@ -87,7 +87,7 @@ export default function Earnings() {
           <button
             aria-selected={period === "week"}
             onClick={() => setPeriod("week")}
-            className={cn("rounded-lg px-3 py-2 font-label-lg text-label-lg transition-all duration-200 active:scale-98", period === "week" ? "bg-primary-container text-on-primary" : "text-on-surface-variant hover:text-on-surface")}
+            className={cn("inline-flex min-h-11 items-center justify-center rounded-lg px-3 font-label-lg text-label-lg transition-all duration-200 active:scale-98", period === "week" ? "bg-primary-container text-on-primary" : "text-on-surface-variant hover:text-on-surface")}
             role="tab"
             type="button"
           >
@@ -96,7 +96,7 @@ export default function Earnings() {
           <button
             aria-selected={period === "month"}
             onClick={() => setPeriod("month")}
-            className={cn("rounded-lg px-3 py-2 font-label-lg text-label-lg transition-all duration-200 active:scale-98", period === "month" ? "bg-primary-container text-on-primary" : "text-on-surface-variant hover:text-on-surface")}
+            className={cn("inline-flex min-h-11 items-center justify-center rounded-lg px-3 font-label-lg text-label-lg transition-all duration-200 active:scale-98", period === "month" ? "bg-primary-container text-on-primary" : "text-on-surface-variant hover:text-on-surface")}
             role="tab"
             type="button"
           >
@@ -105,7 +105,7 @@ export default function Earnings() {
         </div>
       </div>
 
-      <main className="flex-1 space-y-5 px-5">
+      <main className="flex-1 space-y-5">
         {/* summary card */}
         <section aria-label="Earnings Summary" className="rounded-xl bg-inverse-surface p-5 text-inverse-on-surface shadow-sm">
           <div className="flex items-center justify-between">
@@ -144,7 +144,7 @@ export default function Earnings() {
         <section aria-label="Completed Visits">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-headline-sm text-headline-sm text-on-surface">{tr("completedVisits")}</h2>
-            <span className="font-label-sm text-label-sm text-primary">View all</span>
+            <span className="font-label-sm text-label-sm tabular-nums text-on-surface-variant">{periodDone.length} visit{periodDone.length !== 1 ? "s" : ""}</span>
           </div>
           {periodDone.length === 0 ? (
             <p className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 text-center font-body-sm text-body-sm text-on-surface-variant">
@@ -152,7 +152,7 @@ export default function Earnings() {
             </p>
           ) : (
             <>
-            <div className="hidden overflow-x-auto rounded-xl border border-outline-variant md:block">
+            <div className="hidden overflow-x-auto rounded-xl border border-outline-variant lg:block">
               <table className="w-full min-w-[680px] text-left">
                 <thead className="border-b border-outline-variant bg-surface-container-low">
                   <tr>
@@ -182,7 +182,7 @@ export default function Earnings() {
                 </tbody>
               </table>
             </div>
-            <div className="space-y-2.5 md:hidden">
+            <div className="space-y-2.5 lg:hidden">
               {periodDone.map((b) => (
                 <article key={b.id} className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3.5">
                   <div className="min-w-0">
