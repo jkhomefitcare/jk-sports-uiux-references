@@ -86,13 +86,16 @@ export default function SiteNav() {
             <span className="hidden text-sm font-medium text-on-surface-variant sm:block">…</span>
           ) : session?.user ? (
             <>
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-sm font-medium">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-sm font-medium">
                 <span className="material-symbols-outlined text-[16px]">person</span>
                 {session.user.fullName ?? email?.split("@")[0] ?? "You"}
               </div>
               <button
-                onClick={signOut}
-                className="hidden text-sm font-medium text-on-surface-variant hover:text-primary sm:block"
+                onClick={async () => {
+                  await signOut();
+                  router.push("/");
+                }}
+                className="text-sm font-medium text-on-surface-variant hover:text-primary"
               >
                 Sign out
               </button>

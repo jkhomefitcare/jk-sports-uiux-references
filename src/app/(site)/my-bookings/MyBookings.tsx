@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { Avatar, toast } from "@/components/ui";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { LogoutButton } from "@/components/AuthGate";
 import VisitQr from "@/components/VisitQr";
 import type { Booking } from "@/lib/api";
 import { MODE_LABEL, serviceOf } from "@/lib/data";
@@ -623,6 +624,7 @@ export default function MyBookings({ bookings, user, customer, dbError }: MyBook
             <span className="material-symbols-outlined text-lg text-primary">my_location</span>
             <span>Track Active Visit</span>
           </Link>
+          <LogoutButton className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low" />
         </div>
       </section>
 
