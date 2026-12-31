@@ -956,7 +956,7 @@ export const BUSINESS = {
   city: "Rourkela, Odisha",
   phone: "+91 97764 14450",
   email: "hello@jkhomefitcare.in",
-  address: "Shop No. 62, Gopabandhu Palli, Railway Station Road, Near Electry Office, Timber Colony, Rourkela, Odisha 769001",
+  address: "shop no 62, GOPABANDHU PALLI, Office, railway station Road, near electry office, Timber Colony, Raurkela, Odisha 769001",
   coords: "22.2312786,84.866736",
   hours: "9 AM – 9 PM",
   instagram: "https://www.instagram.com/jkhomefitcare/",

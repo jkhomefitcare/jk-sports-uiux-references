@@ -43,7 +43,8 @@ export default function ContactPage() {
         </div>
         <div className="space-y-5">
           <div className="card p-6 text-sm leading-relaxed">
-            <p className="font-display text-lg font-semibold">JK Home Fitcare</p>
+            <p className="font-display text-lg font-semibold">JK Home Fitcare · Rourkela Studio</p>
+            <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Visit us in Rourkela — our calm, sunlit studio is equipped for 1-on-1 biomechanical assessments, sports taping, dry needling, and progressive strength rehabilitation.</p>
             <p className="mt-2 flex items-start gap-2 text-sage-700"><IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.address}</p>
             <p className="mt-1 flex items-center gap-4">
               <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(BUSINESS.address)}`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Get Directions</a>
