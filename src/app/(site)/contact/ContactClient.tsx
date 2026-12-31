@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SectionTitle, toast } from "@/components/ui";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import Reveal from "@/components/Reveal";
-import { IconCheck, IconClock, IconMail, IconMapPin, IconPhone, IconWhatsApp } from "@/components/icons";
+import { IconCheck, IconClock, IconFacebook, IconInstagram, IconMail, IconMapPin, IconPhone, IconWhatsApp } from "@/components/icons";
 import { BUSINESS, OWNER_PHONE } from "@/lib/data";
 
 
@@ -44,7 +44,12 @@ export default function ContactPage() {
         <div className="space-y-5">
           <div className="card p-6 text-sm leading-relaxed">
             <p className="font-display text-lg font-semibold">JK Home Fitcare</p>
-            <p className="mt-2 flex items-start gap-2 text-sage-700"><IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> Gopabandhu Palli, near Electry Office · Rourkela</p>
+            <p className="mt-2 flex items-start gap-2 text-sage-700"><IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.address}</p>
+            <p className="mt-1 flex items-center gap-4">
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(BUSINESS.address)}`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Get Directions</a>
+              <a href={BUSINESS.instagram} target="_blank" rel="noopener noreferrer" aria-label="JK Home Fitcare on Instagram" className="inline-flex items-center gap-1.5 text-sage-700 hover:text-primary"><IconInstagram className="h-5 w-5" /> Instagram</a>
+              <a href={BUSINESS.facebook} target="_blank" rel="noopener noreferrer" aria-label="JK Home Fitcare on Facebook" className="inline-flex items-center gap-1.5 text-sage-700 hover:text-primary"><IconFacebook className="h-5 w-5" /> Facebook</a>
+            </p>
             <p className="flex items-start gap-2 text-sage-700"><IconPhone className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.phone}</p>
             <p className="flex items-start gap-2 text-sage-700"><IconMail className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> {BUSINESS.email}</p>
             <p className="flex items-start gap-2 text-sage-700"><IconClock className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" /> Open daily · {BUSINESS.hours}</p>
@@ -64,7 +69,7 @@ export default function ContactPage() {
             <div className="overflow-hidden rounded-3xl border border-outline-variant">
             <iframe
               title="JK Home Fitcare — Rourkela (Google Maps)"
-              src={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.coords)}`}
+              src={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`}
               className="h-64 w-full"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

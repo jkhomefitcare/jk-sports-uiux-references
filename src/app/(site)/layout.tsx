@@ -7,6 +7,7 @@ import PromoPopup from "@/components/PromoPopup";
 import SiteNav from "@/components/SiteNav";
 import SiteTransition from "@/components/SiteTransition";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
+import { IconFacebook, IconInstagram, IconMapPin } from "@/components/icons";
 import { BUSINESS, SERVICE_AREAS } from "@/lib/data";
 
 const QUICK_LINKS = [

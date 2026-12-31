@@ -49,6 +49,24 @@ export function IconClock(props: P) {
   );
 }
 
+export function IconInstagram(props: P) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
+      <circle cx="12" cy="12" r="3.8" />
+      <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function IconFacebook(props: P) {
+  return (
+    <svg {...base(props)}>
+      <path d="M15.5 3.5H13.2a4.2 4.2 0 0 0-4.2 4.2v2.6H6.2V14H9v7h3.6v-7h2.7l.5-3.7h-3.2V7.9a1.1 1.1 0 0 1 1.1-1.1h1.8V3.5Z" />
+    </svg>
+  );
+}
+
 export function IconMapPin(props: P) {
   return (
     <svg {...base(props)}>
