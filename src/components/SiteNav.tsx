@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useClerk, useUser } from "@clerk/nextjs";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
-import { OWNER_PHONE } from "@/lib/data";
+import { BUSINESS, OWNER_PHONE } from "@/lib/data";
+import { IconFacebook, IconInstagram } from "@/components/icons";
 import { resolveRole, roleFromPublicMetadata } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
@@ -53,9 +54,10 @@ export default function SiteNav() {
   return (
     <header className="sticky top-0 z-50 w-full bg-surface">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3 md:py-4">
-        <Link href="/" className="flex items-center gap-2 font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">
+        <Link href="/" className="flex flex-col items-start gap-0.5">
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary" />
-          <span>JK Home Fitcare</span>
+          <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">JK Home Fitcare</span>
+          <p className="text-[10px] font-label-sm text-on-surface-variant uppercase tracking-wider">{BUSINESS.tagline}</p>
         </Link>
         <nav className="hidden items-center gap-6 md:flex xl:gap-8" aria-label="Main Navigation">
           {LINKS.map((l) => (
@@ -80,6 +82,12 @@ export default function SiteNav() {
           </a>
           <a aria-label="Chat on WhatsApp" href={`https://wa.me/${OWNER_PHONE}`} target="_blank" rel="noreferrer" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
             <span className="material-symbols-outlined text-[20px]">chat</span>
+          </a>
+          <a href={BUSINESS.instagram} target="_blank" rel="noopener noreferrer" aria-label="JK Home Fitcare on Instagram" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
+            <IconInstagram />
+          </a>
+          <a href={BUSINESS.facebook} target="_blank" rel="noopener noreferrer" aria-label="JK Home Fitcare on Facebook" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
+            <IconFacebook />
           </a>
 
           {!loaded ? (

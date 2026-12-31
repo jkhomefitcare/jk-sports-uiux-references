@@ -80,10 +80,13 @@ export const trainers = pgTable("trainers", {
 export const customers = pgTable("customers", {
   id: uuid("id").primaryKey().defaultRandom(),
   code: text("code").unique(),
+  clerkUserId: text("clerk_user_id"),
   name: text("name").notNull(),
   phoneE164: text("phone_e164").notNull().unique(),
   area: text("area"),
   address: text("address"),
+  photo: text("photo"),
+  bio: text("bio"),
   notes: text("notes").default(""),
   whatsappOptIn: boolean("whatsapp_opt_in").default(false).notNull(),
   whatsappOptInAt: timestamp("whatsapp_opt_in_at", { withTimezone: true }),

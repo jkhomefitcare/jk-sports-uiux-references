@@ -7,6 +7,7 @@ import { AuthGate } from "@/components/AuthGate";
 import VisitQr from "@/components/VisitQr";
 import { ExerciseVisual } from "@/components/ExerciseVisual";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
+import { DynamicTestimonialCarousel } from "@/components/DynamicComponents";
 import { completeWorkoutItem, dataMode, getBookingsByClerkUserId, getBookingsByPhone, getCustomerWorkouts, type Booking, type CustomerWorkout } from "@/lib/api";
 import { EVENTS, PRODUCTS, SERVICES, TRAINERS } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -259,6 +260,13 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
               <h1 className="font-headline-lg text-headline-lg text-on-surface">Welcome back, {customerName.split(" ")[0]}</h1>
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 rounded-full bg-surface-container-low px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors duration-200 hover:bg-surface-container-low/80"
+              >
+                <span className="material-symbols-outlined text-lg">home</span>
+                <span>Home</span>
+              </Link>
               <Link
                 href="/book"
                 className="inline-flex items-center gap-2 rounded-full bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors duration-200 hover:bg-primary"
@@ -661,6 +669,12 @@ export default function ClientDashboard({ user }: { user: { id: string; email: s
                   <ArrowFillButton btnText="Reserve Spot" href="/events" size="sm" className="w-full justify-center" />
                 </div>
               )}
+
+              {/* Customer testimonials */}
+              <div className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface">What our customers say</h3>
+                <DynamicTestimonialCarousel className="mt-4" />
+              </div>
             </aside>
           </section>
         </div>

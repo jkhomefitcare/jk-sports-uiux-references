@@ -953,6 +953,7 @@ export const COUPONS: Record<string, number> = { JK10: 0.1 };
 export const OWNER_PHONE = "919776414450";
 export const BUSINESS = {
   name: "JK Home Fitcare",
+  tagline: "fitness and wellness at your doorstep",
   city: "Rourkela, Odisha",
   phone: "+91 97764 14450",
   email: "hello@jkhomefitcare.in",
