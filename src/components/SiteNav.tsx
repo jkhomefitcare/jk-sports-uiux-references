@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useClerk, useUser } from "@clerk/nextjs";
@@ -55,7 +56,14 @@ export default function SiteNav() {
     <header className="sticky top-0 z-50 w-full bg-surface">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3 md:py-4">
         <Link href="/" className="flex flex-col items-start gap-0.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary" />
+          <Image
+            src="/favicon.svg"
+            alt="JK Home Fitcare logo"
+            className="h-7 w-7 shrink-0"
+            width={28}
+            height={28}
+            priority
+          />
           <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">JK Home Fitcare</span>
           <p className="text-[10px] font-label-sm text-on-surface-variant uppercase tracking-wider">{BUSINESS.tagline}</p>
         </Link>
