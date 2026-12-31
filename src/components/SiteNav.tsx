@@ -57,12 +57,13 @@ export default function SiteNav() {
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3 md:py-4">
         <Link href="/" className="flex flex-col items-start gap-0.5">
           <Image
-            src="/favicon.svg"
+            src="/logo.jpg"
             alt="JK Home Fitcare logo"
-            className="h-7 w-7 shrink-0"
-            width={28}
-            height={28}
+            className="h-8 w-auto shrink-0 rounded-lg"
+            width={32}
+            height={32}
             priority
+            fill={false}
           />
           <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">JK Home Fitcare</span>
           <p className="text-[10px] font-label-sm text-on-surface-variant uppercase tracking-wider">{BUSINESS.tagline}</p>
