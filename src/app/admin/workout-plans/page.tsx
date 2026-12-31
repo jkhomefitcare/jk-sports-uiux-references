@@ -45,22 +45,24 @@ const EMPTY_ITEM: Partial<WorkoutPlanItem> = {
   isCoolDown: false,
 };
 
+type LocalItem = WorkoutPlanItem & { mediaFile?: File };
+
 export default function AdminWorkoutPlans() {
   const [templates, setTemplates] = useState<WorkoutPlanTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [templateForm, setTemplateForm] = useState(EMPTY_TEMPLATE);
-  const [items, setItems] = useState<WorkoutPlanItem[]>([]);
+  const [items, setItems] = useState<LocalItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [itemBusy, setItemBusy] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
-  const [addPreview, setAddPreview] = useState("");
-  const [addPdfFile, setAddPdfFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const load = useCallback(() => {
     setLoading(true);
-    listWorkoutPlanTemplates()
+    listWorkoutPlanTemplates(true)
       .then((rows) => { setTemplates(rows); setLoading(false); })
       .catch(() => { setLoading(false); toast("Failed to load plans"); });
   }, []);
@@ -80,102 +82,131 @@ export default function AdminWorkoutPlans() {
     } finally { setItemBusy(false); }
   };
 
+  // Drop fully-blank rows, reject half-filled rows without a name, upload any
+  // newly picked images, and never persist blob: URLs.
+  const prepareSave = async () => {
+    const isBlank = (it: LocalItem) =>
+      !it.name?.trim() && !it.cues?.trim() && !(it.targetAreas?.length) &&
+      it.sets == null && it.reps == null && it.durationSec == null && it.restSec == null &&
+      !it.mediaUrl && !it.mediaFile;
+    const cleaned = items.filter((it) => !isBlank(it));
+    const badIdx = cleaned.findIndex((it) => !it.name?.trim());
+    if (badIdx >= 0) {
+      toast(`Exercise row ${badIdx + 1} needs a name — fill it in or remove it`);
+      return null;
+    }
+    setUploadBusy(true);
+    try {
+      const coverUrl = coverFile
+        ? await uploadToStorage(coverFile, "exercises")
+        : templateForm.coverImageUrl.trim() && !templateForm.coverImageUrl.startsWith("blob:")
+          ? templateForm.coverImageUrl.trim()
+          : null;
+      const pdfUrl = templateForm.sourcePdfUrl.trim() && !templateForm.sourcePdfUrl.startsWith("blob:")
+        ? templateForm.sourcePdfUrl.trim()
+        : null;
+      const payload = await Promise.all(cleaned.map(async (it) => ({
+        name: it.name.trim(),
+        category: it.category || "General",
+        subcategory: it.subcategory || undefined,
+        exerciseId: it.exerciseId || undefined,
+        sets: it.sets != null ? Number(it.sets) : null,
+        reps: it.reps != null ? Number(it.reps) : null,
+        durationSec: it.durationSec != null ? Number(it.durationSec) : null,
+        restSec: it.restSec != null ? Number(it.restSec) : null,
+        cues: it.cues || undefined,
+        targetAreas: it.targetAreas ?? [],
+        mediaUrl: it.mediaFile
+          ? await uploadToStorage(it.mediaFile, "exercises")
+          : it.mediaUrl && !it.mediaUrl.startsWith("blob:") ? it.mediaUrl : undefined,
+        dayOfWeek: it.dayOfWeek != null ? Number(it.dayOfWeek) : null,
+        isWarmup: it.isWarmup,
+        isCoolDown: it.isCoolDown,
+      })));
+      return { coverUrl, pdfUrl, payload };
+    } finally { setUploadBusy(false); }
+  };
+
+  const resetEditor = () => {
+    setOpen(false);
+    setEditId(null);
+    setTemplateForm(EMPTY_TEMPLATE);
+    setItems([]);
+    setCoverFile(null);
+  };
+
   const saveTemplate = async () => {
     if (!templateForm.name.trim()) return toast("Plan name is required");
+    if (busy) return;
     setBusy(true);
     try {
-      let coverUrl = templateForm.coverImageUrl;
-      let pdfUrl = templateForm.sourcePdfUrl;
-
-      // If a new cover image file was picked (data URI preview), upload it
-      if (addPreview && !templateForm.coverImageUrl) {
-        // addPreview is a blob URL from file picker; we track via addPdfFile-like state
-      }
-
+      const prepared = await prepareSave();
+      if (!prepared) return;
       const row = await createWorkoutPlanTemplate({
         name: templateForm.name.trim(),
         category: templateForm.category,
         description: templateForm.description.trim() || undefined,
         dayCount: Math.max(1, Number(templateForm.dayCount) || 1),
         isActive: templateForm.isActive,
-        coverImageUrl: coverUrl || null,
-        sourcePdfUrl: pdfUrl || null,
+        coverImageUrl: prepared.coverUrl,
+        sourcePdfUrl: prepared.pdfUrl,
       });
-      await upsertWorkoutPlanItems(row.id, items.map((it, i) => ({
-        name: it.name.trim(),
-        category: it.category || "General",
-        subcategory: it.subcategory || undefined,
-        exerciseId: it.exerciseId || undefined,
-        sets: it.sets != null ? Number(it.sets) : null,
-        reps: it.reps != null ? Number(it.reps) : null,
-        durationSec: it.durationSec != null ? Number(it.durationSec) : null,
-        restSec: it.restSec != null ? Number(it.restSec) : null,
-        cues: it.cues || undefined,
-        targetAreas: it.targetAreas,
-        mediaUrl: it.mediaUrl || undefined,
-        dayOfWeek: it.dayOfWeek != null ? Number(it.dayOfWeek) : null,
-        isWarmup: it.isWarmup,
-        isCoolDown: it.isCoolDown,
-      })));
+      await upsertWorkoutPlanItems(row.id, prepared.payload);
       toast("Workout plan saved");
-      setOpen(false);
-      setTemplateForm(EMPTY_TEMPLATE);
-      setItems([]);
-      setAddPreview("");
-      setAddPdfFile(null);
+      resetEditor();
       load();
     } catch (e) {
       toast(e instanceof Error ? e.message : "Save failed");
     } finally { setBusy(false); }
   };
 
-  const openEdit = (t: WorkoutPlanTemplate) => {
-    setEditId(t.id);
-    setTemplateForm({
-      name: t.name,
-      category: t.category,
-      description: t.description ?? "",
-      dayCount: t.dayCount,
-      isActive: t.isActive,
-      coverImageUrl: t.coverImageUrl ?? "",
-      sourcePdfUrl: t.sourcePdfUrl ?? "",
-    });
-    setOpen(true);
+  const openEdit = async (t: WorkoutPlanTemplate) => {
+    setItemBusy(true);
+    try {
+      const dto = await getWorkoutPlanTemplate(t.id);
+      if (!dto) {
+        toast("Plan not found — it may have been deleted");
+        load();
+        return;
+      }
+      setEditId(t.id);
+      setTemplateForm({
+        name: t.name,
+        category: t.category,
+        description: t.description ?? "",
+        dayCount: t.dayCount,
+        isActive: t.isActive,
+        coverImageUrl: t.coverImageUrl ?? "",
+        sourcePdfUrl: t.sourcePdfUrl ?? "",
+      });
+      setItems(dto.items.map((it) => ({ ...it })));
+      setCoverFile(null);
+      setOpen(true);
+    } catch {
+      toast("Could not load plan exercises — edit cancelled so nothing is overwritten");
+    } finally { setItemBusy(false); }
   };
 
   const saveEdit = async () => {
     if (!editId) return;
     if (!templateForm.name.trim()) return toast("Plan name is required");
+    if (itemBusy) return;
     setItemBusy(true);
     try {
+      const prepared = await prepareSave();
+      if (!prepared) return;
       await updateWorkoutPlanTemplate(editId, {
         name: templateForm.name.trim(),
         category: templateForm.category,
         description: templateForm.description.trim() || undefined,
         dayCount: Math.max(1, Number(templateForm.dayCount) || 1),
         isActive: templateForm.isActive,
-        coverImageUrl: templateForm.coverImageUrl.trim() || null,
-        sourcePdfUrl: templateForm.sourcePdfUrl.trim() || null,
+        coverImageUrl: prepared.coverUrl,
+        sourcePdfUrl: prepared.pdfUrl,
       });
-      await upsertWorkoutPlanItems(editId, items.map((it, i) => ({
-        name: it.name.trim(),
-        category: it.category || "General",
-        subcategory: it.subcategory || undefined,
-        exerciseId: it.exerciseId || undefined,
-        sets: it.sets != null ? Number(it.sets) : null,
-        reps: it.reps != null ? Number(it.reps) : null,
-        durationSec: it.durationSec != null ? Number(it.durationSec) : null,
-        restSec: it.restSec != null ? Number(it.restSec) : null,
-        cues: it.cues || undefined,
-        targetAreas: it.targetAreas,
-        mediaUrl: it.mediaUrl || undefined,
-        dayOfWeek: it.dayOfWeek != null ? Number(it.dayOfWeek) : null,
-        isWarmup: it.isWarmup,
-        isCoolDown: it.isCoolDown,
-      })));
+      await upsertWorkoutPlanItems(editId, prepared.payload);
       toast("Plan updated");
-      setEditId(null);
-      setItems([]);
+      resetEditor();
       load();
     } catch (e) {
       toast(e instanceof Error ? e.message : "Update failed");
@@ -209,12 +240,18 @@ export default function AdminWorkoutPlans() {
     ? "rounded-full bg-tertiary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-tertiary-fixed-variant"
     : "rounded-full bg-error-container px-2.5 py-1 font-label-sm text-label-sm text-on-error-container";
 
+  const visibleTemplates = templates.filter((t) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return t.name.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || (t.description ?? "").toLowerCase().includes(q);
+  });
+
   return (
     <>
       <PageHeader title="Workout Plan Templates" sub="Reusable exercise plans admins can apply to bookings in one click.">
         <button
           className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary"
-          onClick={() => { setEditId(null); setTemplateForm(EMPTY_TEMPLATE); setItems([]); setAddPreview(""); setAddPdfFile(null); setOpen(true); }}
+          onClick={() => { setEditId(null); setTemplateForm(EMPTY_TEMPLATE); setItems([]); setCoverFile(null); setOpen(true); }}
         >
           <span className="material-symbols-outlined text-[18px]">add</span>+ New plan template
         </button>
@@ -223,7 +260,7 @@ export default function AdminWorkoutPlans() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative ml-auto max-w-56 flex-1">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant">search</span>
-          <input className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-2 pl-9 pr-3 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Search plans…" />
+          <input className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-2 pl-9 pr-3 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Search plans…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
         </div>
       </div>
 
@@ -241,8 +278,7 @@ export default function AdminWorkoutPlans() {
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant">
-            {templates.map((t) => {
-              const tItems = items.filter((i) => i.id === t.id);
+            {visibleTemplates.map((t) => {
               return (
                 <tr key={t.id} className="transition-colors hover:bg-surface-container-low/60">
                   <td className="px-4 py-3">
@@ -251,7 +287,7 @@ export default function AdminWorkoutPlans() {
                   </td>
                   <td className="px-4 py-3"><span className={chip(true)}>{t.category}</span></td>
                   <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface-variant tabular-nums">{t.dayCount}</td>
-                  <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface-variant">{tItems.length}</td>
+                  <td className="px-4 py-3 font-body-sm text-body-sm text-on-surface-variant">{t.itemCount ?? 0}</td>
                   <td className="px-4 py-3">
                     <span className={chip(t.isActive)}>{t.isActive ? "Active" : "Inactive"}</span>
                   </td>
@@ -286,6 +322,7 @@ export default function AdminWorkoutPlans() {
             })}
             {loading && <tr><td colSpan={7} className="px-4 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">Loading plans…</td></tr>}
             {!loading && templates.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">No plans yet — create your first workout plan template.</td></tr>}
+            {!loading && templates.length > 0 && visibleTemplates.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center font-body-sm text-body-sm text-on-surface-variant">No plans match “{searchQuery}”.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -320,36 +357,24 @@ export default function AdminWorkoutPlans() {
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-4">
                   <div>
-                    <label className={label} htmlFor="wp-cover">Cover image</label>
+                    <label className={label} htmlFor="wp-cover-input">Cover image</label>
                     <input
+                      id="wp-cover-input"
                       type="file"
                       accept="image/*"
                       className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) { setTemplateForm({ ...templateForm, coverImageUrl: URL.createObjectURL(f) }); setAddPreview(URL.createObjectURL(f)); }
-                      }}
+                      onChange={(e) => { const f = e.target.files?.[0] ?? null; setCoverFile(f); e.target.value = ""; }}
                     />
-                    <button className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => (document.getElementById("wp-cover-input") as HTMLInputElement)?.click()}>
+                    <button type="button" className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => document.getElementById("wp-cover-input")?.click()}>
                       <span className="material-symbols-outlined mr-1 align-middle text-[16px]">image</span>Upload cover
                     </button>
-                    <input id="wp-cover-input" type="file" accept="image/*" className="hidden" style={{ display: "none" }} />
+                    {coverFile && <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">{coverFile.name} (uploads on save)</p>}
+                    {!coverFile && templateForm.coverImageUrl && !templateForm.coverImageUrl.startsWith("blob:") && <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Current cover saved</p>}
                   </div>
                   <div>
-                    <label className={label} htmlFor="wp-pdf">Pre-built PDF (optional)</label>
-                    <input
-                      type="file"
-                      accept="application/pdf"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) { setAddPdfFile(f); setTemplateForm({ ...templateForm, sourcePdfUrl: URL.createObjectURL(f) }); }
-                      }}
-                    />
-                    <button className="rounded-lg border border-outline-variant px-3 py-2 font-label-sm text-label-sm text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => (document.getElementById("wp-pdf-input") as HTMLInputElement)?.click()}>
-                      <span className="material-symbols-outlined mr-1 align-middle text-[16px]">picture_as_pdf</span>Upload PDF
-                    </button>
-                    <input id="wp-pdf-input" type="file" accept="application/pdf" className="hidden" style={{ display: "none" }} />
+                    <label className={label} htmlFor="wp-pdf">Pre-built PDF link (optional)</label>
+                    <input id="wp-pdf" className={input} type="url" value={templateForm.sourcePdfUrl} onChange={(e) => setTemplateForm({ ...templateForm, sourcePdfUrl: e.target.value })} placeholder="https://…/plan.pdf" />
+                    <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Direct file upload for PDF is not supported yet — host the PDF and paste its link here.</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 mt-2">
@@ -371,14 +396,14 @@ export default function AdminWorkoutPlans() {
                   <p className="font-label-lg text-label-lg text-on-surface">Plan items (exercises · sets · reps · day)</p>
                   <button
                     className="rounded-lg border border-outline-variant px-3 py-1.5 font-label-sm text-label-sm text-primary transition-colors hover:bg-surface-container-low"
-                    onClick={() => setItems((prev) => [...prev, { ...EMPTY_ITEM, category: categoryFor("") } as WorkoutPlanItem])}
+                    onClick={() => setItems((prev) => [...prev, { ...EMPTY_ITEM, id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, category: categoryFor("") } as unknown as LocalItem])}
                   >
                     <span className="material-symbols-outlined mr-1 align-middle text-[16px]">add</span>Add exercise
                   </button>
                 </div>
                 <div className="space-y-2">
                   {items.map((item, i) => (
-                    <div key={item.id} className="rounded-xl border border-sage-100 p-3">
+                    <div key={item.id || `row-${i}`} className="rounded-xl border border-sage-100 p-3">
                       <div className="mb-2 flex items-center gap-2">
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-fixed font-label-sm text-label-sm text-primary">{i + 1}</span>
                         <span className="font-label-sm text-label-sm text-on-surface font-semibold">{item.name}</span>
@@ -416,12 +441,13 @@ export default function AdminWorkoutPlans() {
                           <input className="input mt-1" type="number" min="0" value={item.restSec != null ? String(item.restSec) : ""} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, restSec: e.target.value ? Number(e.target.value) : null } : x)))} />
                         </label>
                         <label className="text-xs text-sage-600">Image
-                          <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                          <input id={`wp-img-${i}`} type="file" accept="image/*" className="hidden" onChange={(e) => {
                             const f = e.target.files?.[0];
-                            if (f) { const url = URL.createObjectURL(f); setItems(items.map((x, j) => (j === i ? { ...x, mediaUrl: url } : x))); }}
-                          } />
-                          <button className="rounded-lg border border-outline-variant px-3 py-1 font-label-sm text-label-sm text-on-surface" onClick={() => (document.getElementById(`wp-img-${i}`) as HTMLInputElement)?.click()}>Upload</button>
-                          <input id={`wp-img-${i}`} type="file" accept="image/*" className="hidden" style={{ display: "none" }} />
+                            if (f) setItems(items.map((x, j) => (j === i ? { ...x, mediaFile: f } : x)));
+                            e.target.value = "";
+                          }} />
+                          <button type="button" className="rounded-lg border border-outline-variant px-3 py-1 font-label-sm text-label-sm text-on-surface" onClick={() => document.getElementById(`wp-img-${i}`)?.click()}>Upload</button>
+                          {(item.mediaFile || (item.mediaUrl && !item.mediaUrl.startsWith("blob:"))) && <span className="mt-1 block truncate text-[11px] text-on-surface-variant">{item.mediaFile ? item.mediaFile.name : "Image saved"}</span>}
                         </label>
                         <label className="text-xs text-sage-600">Cues
                           <input className="input mt-1" value={item.cues ?? ""} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, cues: e.target.value } : x)))} placeholder="Postural cues" />
@@ -439,10 +465,10 @@ export default function AdminWorkoutPlans() {
               <div className="mt-5 flex gap-2">
                 <button
                   className="flex-1 rounded-lg bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary disabled:opacity-45"
-                  disabled={busy || itemBusy}
+                  disabled={busy || itemBusy || uploadBusy}
                   onClick={editId ? saveEdit : saveTemplate}
                 >
-                  {busy || itemBusy ? "Saving…" : editId ? "Save plan" : "Save plan"}
+                  {busy || itemBusy || uploadBusy ? "Saving…" : "Save plan"}
                 </button>
                 <button className="rounded-lg border border-outline-variant px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low" onClick={() => setOpen(false)}>Cancel</button>
               </div>

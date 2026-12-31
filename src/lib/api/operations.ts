@@ -895,6 +895,7 @@ export interface WorkoutPlanTemplate {
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
+  itemCount?: number;
 }
 
 export interface WorkoutPlanItem {

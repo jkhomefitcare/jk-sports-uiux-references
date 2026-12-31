@@ -1688,6 +1688,7 @@ export interface WorkoutPlanTemplateRow {
   createdBy: string | null;
   createdAt: Date | null;
   updatedAt: Date | null;
+  itemCount?: number;
 }
 
 export interface WorkoutPlanItemRow {
@@ -1717,7 +1718,12 @@ export async function listWorkoutPlanTemplates(includeInactive = false): Promise
   const rows = includeInactive
     ? await db.select().from(workoutPlanTemplatesTable).orderBy(desc(workoutPlanTemplatesTable.createdAt))
     : await db.select().from(workoutPlanTemplatesTable).where(eq(workoutPlanTemplatesTable.isActive, true)).orderBy(desc(workoutPlanTemplatesTable.createdAt));
-  return rows;
+  const counts = await db
+    .select({ templateId: workoutPlanItemsTable.templateId, n: count() })
+    .from(workoutPlanItemsTable)
+    .groupBy(workoutPlanItemsTable.templateId);
+  const byId = new Map(counts.map((c) => [c.templateId, Number(c.n)]));
+  return rows.map((r) => ({ ...r, itemCount: byId.get(r.id) ?? 0 }));
 }
 
 /** One template with its items. */
