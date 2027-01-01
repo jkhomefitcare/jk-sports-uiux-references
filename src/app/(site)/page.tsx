@@ -336,6 +336,71 @@ export default async function HomePage() {
         </section>
       </Suspense>
 
+      {/* Founder Highlight */}
+      <section className="bg-surface-container-low py-12 lg:py-16">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-4">
+              <div className="relative rounded-2xl overflow-hidden bg-surface-container-lowest border border-outline-variant shadow-lg group">
+                <Image
+                  className="w-full h-[400px] object-cover group-hover:scale-105 transition-transform duration-500"
+                  src="/images/founder/founder.jpg"
+                  width={600}
+                  height={800}
+                  alt="Mr. Jitendra Kumar, Founder & Director of JK Home Fitcare"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/30 to-transparent" />
+                <div className="absolute bottom-6 left-6 right-6">
+                  <h3 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-white font-bold mb-1 leading-tight">
+                    Mr. Jitendra Kumar
+                  </h3>
+                  <p className="font-label-lg text-primary-container font-semibold uppercase tracking-wider text-[11px]">
+                    Founder &amp; Director | JK Home Fitcare
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="lg:col-span-8 space-y-6">
+              <div>
+                <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
+                  Meet the Founder
+                </span>
+                <h2 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface mb-4">
+                  20+ Years of Sports Coaching &amp; Therapeutic Care
+                </h2>
+                <p className="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
+                  Mr. Jitendra Kumar is an experienced sports professional, yoga coach, martial arts
+                  practitioner and sports therapist with over 20 years of experience in sports training,
+                  coaching, fitness and therapeutic practices. He is dedicated to promoting physical fitness,
+                  self-defence, sports development, rehabilitation and holistic wellness.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {["Sports Coach", "Yoga Specialist", "Martial Arts Instructor", "Sports Therapist"].map(
+                  (role) => (
+                    <span
+                      key={role}
+                      className="px-3 py-1.5 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm uppercase tracking-wider"
+                    >
+                      {role}
+                    </span>
+                  )
+                )}
+              </div>
+              <div className="pt-4">
+                <Link
+                  href="/about#founder"
+                  className="inline-flex items-center gap-2 font-label-lg text-label-lg text-primary hover:underline"
+                >
+                  <span>Read founder's full story</span>
+                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 5. Meet your care team — streamed */}
       <Suspense fallback={<CoachesSkeleton />}>
         <section className="bg-surface py-12 lg:py-20" id="care-team">
