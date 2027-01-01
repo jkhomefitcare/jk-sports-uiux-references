@@ -56,8 +56,8 @@ export default function SiteNav() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-surface">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-4 md:py-6">
-        <Link href="/" className="flex flex-col items-start gap-0.5 pr-6 md:pr-8">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 md:py-6">
+        <Link href="/" className="flex flex-col items-start gap-0.5 pr-4 md:pr-6">
           <Image
             src="/logo.jpg"
             alt="JK Home Fitcare logo"
@@ -70,7 +70,7 @@ export default function SiteNav() {
           <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">JK Home Fitcare</span>
           <p className="text-[10px] font-label-sm text-on-surface-variant uppercase tracking-wider">{BUSINESS.tagline}</p>
         </Link>
-        <nav className="hidden items-center gap-8 md:flex xl:gap-10" aria-label="Main Navigation">
+        <nav className="hidden items-center gap-6 md:flex xl:gap-8" aria-label="Main Navigation">
           {LINKS.map((l) => (
             <Link
               key={l.href}
@@ -87,7 +87,7 @@ export default function SiteNav() {
             </Link>
           )}
         </nav>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <a aria-label="Call JK Home Fitcare" href="tel:+919776414450" className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-colors duration-200 hover:text-primary lg:inline-flex">
             <span className="material-symbols-outlined text-[20px]">call</span>
           </a>
